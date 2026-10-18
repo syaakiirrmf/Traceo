@@ -17,7 +17,10 @@ Sentry.init({
   dsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
   tracesSampler: dashboardExcludedSampler,
   debug: false,
+  // Prestasi: session replay dimatikan (sebelum ini 10% session direkod —
+  // kos client-side paling berat di peranti lapangan yang slow). Replay
+  // ketika ralat KEKAL (cukup untuk debug isu sebenar).
   replaysOnErrorSampleRate: 1.0,
-  replaysSessionSampleRate: 0.1,
+  replaysSessionSampleRate: 0,
   integrations: [Sentry.replayIntegration()],
 })

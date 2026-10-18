@@ -3,8 +3,19 @@ import 'server-only'
 import * as Sentry from '@sentry/nextjs'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
-type AuditTindakan = 'jana_kronologi' | 'eksport_excel' | 'eksport_ringkasan'
-type AuditEntiti = 'fasiliti' | 'susulan' | 'tanah_jv' | 'user'
+type AuditTindakan =
+  | 'jana_kronologi'
+  | 'eksport_excel'
+  | 'eksport_ringkasan'
+  | 'tambah_bayaran'
+  | 'padam_bayaran'
+  | 'tambah_perbelanjaan'
+  | 'padam_perbelanjaan'
+  | 'tambah_lampiran'
+  | 'padam_lampiran'
+  | 'kemaskini_profil'
+  | 'tukar_kata_laluan'
+type AuditEntiti = 'fasiliti' | 'susulan' | 'lampiran' | 'tanah_jv' | 'user'
 
 /**
  * Tulis audit via SECURITY DEFINER RPC `traceo_audit`.

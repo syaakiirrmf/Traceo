@@ -4,6 +4,7 @@ import { requireApiUser } from '@/lib/auth/api'
 import { rateLimitFailOpen } from '@/lib/ratelimit'
 import { tulisAudit } from '@/lib/audit'
 import { generateRingkasanPdf, type RingkasanData } from '@/lib/pdf/ringkasanPdfme'
+import { effectiveArrears } from '@/lib/arrears'
 import { format } from 'date-fns'
 
 export async function GET() {
@@ -54,7 +55,7 @@ export async function GET() {
       kategori[f.kategori] = (kategori[f.kategori] ?? 0) + 1
       status[f.status_fasiliti] = (status[f.status_fasiliti] ?? 0) + 1
       jumlah_pembiayaan += Number(f.jumlah_pembiayaan) || 0
-      jumlah_tunggakan += Number(f.jumlah_tunggakan_semasa) || 0
+      jumlah_tunggakan += effectiveArrears(f)
     }
 
     const data: RingkasanData = {
@@ -69,7 +70,7 @@ export async function GET() {
         kategori: f.kategori,
         status_fasiliti: f.status_fasiliti,
         jumlah_pembiayaan: Number(f.jumlah_pembiayaan) || 0,
-        jumlah_tunggakan_semasa: Number(f.jumlah_tunggakan_semasa) || 0,
+        jumlah_tunggakan_semasa: effectiveArrears(f),
       })),
     }
 

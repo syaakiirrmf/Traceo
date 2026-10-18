@@ -96,10 +96,12 @@ export function ChatBox({ userName }: ChatBoxProps) {
       const res = await fetch(`/api/chat/history/${sesiId}`)
       if (!res.ok) throw new Error('Failed to load conversation')
       const data = await res.json()
-      setMessages((data.messages ?? []).map((m: { peranan: string; kandungan: string }) => ({
-        role: m.peranan as 'user' | 'assistant',
-        content: m.kandungan,
-      })))
+      setMessages(
+        (data.messages ?? []).map((m: { peranan: string; kandungan: string }) => ({
+          role: m.peranan as 'user' | 'assistant',
+          content: m.kandungan,
+        }))
+      )
     } catch (err) {
       setError(err instanceof Error ? err.message : 'An error occurred.')
     } finally {
@@ -186,9 +188,7 @@ export function ChatBox({ userName }: ChatBoxProps) {
 
         <div className="flex-1 overflow-y-auto p-2 space-y-1 min-h-0">
           {loadingSessions ? (
-            <p className="px-3 py-2 text-xs text-[var(--color-text-tertiary)]">
-              Loading history…
-            </p>
+            <p className="px-3 py-2 text-xs text-[var(--color-text-tertiary)]">Loading history…</p>
           ) : sessions.length === 0 ? (
             <p className="px-3 py-2 text-xs text-[var(--color-text-tertiary)]">
               No conversation history.
@@ -320,15 +320,10 @@ export function ChatBox({ userName }: ChatBoxProps) {
         </div>
 
         {/* Messages */}
-        <div
-          ref={scrollRef}
-          className="flex-1 overflow-y-auto px-5 py-5 space-y-4 min-h-0"
-        >
+        <div ref={scrollRef} className="flex-1 overflow-y-auto px-5 py-5 space-y-4 min-h-0">
           {loadingMessages && (
             <div className="flex items-center justify-center py-10">
-              <p className="text-xs text-[var(--color-text-tertiary)]">
-                Loading conversation…
-              </p>
+              <p className="text-xs text-[var(--color-text-tertiary)]">Loading conversation…</p>
             </div>
           )}
 
@@ -342,8 +337,8 @@ export function ChatBox({ userName }: ChatBoxProps) {
                   Ask anything about facilities
                 </p>
                 <p className="text-xs text-[var(--color-text-tertiary)] mt-1 max-w-sm">
-                  I&apos;m @syaakiirr. Ask about facility status, total arrears, and
-                  follow-up activity.
+                  I&apos;m @syaakiirr. Ask about facility status, total arrears, and follow-up
+                  activity.
                 </p>
               </div>
               <div className="flex flex-wrap gap-2 justify-center max-w-md">
@@ -393,9 +388,7 @@ export function ChatBox({ userName }: ChatBoxProps) {
                               target={url.startsWith('http') ? '_blank' : undefined}
                               rel="noopener noreferrer"
                               className={`inline-flex items-center gap-1.5 font-semibold underline underline-offset-2 ${
-                                isPdf
-                                  ? 'text-[var(--color-brand)] font-bold'
-                                  : 'text-blue-600'
+                                isPdf ? 'text-[var(--color-brand)] font-bold' : 'text-blue-600'
                               }`}
                             >
                               {isPdf && <FileText size={14} className="flex-shrink-0" />}
@@ -525,8 +518,8 @@ export function ChatBox({ userName }: ChatBoxProps) {
           </form>
           <p className="text-[11px] text-[var(--color-text-tertiary)] mt-2">
             AI assistant engine engineered by{' '}
-            <strong className="font-semibold text-[var(--color-brand)]">@syaakiirr</strong>.
-            Answers are generated based on real data from the database.
+            <strong className="font-semibold text-[var(--color-brand)]">@syaakiirr</strong>. Answers
+            are generated based on real data from the database.
           </p>
         </div>
       </div>

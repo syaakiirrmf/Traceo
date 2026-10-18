@@ -52,6 +52,11 @@ interface FasilitiData {
   bayaran_tambahan?: number
   penama_aset?: string | null
   status_pindahmilik?: string | null
+  jumlah_waive_md?: number | null
+  sebab_waive_md?: string | null
+  belanja_keluar?: number | null
+  belanja_bayar?: number | null
+  belanja_count?: number | null
   cara_selesai?: 'bayaran_penuh' | 'melalui_aset' | null
   nama_kontraktor?: string | null
   harga_jualan?: string | null
@@ -80,7 +85,8 @@ function buildInfoRows(f: FasilitiData): Array<[string, string]> {
     rows.push(['Additional Payment (RM) — B', fmtCurrency(f.bayaran_tambahan!)])
   if (isJV1 && (f.tunggakan_dividen ?? 0) > 0)
     rows.push(['Dividend Arrears (RM) — B', fmtCurrency(f.tunggakan_dividen!)])
-  if (isJV1 && (f.caj_lewat ?? 0) > 0) rows.push(['Late Charge (RM) — C', fmtCurrency(f.caj_lewat!)])
+  if (isJV1 && (f.caj_lewat ?? 0) > 0)
+    rows.push(['Late Charge (RM) — C', fmtCurrency(f.caj_lewat!)])
   if (isJV1 && (f.bayaran_tambahan ?? 0) > 0)
     rows.push(['Additional Payment (RM) — D', fmtCurrency(f.bayaran_tambahan!)])
   if (isJV2 && (f.tunggakan_dividen ?? 0) > 0)
@@ -92,6 +98,17 @@ function buildInfoRows(f: FasilitiData): Array<[string, string]> {
     isJV3 ? 'Total Arrears (RM) — C (A + B)' : 'Total Arrears (RM) — E',
     fmtCurrency(f.jumlah_tunggakan_semasa),
   ])
+  if ((f.jumlah_waive_md ?? 0) > 0) {
+    rows.push(['Waived by MD (RM)', fmtCurrency(f.jumlah_waive_md!)])
+    if (f.sebab_waive_md) rows.push(['Waiver Reason', f.sebab_waive_md])
+  }
+  if ((f.belanja_count ?? 0) > 0) {
+    const keluar = f.belanja_keluar ?? 0
+    const bayar = f.belanja_bayar ?? 0
+    rows.push(['Project Expenses Out (RM)', fmtCurrency(keluar)])
+    rows.push(['JV Paid Back (RM)', fmtCurrency(bayar)])
+    rows.push(['Balance to Claim from JV (RM)', fmtCurrency(keluar - bayar)])
+  }
   if (f.ringkasan_cagaran)
     rows.push([
       isJV2 ? 'Type / Location (Property)' : 'Type / Location / Collateral Asset Value',
@@ -134,7 +151,11 @@ export async function generateKronologiPdf(fasiliti: FasilitiData, susulan: Susu
   ])
 
   const template = {
-    basePdf: { width: 210, height: 297, padding: [12, 12, 12, 12] as [number, number, number, number] },
+    basePdf: {
+      width: 210,
+      height: 297,
+      padding: [12, 12, 12, 12] as [number, number, number, number],
+    },
     schemas: [
       [
         {

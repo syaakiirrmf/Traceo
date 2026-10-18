@@ -95,10 +95,12 @@ export async function generateTanahKronologiDocx(tanahId: string): Promise<Buffe
 
   const [{ data: tanah }, { data: susulan }] = await Promise.all([
     supabase.from('tanah_jv').select('*').eq('id', tanahId).single(),
+    // Kronologi rasmi: kecualikan rekod yang ditolak.
     supabase
       .from('susulan')
       .select('*, dicatat_oleh_user:users(nama), lampiran(*)')
       .eq('tanah_id', tanahId)
+      .neq('status_kelulusan', 'ditolak')
       .order('tarikh_susulan', { ascending: true }),
   ])
 

@@ -2,8 +2,7 @@ import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import { hasPermission } from '@/lib/auth/permissions'
 import { TambahFasilitiForm } from './TambahFasilitiForm'
-import Link from 'next/link'
-import { ArrowLeft } from 'lucide-react'
+import { BackButton } from '@/components/ui/back-button'
 import type { Metadata } from 'next'
 
 export const metadata: Metadata = { title: 'Add Facility' }
@@ -40,12 +39,11 @@ export default async function TambahFasilitiPage({
   return (
     <div className="max-w-2xl">
       <div className="flex items-center gap-3 mb-6">
-        <Link
-          href="/dashboard/fasiliti"
-          className="w-8 h-8 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] flex items-center justify-center text-[var(--color-text-tertiary)] hover:bg-[var(--color-surface-raised)] transition-colors"
-        >
-          <ArrowLeft size={15} />
-        </Link>
+        <BackButton
+          fallbackHref="/dashboard/fasiliti"
+          ariaLabel="Back to facilities"
+          className="w-8 h-8 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] flex items-center justify-center text-[var(--color-text-tertiary)] hover:bg-[var(--color-surface-raised)] transition-colors cursor-pointer"
+        />
         <div>
           <h1 className="text-xl font-semibold tracking-tight text-[var(--color-text-primary)]">
             Add Facility

@@ -123,9 +123,7 @@ export function EditUserModal({
                   {o.label}
                 </option>
               ))}
-              {canAssignSuperadmin && (
-                <option value="superadmin">Superadmin</option>
-              )}
+              {canAssignSuperadmin && <option value="superadmin">Superadmin</option>}
             </select>
           </div>
 
@@ -141,7 +139,8 @@ export function EditUserModal({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <label className="block text-xs font-medium text-[var(--color-text-primary)]">
-                  New Password {!user.auth_id && <span className="text-[var(--color-danger)]">*</span>}
+                  New Password{' '}
+                  {!user.auth_id && <span className="text-[var(--color-danger)]">*</span>}
                 </label>
                 <input
                   type="password"
@@ -156,7 +155,8 @@ export function EditUserModal({
               </div>
               <div className="space-y-1.5">
                 <label className="block text-xs font-medium text-[var(--color-text-primary)]">
-                  Confirm Password {!user.auth_id && <span className="text-[var(--color-danger)]">*</span>}
+                  Confirm Password{' '}
+                  {!user.auth_id && <span className="text-[var(--color-danger)]">*</span>}
                 </label>
                 <input
                   type="password"

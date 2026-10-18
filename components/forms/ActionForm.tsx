@@ -30,18 +30,15 @@ export function ActionForm({
   children: React.ReactNode
   className?: string
 }) {
-  const [state, formAction] = useActionState<ActionFormState, FormData>(
-    async (_prev, fd) => {
-      try {
-        await action(fd)
-        return initialActionState
-      } catch (e) {
-        if (isRedirectError(e)) throw e
-        return { error: e instanceof Error ? e.message : 'Ralat tidak dijangka. Cuba lagi.' }
-      }
-    },
-    initialActionState
-  )
+  const [state, formAction] = useActionState<ActionFormState, FormData>(async (_prev, fd) => {
+    try {
+      await action(fd)
+      return initialActionState
+    } catch (e) {
+      if (isRedirectError(e)) throw e
+      return { error: e instanceof Error ? e.message : 'Unexpected error. Please try again.' }
+    }
+  }, initialActionState)
 
   const alertRef = useRef<HTMLParagraphElement>(null)
   const shownError = useRef<string | null>(null)
@@ -51,7 +48,7 @@ export function ActionForm({
   useEffect(() => {
     if (state.error && state.error !== shownError.current) {
       shownError.current = state.error
-      toast.error('Gagal menyimpan', state.error)
+      toast.error('Failed to save', state.error)
       alertRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
     }
     if (!state.error) shownError.current = null

@@ -14,7 +14,10 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
   const rl = await rateLimitFailOpen(`kronologi_pdf:${userProfile.id}`, 20, 60, 'kronologi_pdf')
   if (!rl.ok) {
-    Sentry.captureMessage('kronologi_pdf_429', { level: 'warning', extra: { userId: userProfile.id } })
+    Sentry.captureMessage('kronologi_pdf_429', {
+      level: 'warning',
+      extra: { userId: userProfile.id },
+    })
     return NextResponse.json(
       { error: `Too many requests. Please wait ${rl.retryAfterSeconds}s before trying again.` },
       { status: 429 }
@@ -22,7 +25,6 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   }
 
   try {
-
     // Pegawai Susulan assignment check
     if (userProfile.peranan === 'pegawai_susulan') {
       const { data: assignment } = await supabase
@@ -34,18 +36,31 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       if (!assignment) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
-    const [{ data: fasiliti }, { data: susulan }] = await Promise.all([
+    const [{ data: fasiliti }, { data: susulan }, { data: belanjaRows }] = await Promise.all([
       supabase.from('fasiliti').select('*').eq('id', id).single(),
       supabase
         .from('susulan')
         .select('*, dicatat_oleh_user:users!susulan_dicatat_oleh_fkey(nama), lampiran(*)')
         .eq('fasiliti_id', id)
+        .neq('status_kelulusan', 'ditolak')
         .order('tarikh_susulan', { ascending: true }),
+      supabase.from('perbelanjaan').select('jumlah_keluar, jumlah_bayar').eq('fasiliti_id', id),
     ])
 
     if (!fasiliti) return NextResponse.json({ error: 'Facility not found' }, { status: 404 })
 
-    const buffer = await generateKronologiPdf(fasiliti, susulan ?? [])
+    const belanjaKeluar = (belanjaRows ?? []).reduce((s, b) => s + (Number(b.jumlah_keluar) || 0), 0)
+    const belanjaBayar = (belanjaRows ?? []).reduce((s, b) => s + (Number(b.jumlah_bayar) || 0), 0)
+
+    const buffer = await generateKronologiPdf(
+      {
+        ...fasiliti,
+        belanja_keluar: belanjaKeluar,
+        belanja_bayar: belanjaBayar,
+        belanja_count: (belanjaRows ?? []).length,
+      },
+      susulan ?? []
+    )
 
     const today = format(new Date(), 'ddMMyyyy')
     const kod = (fasiliti.kod_rujukan ?? 'JV').replace('-', '')

@@ -3,10 +3,20 @@ import { redirect } from 'next/navigation'
 import type { UserRole } from '@/types'
 import type { Metadata } from 'next'
 import { getSessionUser } from '@/lib/auth/get-user'
+import { effectiveArrears } from '@/lib/arrears'
+import {
+  dashboardTypeToKategori,
+  parseDashboardType,
+} from '@/lib/dashboard-types'
+import { LandOverview } from '@/components/dashboard/LandOverview'
 import { AdminDashboardView } from '@/components/dashboard/views/AdminDashboardView'
 import { ManagerDashboardView } from '@/components/dashboard/views/ManagerDashboardView'
 import { OfficerDashboardView } from '@/components/dashboard/views/OfficerDashboardView'
 import { ViewerDashboardView } from '@/components/dashboard/views/ViewerDashboardView'
+
+// Pastikan dashboard sentiasa fetch data terkini — tanpa ini Next.js Full Route
+// Cache mungkin hidangkan angka KPI lama walaupun fasiliti/tunggakan baru diedit.
+export const dynamic = 'force-dynamic'
 
 // Bentuk hasil fetch admin (users/audit) — dikongsi antara nilai kosong
 // segera (bukan-admin) dan hasil sebenar (admin). Fetch kelulusan susulan
@@ -32,7 +42,12 @@ interface MonthlyTrendPoint {
 }
 
 function buildMonthlyTrend(
-  fasiliti: Array<{ dicipta_pada: string; jumlah_pembiayaan: number; jumlah_tunggakan_semasa: number }>
+  fasiliti: Array<{
+    dicipta_pada: string
+    jumlah_pembiayaan: number
+    jumlah_tunggakan_semasa: number
+    status_fasiliti: string
+  }>
 ): MonthlyTrendPoint[] {
   const now = new Date()
   const buckets: MonthlyTrendPoint[] = []
@@ -50,11 +65,12 @@ function buildMonthlyTrend(
     if (!f.dicipta_pada) continue
     const created = new Date(f.dicipta_pada)
     if (Number.isNaN(created.getTime())) continue
-    const idx = (created.getFullYear() - now.getFullYear()) * 12 + (created.getMonth() - now.getMonth()) + 11
+    const idx =
+      (created.getFullYear() - now.getFullYear()) * 12 + (created.getMonth() - now.getMonth()) + 11
     if (idx >= 0 && idx < 12) {
       buckets[idx].count += 1
       buckets[idx].pembiayaan += f.jumlah_pembiayaan
-      buckets[idx].tunggakan += f.jumlah_tunggakan_semasa
+      buckets[idx].tunggakan += effectiveArrears(f)
     }
   }
   return buckets
@@ -70,10 +86,19 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: config.tabTitle }
 }
 
-export default async function DashboardPage() {
+export default async function DashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ type?: string }>
+}) {
   // Q2: sesi dikongsi cache dengan layout + metadata — 1x set query per request.
   const session = await getSessionUser()
   if (!session) redirect('/login')
+
+  // Pecahan dashboard mengikut jenis (?type=): semua pengiraan KPI/carta/
+  // senarai di bawah diperoleh dari senarai yang telah ditapis.
+  const activeType = parseDashboardType((await searchParams)?.type)
+  const kategoriFilter = dashboardTypeToKategori(activeType)
 
   const currentUser = session.userProfile
   const userRole = (currentUser.peranan as UserRole) || 'viewer'
@@ -88,9 +113,13 @@ export default async function DashboardPage() {
     supabase
       .from('fasiliti')
       .select(
-        'id, kod_rujukan, kategori, nama_peminjam, pembiaya_modal, jumlah_pembiayaan, jumlah_tunggakan_semasa, status_fasiliti, dicipta_pada'
+        'id, kod_rujukan, kategori, nama_peminjam, pembiaya_modal, jumlah_pembiayaan, jumlah_tunggakan_semasa, jumlah_waive_md, status_fasiliti, dicipta_pada, dikemaskini_pada'
       ),
-    supabase.from('tanah_jv').select('id, anggaran_nilaian'),
+    supabase
+      .from('tanah_jv')
+      .select(
+        'id, no_lot, negeri, daerah, bandar_mukim, tempat, luas_meter_persegi, anggaran_nilaian, dicipta_pada, dikemaskini_pada'
+      ),
   ])
   const adminExtrasPromise: Promise<AdminExtrasResult> = needsAdminExtras
     ? Promise.all([
@@ -102,16 +131,35 @@ export default async function DashboardPage() {
   // Fetch all fasiliti + tanah_jv in parallel
   const [{ data: allFasiliti }, { data: allTanah }] = await corePromise
 
-  const fasilitiList = (allFasiliti ?? []).map((f) => ({
-    ...f,
-    jumlah_pembiayaan: Number(f.jumlah_pembiayaan) || 0,
-    jumlah_tunggakan_semasa: Number(f.jumlah_tunggakan_semasa) || 0,
-  }))
-  const tanahList = allTanah ?? []
+  const fasilitiList = (allFasiliti ?? [])
+    .filter((f) => !kategoriFilter || f.kategori === kategoriFilter)
+    .map((f) => ({
+      ...f,
+      jumlah_pembiayaan: Number(f.jumlah_pembiayaan) || 0,
+      jumlah_tunggakan_semasa: Number(f.jumlah_tunggakan_semasa) || 0,
+      jumlah_waive_md: Number((f as Record<string, unknown>).jumlah_waive_md) || 0,
+    }))
+  const tanahList = (allTanah ?? []) as Array<{
+    id: string
+    no_lot: string
+    negeri: string | null
+    daerah: string | null
+    bandar_mukim: string | null
+    tempat: string | null
+    luas_meter_persegi: number | null
+    anggaran_nilaian: number | null
+    dicipta_pada: string
+    dikemaskini_pada: string | null
+  }>
 
-  // Total metrics
+  // Tab Tanah MD: papar ringkasan lot tanah (semua peranan).
+  if (activeType === 'tanah') {
+    return <LandOverview lots={tanahList} />
+  }
+
+  // Total metrics — tunggakan auto-tolak kes selesai (effectiveArrears).
   const totalPembiayaan = fasilitiList.reduce((s, f) => s + f.jumlah_pembiayaan, 0)
-  const totalTunggakan = fasilitiList.reduce((s, f) => s + f.jumlah_tunggakan_semasa, 0)
+  const totalTunggakan = fasilitiList.reduce((s, f) => s + effectiveArrears(f), 0)
   const totalCagaran = tanahList.reduce((s, t) => s + (Number(t.anggaran_nilaian) || 0), 0)
 
   // Status counts
@@ -140,7 +188,7 @@ export default async function DashboardPage() {
       href: '/dashboard/summary/jv1',
       count: jv1.length,
       pembiayaan: jv1.reduce((s, f) => s + f.jumlah_pembiayaan, 0),
-      tunggakan: jv1.reduce((s, f) => s + f.jumlah_tunggakan_semasa, 0),
+      tunggakan: jv1.reduce((s, f) => s + effectiveArrears(f), 0),
     },
     {
       name: 'Land JV',
@@ -148,7 +196,7 @@ export default async function DashboardPage() {
       href: '/dashboard/summary/jv2',
       count: jv2.length,
       pembiayaan: jv2.reduce((s, f) => s + f.jumlah_pembiayaan, 0),
-      tunggakan: jv2.reduce((s, f) => s + f.jumlah_tunggakan_semasa, 0),
+      tunggakan: jv2.reduce((s, f) => s + effectiveArrears(f), 0),
     },
     {
       name: 'Personal Loan',
@@ -156,7 +204,7 @@ export default async function DashboardPage() {
       href: '/dashboard/summary/jv3',
       count: jv3.length,
       pembiayaan: jv3.reduce((s, f) => s + f.jumlah_pembiayaan, 0),
-      tunggakan: jv3.reduce((s, f) => s + f.jumlah_tunggakan_semasa, 0),
+      tunggakan: jv3.reduce((s, f) => s + effectiveArrears(f), 0),
     },
   ]
 
@@ -182,10 +230,11 @@ export default async function DashboardPage() {
     },
   ]
 
-  // Overdue list
+  // Overdue list — ikut STATUS (selaras dengan loceng notifikasi, KPI dan
+  // badge "Overdue" pada row). Sort ikut effective arrears (selepas tolak waiver MD).
   const overdueList = fasilitiList
-    .filter((f) => f.jumlah_tunggakan_semasa > 0)
-    .sort((a, b) => b.jumlah_tunggakan_semasa - a.jumlah_tunggakan_semasa)
+    .filter((f) => f.status_fasiliti === 'tertunggak' || f.status_fasiliti === 'tindakan_guaman')
+    .sort((a, b) => effectiveArrears(b) - effectiveArrears(a))
     .slice(0, 5)
 
   // ─── KPI (derived metrics) ──────────────────────────────────────────────────
@@ -208,7 +257,7 @@ export default async function DashboardPage() {
     const cur = financierMap.get(nama) ?? { nama, count: 0, pembiayaan: 0, tunggakan: 0 }
     cur.count += 1
     cur.pembiayaan += f.jumlah_pembiayaan
-    cur.tunggakan += f.jumlah_tunggakan_semasa
+    cur.tunggakan += effectiveArrears(f)
     financierMap.set(nama, cur)
   }
   const topFinanciers = [...financierMap.values()]
@@ -231,14 +280,18 @@ export default async function DashboardPage() {
     const assignedIds = (assignedRows ?? []).map((r) => r.fasiliti_id)
     const assignedFasiliti = fasilitiList.filter((f) => assignedIds.includes(f.id))
 
-    const recentSusulan = (officerSusulan ?? []).map((s) => {
-      const matchF = fasilitiList.find((f) => f.id === s.fasiliti_id)
-      return {
-        ...s,
-        kod_rujukan: matchF?.kod_rujukan,
-        nama_peminjam: matchF?.nama_peminjam,
-      }
-    })
+    // Ikut tab jenis: hanya susulan bagi fasiliti dalam tapisan semasa.
+    const visibleIds = new Set(fasilitiList.map((f) => f.id))
+    const recentSusulan = (officerSusulan ?? [])
+      .filter((s) => visibleIds.has(s.fasiliti_id))
+      .map((s) => {
+        const matchF = fasilitiList.find((f) => f.id === s.fasiliti_id)
+        return {
+          ...s,
+          kod_rujukan: matchF?.kod_rujukan,
+          nama_peminjam: matchF?.nama_peminjam,
+        }
+      })
 
     return (
       <OfficerDashboardView
@@ -257,6 +310,7 @@ export default async function DashboardPage() {
         totalTunggakan={totalTunggakan}
         totalCagaran={totalCagaran}
         fasilitiList={fasilitiList}
+        tanahList={tanahList}
         categoryData={categoryData}
         statusData={statusData}
         monthlyTrend={monthlyTrend}
@@ -272,6 +326,7 @@ export default async function DashboardPage() {
         totalTunggakan={totalTunggakan}
         totalCagaran={totalCagaran}
         fasilitiList={fasilitiList}
+        tanahList={tanahList}
         categoryData={categoryData}
         statusData={statusData}
         overdueList={overdueList}
@@ -292,6 +347,7 @@ export default async function DashboardPage() {
       usersCount={usersCount ?? 0}
       auditCount={auditCount ?? 0}
       fasilitiList={fasilitiList}
+      tanahList={tanahList}
       categoryData={categoryData}
       statusData={statusData}
       overdueList={overdueList}

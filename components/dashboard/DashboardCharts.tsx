@@ -3,13 +3,8 @@
 import React, { useState, useMemo } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import {
-  ArrowUpRight,
-  ShieldAlert,
-  Landmark,
-  CheckCircle2,
-  AlertTriangle,
-} from 'lucide-react'
+import { ArrowUpRight, ShieldAlert, Landmark, CheckCircle2, AlertTriangle, Info } from 'lucide-react'
+import { effectiveArrears } from '@/lib/arrears'
 import {
   BarChart,
   Bar,
@@ -57,6 +52,7 @@ interface OverdueItem {
   pembiaya_modal: string
   jumlah_pembiayaan: number
   jumlah_tunggakan_semasa: number
+  jumlah_waive_md?: number | null
   status_fasiliti: string
 }
 
@@ -154,9 +150,14 @@ function PieTooltip({
   return (
     <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl shadow-xl px-3 py-2 text-xs backdrop-blur-md">
       <div className="flex items-center gap-2">
-        <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: item.payload.color }} />
+        <span
+          className="w-2.5 h-2.5 rounded-full"
+          style={{ backgroundColor: item.payload.color }}
+        />
         <span className="font-semibold text-[var(--color-text-primary)]">{item.name}:</span>
-        <span className="font-mono font-bold text-[var(--color-text-primary)]">{item.value} records</span>
+        <span className="font-mono font-bold text-[var(--color-text-primary)]">
+          {item.value} records
+        </span>
         <span className="text-[10px] text-[var(--color-text-tertiary)] font-mono">({pct}%)</span>
       </div>
     </div>
@@ -171,6 +172,9 @@ export function DashboardCharts({
   totalCagaran,
   overdueList,
   facilities,
+  // Bila disediakan, semua nilai boleh diklik → buka modal lineage
+  // (formula + sumber + validasi) dan bukannya navigasi terus.
+  onInspect,
 }: {
   categories: CategoryData[]
   statuses: StatusData[]
@@ -179,6 +183,7 @@ export function DashboardCharts({
   // Sumber mentah donut — supaya boleh tapis ikut kategori di sisi client
   // dan klik segmen untuk drill-down ke senarai Facilities.
   facilities: Array<{ kategori: string; status_fasiliti: string }>
+  onInspect?: (metricKey: string) => void
 }) {
   const [viewMode, setViewMode] = useState<ChartViewMode>('all')
   const [donutKategori, setDonutKategori] = useState<string>('all')
@@ -188,14 +193,16 @@ export function DashboardCharts({
   // prop statuses supaya konsisten; kiraan datang dari facilities).
   const donutStatuses = useMemo(() => {
     const dbKat = DONUT_KAT_DB[donutKategori] ?? donutKategori
-    const src = donutKategori === 'all' ? facilities : facilities.filter((f) => f.kategori === dbKat)
+    const src =
+      donutKategori === 'all' ? facilities : facilities.filter((f) => f.kategori === dbKat)
     const counts = new Map<string, number>()
     for (const f of src) counts.set(f.status_fasiliti, (counts.get(f.status_fasiliti) ?? 0) + 1)
     return statuses.map((s) => ({ ...s, count: counts.get(s.key) ?? 0 }))
   }, [facilities, donutKategori, statuses])
 
-  // Drill-down: buka senarai Facilities yang ditapis ikut status (+ kategori
-  // bila donut sedang ditapis) — senang double-check angka carta.
+  // Drill-down: bila onInspect disediakan, klik segmen/baris buka modal
+  // lineage dulu (modal ada butang "View full list"). Fallback lama:
+  // navigasi terus ke senarai Facilities yang ditapis.
   function statusDrillHref(statusKey: string) {
     const sp = new URLSearchParams()
     sp.set('status', statusKey)
@@ -204,7 +211,20 @@ export function DashboardCharts({
   }
 
   function goStatusDrill(statusKey: string) {
+    if (onInspect) {
+      onInspect(`status:${statusKey}`)
+      return
+    }
     router.push(statusDrillHref(statusKey))
+  }
+
+  function goCategoryDrill(catKey: string) {
+    if (onInspect) {
+      onInspect(`category:${catKey}`)
+      return
+    }
+    const cat = categories.find((c) => c.key === catKey)
+    if (cat) router.push(cat.href)
   }
 
   const totalCount = donutStatuses.reduce((s, c) => s + c.count, 0)
@@ -239,7 +259,7 @@ export function DashboardCharts({
   return (
     <div className="space-y-6 font-dm">
       {/* ── Section 1: Action-Required Overdue — paling penting, di atas ── */}
-      <OverdueAttentionList overdueList={overdueList} />
+      <OverdueAttentionList overdueList={overdueList} onInspect={onInspect} />
 
       {/* ── Section 2: Financial & Status Charts Grid ── */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
@@ -333,7 +353,11 @@ export function DashboardCharts({
 
                 <YAxis
                   tickFormatter={formatRMShort}
-                  tick={{ fontSize: 10, fill: 'var(--color-text-tertiary)', fontFamily: 'monospace' }}
+                  tick={{
+                    fontSize: 10,
+                    fill: 'var(--color-text-tertiary)',
+                    fontFamily: 'monospace',
+                  }}
                   axisLine={false}
                   tickLine={false}
                   width={76}
@@ -352,6 +376,13 @@ export function DashboardCharts({
                     radius={[6, 6, 0, 0]}
                     maxBarSize={viewMode === 'all' ? 36 : 54}
                     animationDuration={600}
+                    style={onInspect ? { cursor: 'pointer' } : undefined}
+                    onClick={(data) => {
+                      const key =
+                        (data as { key?: string })?.key ??
+                        (data as { payload?: { key?: string } })?.payload?.key
+                      if (key && onInspect) onInspect(`category:${key}`)
+                    }}
                   />
                 )}
 
@@ -363,30 +394,40 @@ export function DashboardCharts({
                     radius={[6, 6, 0, 0]}
                     maxBarSize={viewMode === 'all' ? 36 : 54}
                     animationDuration={600}
+                    style={onInspect ? { cursor: 'pointer' } : undefined}
+                    onClick={(data) => {
+                      const key =
+                        (data as { key?: string })?.key ??
+                        (data as { payload?: { key?: string } })?.payload?.key
+                      if (key && onInspect) onInspect(`category:${key}`)
+                    }}
                   />
                 )}
               </BarChart>
             </ResponsiveContainer>
           </div>
 
-          {/* Interactive Category Cards Strip */}
+          {/* Interactive Category Cards Strip — klik buka modal sumber data */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-3 border-t border-[var(--color-border)]">
             {categories.map((cat) => {
               const hasArrears = cat.tunggakan > 0
-              return (
-                <Link
-                  key={cat.key}
-                  href={cat.href}
-                  className="group flex flex-col justify-between p-3 rounded-xl bg-[var(--color-surface-raised)] hover:bg-[var(--color-surface-raised)]/80 border border-[var(--color-border)] hover:border-[var(--color-brand)]/40 transition-all shadow-2xs no-underline"
-                >
+              const cardInner = (
+                <>
                   <div className="flex items-center justify-between">
                     <span className="font-bold text-xs text-[var(--color-text-primary)] group-hover:text-[var(--color-brand)] transition-colors truncate">
                       {cat.name}
                     </span>
-                    <ArrowUpRight
-                      size={13}
-                      className="text-[var(--color-text-tertiary)] group-hover:text-[var(--color-brand)] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-                    />
+                    {onInspect ? (
+                      <Info
+                        size={13}
+                        className="text-[var(--color-text-tertiary)] group-hover:text-[var(--color-brand)] shrink-0"
+                      />
+                    ) : (
+                      <ArrowUpRight
+                        size={13}
+                        className="text-[var(--color-text-tertiary)] group-hover:text-[var(--color-brand)] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                      />
+                    )}
                   </div>
 
                   <div className="mt-2 space-y-1">
@@ -410,6 +451,28 @@ export function DashboardCharts({
                       )}
                     </div>
                   </div>
+                </>
+              )
+              if (onInspect) {
+                return (
+                  <button
+                    key={cat.key}
+                    type="button"
+                    onClick={() => goCategoryDrill(cat.key)}
+                    title="Click to inspect data source"
+                    className="group flex flex-col justify-between p-3 rounded-xl bg-[var(--color-surface-raised)] hover:bg-[var(--color-surface-raised)]/80 border border-[var(--color-border)] hover:border-[var(--color-brand)]/40 transition-all shadow-2xs text-left cursor-pointer"
+                  >
+                    {cardInner}
+                  </button>
+                )
+              }
+              return (
+                <Link
+                  key={cat.key}
+                  href={cat.href}
+                  className="group flex flex-col justify-between p-3 rounded-xl bg-[var(--color-surface-raised)] hover:bg-[var(--color-surface-raised)]/80 border border-[var(--color-border)] hover:border-[var(--color-brand)]/40 transition-all shadow-2xs no-underline"
+                >
+                  {cardInner}
                 </Link>
               )
             })}
@@ -434,26 +497,32 @@ export function DashboardCharts({
 
           {/* Donut filter: tapis carta ikut kategori — klik segmen/baris untuk
               buka senarai fasiliti berkenaan */}
-          <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Filter donut by category">
-            {[{ key: 'all', name: 'All' }, ...categories.filter((c) => DONUT_KAT_DB[c.key])].map((c) => {
-              const active = donutKategori === c.key
-              return (
-                <button
-                  key={c.key}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => setDonutKategori(c.key)}
-                  className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors ${
-                    active
-                      ? 'bg-[var(--color-brand)] text-white border-[var(--color-brand)]'
-                      : 'bg-[var(--color-surface)] text-[var(--color-text-secondary)] border-[var(--color-border)] hover:bg-[var(--color-surface-raised)] hover:text-[var(--color-text-primary)]'
-                  }`}
-                >
-                  {c.name}
-                </button>
-              )
-            })}
+          <div
+            className="flex flex-wrap gap-1.5"
+            role="tablist"
+            aria-label="Filter donut by category"
+          >
+            {[{ key: 'all', name: 'All' }, ...categories.filter((c) => DONUT_KAT_DB[c.key])].map(
+              (c) => {
+                const active = donutKategori === c.key
+                return (
+                  <button
+                    key={c.key}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setDonutKategori(c.key)}
+                    className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors ${
+                      active
+                        ? 'bg-[var(--color-brand)] text-white border-[var(--color-brand)]'
+                        : 'bg-[var(--color-surface)] text-[var(--color-text-secondary)] border-[var(--color-border)] hover:bg-[var(--color-surface-raised)] hover:text-[var(--color-text-primary)]'
+                    }`}
+                  >
+                    {c.name}
+                  </button>
+                )
+              }
+            )}
           </div>
 
           {/* Donut with Center Stats Label */}
@@ -498,18 +567,13 @@ export function DashboardCharts({
             </div>
           </div>
 
-          {/* Status Breakdown Legend Rows — klik untuk buka senarai fasiliti */}
+          {/* Status Breakdown Legend Rows — klik buka modal sumber data */}
           <div className="space-y-2 pt-1 border-t border-[var(--color-border)]">
             {donutStatuses.map((st) => {
               const pct = totalCount > 0 ? ((st.count / totalCount) * 100).toFixed(0) : '0'
               const displayColor = STATUS_COLORS[st.key] ?? st.color
-              return (
-                <Link
-                  key={st.key}
-                  href={statusDrillHref(st.key)}
-                  title={`View ${st.label} facilities`}
-                  className="flex items-center justify-between text-xs py-1 px-1.5 rounded-lg hover:bg-[var(--color-surface-raised)] transition-colors group"
-                >
+              const rowInner = (
+                <>
                   <div className="flex items-center gap-2">
                     <span
                       className="w-2.5 h-2.5 rounded-full shrink-0"
@@ -523,35 +587,85 @@ export function DashboardCharts({
                     <span className="font-bold text-[var(--color-text-primary)]">{st.count}</span>
                     <span className="text-[10px] text-[var(--color-text-tertiary)]">({pct}%)</span>
                   </div>
+                </>
+              )
+              if (onInspect) {
+                return (
+                  <button
+                    key={st.key}
+                    type="button"
+                    onClick={() => goStatusDrill(st.key)}
+                    title={`Inspect source: ${st.label}`}
+                    className="w-full flex items-center justify-between text-xs py-1 px-1.5 rounded-lg hover:bg-[var(--color-surface-raised)] transition-colors group cursor-pointer"
+                  >
+                    {rowInner}
+                  </button>
+                )
+              }
+              return (
+                <Link
+                  key={st.key}
+                  href={statusDrillHref(st.key)}
+                  title={`View ${st.label} facilities`}
+                  className="flex items-center justify-between text-xs py-1 px-1.5 rounded-lg hover:bg-[var(--color-surface-raised)] transition-colors group"
+                >
+                  {rowInner}
                 </Link>
               )
             })}
           </div>
 
-          {/* Collateral Coverage Card — klik untuk buka lot tanah di sebalik nilai ini */}
-          <Link
-            href="/dashboard/fasiliti?kategori=tanah_lot"
-            title="View the land parcels behind this collateral value"
-            className="group p-3.5 rounded-xl bg-blue-500/5 border border-blue-500/20 hover:border-blue-500/40 hover:bg-blue-500/10 transition-colors text-xs flex items-center justify-between gap-3"
-          >
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
-                <Landmark size={16} />
+          {/* Collateral Coverage Card — klik buka modal sumber data (nilai dari tanah_jv) */}
+          {onInspect ? (
+            <button
+              type="button"
+              onClick={() => onInspect('totalCagaran')}
+              title="Click to inspect data source"
+              className="group w-full p-3.5 rounded-xl bg-blue-500/5 border border-blue-500/20 hover:border-blue-500/40 hover:bg-blue-500/10 transition-colors text-xs flex items-center justify-between gap-3 cursor-pointer text-left"
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-8 h-8 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
+                  <Landmark size={16} />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-[10px] uppercase font-bold text-[var(--color-text-tertiary)] tracking-wider truncate">
+                    Land Collateral (LTV)
+                  </p>
+                  <p className="font-mono font-bold text-[var(--color-text-primary)] group-hover:text-[var(--color-brand)] group-hover:underline text-sm truncate">
+                    {formatRM(totalCagaran)}
+                  </p>
+                </div>
               </div>
-              <div className="min-w-0">
-                <p className="text-[10px] uppercase font-bold text-[var(--color-text-tertiary)] tracking-wider truncate">
-                  Land Collateral (LTV)
-                </p>
-                <p className="font-mono font-bold text-[var(--color-text-primary)] group-hover:text-[var(--color-brand)] group-hover:underline text-sm truncate">
-                  {formatRM(totalCagaran)}
-                </p>
+              <Info
+                size={14}
+                className="text-[var(--color-text-tertiary)] group-hover:text-[var(--color-brand)] shrink-0"
+              />
+            </button>
+          ) : (
+            <Link
+              href="/dashboard/fasiliti?kategori=tanah_lot"
+              title="View the land parcels behind this collateral value"
+              className="group p-3.5 rounded-xl bg-blue-500/5 border border-blue-500/20 hover:border-blue-500/40 hover:bg-blue-500/10 transition-colors text-xs flex items-center justify-between gap-3"
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-8 h-8 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
+                  <Landmark size={16} />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-[10px] uppercase font-bold text-[var(--color-text-tertiary)] tracking-wider truncate">
+                    Land Collateral (LTV)
+                  </p>
+                  <p className="font-mono font-bold text-[var(--color-text-primary)] group-hover:text-[var(--color-brand)] group-hover:underline text-sm truncate">
+                    {formatRM(totalCagaran)}
+                  </p>
+                </div>
               </div>
-            </div>
-            <ArrowUpRight
-              size={14}
-              className="text-[var(--color-text-tertiary)] group-hover:text-[var(--color-brand)] transition-all group-hover:translate-x-0.5 group-hover:-translate-y-0.5 shrink-0"
-            />
-          </Link>
+              <ArrowUpRight
+                size={14}
+                className="text-[var(--color-text-tertiary)] group-hover:text-[var(--color-brand)] transition-all group-hover:translate-x-0.5 group-hover:-translate-y-0.5 shrink-0"
+              />
+            </Link>
+          )}
         </div>
       </div>
 
@@ -563,7 +677,13 @@ export function DashboardCharts({
 // ─── Section 1: Action-Required & Priority Overdue Facilities ─────────────────
 // Dipindah ke atas (sebelum carta) sebab ini paling penting — senarai priority
 // akaun berisiko yang perlu follow-up segera.
-function OverdueAttentionList({ overdueList }: { overdueList: OverdueItem[] }) {
+function OverdueAttentionList({
+  overdueList,
+  onInspect,
+}: {
+  overdueList: OverdueItem[]
+  onInspect?: (metricKey: string) => void
+}) {
   return (
     <div className="bg-[var(--color-surface)] rounded-2xl border border-[var(--color-border)] p-5 sm:p-6 shadow-xs space-y-4">
       <div className="flex items-center justify-between">
@@ -572,9 +692,22 @@ function OverdueAttentionList({ overdueList }: { overdueList: OverdueItem[] }) {
             <ShieldAlert size={17} />
           </div>
           <div>
-            <h2 className="text-base font-fustat font-bold text-[var(--color-text-primary)]">
-              Action-Required &amp; Priority Overdue Facilities
-            </h2>
+            <div className="flex items-center gap-2">
+              <h2 className="text-base font-fustat font-bold text-[var(--color-text-primary)]">
+                Action-Required &amp; Priority Overdue Facilities
+              </h2>
+              {onInspect && (
+                <button
+                  type="button"
+                  onClick={() => onInspect('overdueList')}
+                  title="Inspect source for this list"
+                  aria-label="Inspect overdue list source"
+                  className="w-6 h-6 rounded-full hover:bg-[var(--color-surface-raised)] flex items-center justify-center text-[var(--color-text-tertiary)] hover:text-[var(--color-brand)] transition-colors"
+                >
+                  <Info size={14} />
+                </button>
+              )}
+            </div>
             <p className="text-xs text-[var(--color-text-secondary)] mt-0.5">
               Immediate follow-up priority list for high-risk accounts
             </p>
@@ -605,10 +738,10 @@ function OverdueAttentionList({ overdueList }: { overdueList: OverdueItem[] }) {
       ) : (
         <div className="overflow-x-auto rounded-xl border border-[var(--color-border)]">
           <table className="w-full text-xs text-left border-collapse">
-              <thead>
-                <tr className="border-b border-[var(--color-border)] text-[var(--color-text-tertiary)] uppercase tracking-wider bg-[var(--color-surface-raised)] text-[10px] font-bold">
-                  <th className="px-4 py-3.5 text-center">Priority</th>
-                  <th className="px-4 py-3.5">Ref Code</th>
+            <thead>
+              <tr className="border-b border-[var(--color-border)] text-[var(--color-text-tertiary)] uppercase tracking-wider bg-[var(--color-surface-raised)] text-[10px] font-bold">
+                <th className="px-4 py-3.5 text-center">Priority</th>
+                <th className="px-4 py-3.5">Ref Code</th>
                 <th className="px-4 py-3.5">Borrower / Contractor</th>
                 <th className="px-4 py-3.5">Capital Financier</th>
                 <th className="px-4 py-3.5 text-right">Committed Capital</th>
@@ -619,7 +752,10 @@ function OverdueAttentionList({ overdueList }: { overdueList: OverdueItem[] }) {
             </thead>
             <tbody className="divide-y divide-[var(--color-border)] bg-[var(--color-surface)]">
               {overdueList.map((item, idx) => (
-                <tr key={item.id} className="hover:bg-[var(--color-surface-raised)]/60 transition-colors">
+                <tr
+                  key={item.id}
+                  className="hover:bg-[var(--color-surface-raised)]/60 transition-colors"
+                >
                   <td className="px-4 py-3.5 text-center">
                     <span
                       title={`Priority #${idx + 1} — highest arrears first`}
@@ -647,7 +783,7 @@ function OverdueAttentionList({ overdueList }: { overdueList: OverdueItem[] }) {
                     {formatRM(item.jumlah_pembiayaan)}
                   </td>
                   <td className="px-4 py-3.5 text-right font-mono font-bold text-rose-600 dark:text-rose-400 bg-rose-500/5">
-                    {formatRM(item.jumlah_tunggakan_semasa)}
+                    {formatRM(effectiveArrears(item))}
                   </td>
                   <td className="px-4 py-3.5">
                     <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">
@@ -729,7 +865,13 @@ function TrendTooltip({
   )
 }
 
-export function MonthlyTrendChart({ data }: { data: MonthlyTrendPoint[] }) {
+export function MonthlyTrendChart({
+  data,
+  onInspect,
+}: {
+  data: MonthlyTrendPoint[]
+  onInspect?: (metricKey: string) => void
+}) {
   if (!data || data.length === 0) return null
   return (
     <div className="bg-[var(--color-surface)] rounded-2xl border border-[var(--color-border)] p-5 sm:p-6 shadow-xs">
@@ -738,15 +880,35 @@ export function MonthlyTrendChart({ data }: { data: MonthlyTrendPoint[] }) {
         <h2 className="text-base font-fustat font-bold text-[var(--color-text-primary)]">
           New Financing by Registration Month
         </h2>
+        {onInspect && (
+          <button
+            type="button"
+            onClick={() => onInspect('trend')}
+            title="Inspect source for this chart"
+            aria-label="Inspect monthly trend source"
+            className="w-6 h-6 rounded-full hover:bg-[var(--color-surface-raised)] flex items-center justify-center text-[var(--color-text-tertiary)] hover:text-[var(--color-brand)] transition-colors"
+          >
+            <Info size={14} />
+          </button>
+        )}
       </div>
       <p className="text-xs text-[var(--color-text-secondary)] mb-4">
-        New financing added each month over the last 12 months — red shows how much
-        of that month&apos;s batch is in arrears today
+        New financing added each month over the last 12 months — red shows how much of that
+        month&apos;s batch is in arrears today
+        {onInspect ? ' — click any point for a monthly breakdown' : ''}
       </p>
 
       <div className="w-full h-56">
         <ResponsiveContainer width="100%" height="100%">
-          <AreaChart data={data} margin={{ top: 8, right: 12, left: -6, bottom: 0 }}>
+          <AreaChart
+            data={data}
+            margin={{ top: 8, right: 12, left: -6, bottom: 0 }}
+            style={onInspect ? { cursor: 'pointer' } : undefined}
+            onClick={(state) => {
+              const label = (state as { activeLabel?: string })?.activeLabel
+              if (label && onInspect) onInspect(`trendMonth:${label}`)
+            }}
+          >
             <defs>
               <linearGradient id="trendFinancing" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stopColor="#3B82F6" stopOpacity={0.3} />
@@ -757,7 +919,12 @@ export function MonthlyTrendChart({ data }: { data: MonthlyTrendPoint[] }) {
                 <stop offset="100%" stopColor="#F43F5E" stopOpacity={0} />
               </linearGradient>
             </defs>
-            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--color-border)" opacity={0.6} />
+            <CartesianGrid
+              strokeDasharray="3 3"
+              vertical={false}
+              stroke="var(--color-border)"
+              opacity={0.6}
+            />
             <XAxis
               dataKey="label"
               tick={{ fontSize: 10, fill: 'var(--color-text-secondary)', fontWeight: 600 }}

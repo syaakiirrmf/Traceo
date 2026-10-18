@@ -2,10 +2,10 @@
 
 import { ActionForm } from '@/components/forms/ActionForm'
 import { SubmitButton } from '@/components/ui/SubmitButton'
+import { BackButton } from '@/components/ui/back-button'
 import { useState } from 'react'
 import { editFasiliti } from '@/lib/actions/fasiliti'
 import {
-  ArrowLeft,
   Building2,
   Wallet,
   AlertTriangle,
@@ -48,16 +48,16 @@ const inputCls =
 export function EditFasilitiForm({
   fasilitiId,
   fasiliti,
+  canSetWaiver = true,
 }: {
   fasilitiId: string
   fasiliti: AnyFasiliti
+  canSetWaiver?: boolean
 }) {
   const [kategori, setKategori] = useState<Kategori>(
     (fasiliti.kategori as Kategori) ?? 'jv_syarikat'
   )
-  const [status, setStatus] = useState<string>(
-    (fasiliti.status_fasiliti as string) ?? 'aktif'
-  )
+  const [status, setStatus] = useState<string>((fasiliti.status_fasiliti as string) ?? 'aktif')
   const action = editFasiliti.bind(null, fasilitiId)
 
   const isJV1 = kategori === 'jv_syarikat'
@@ -75,31 +75,33 @@ export function EditFasilitiForm({
       {/* ── Sticky action bar: sentiasa nampak walaupun borang panjang ── */}
       <div className="sticky top-0 z-20 py-3 bg-[var(--color-bg)]/85 backdrop-blur-md border-b border-[var(--color-border)]">
         <div className="flex items-center gap-3">
-          <a
-            href={`/dashboard/fasiliti/${fasilitiId}`}
-            aria-label="Back to facility"
-            className="w-9 h-9 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] hidden sm:flex items-center justify-center text-[var(--color-text-tertiary)] hover:bg-[var(--color-surface-raised)] hover:text-[var(--color-text-primary)] transition-colors shrink-0"
-          >
-            <ArrowLeft size={15} />
-          </a>
+          <BackButton
+            fallbackHref={`/dashboard/fasiliti/${fasilitiId}`}
+            ariaLabel="Back to facility"
+            className="w-9 h-9 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] hidden sm:flex items-center justify-center text-[var(--color-text-tertiary)] hover:bg-[var(--color-surface-raised)] hover:text-[var(--color-text-primary)] transition-colors shrink-0 cursor-pointer"
+          />
           <div className="flex-1 min-w-0">
             <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-tertiary)] truncate">
-              Editing · <span className="font-mono text-[var(--color-brand)]">{s('kod_rujukan')}</span>
+              Editing ·{' '}
+              <span className="font-mono text-[var(--color-brand)]">{s('kod_rujukan')}</span>
               {' · '}
               {kategoriLabel}
             </p>
             <p className="text-sm font-semibold text-[var(--color-text-primary)] truncate flex items-center gap-1.5">
-              <span className={`w-2 h-2 rounded-full shrink-0 ${STATUS_DOT[status] ?? 'bg-slate-300'}`} />
+              <span
+                className={`w-2 h-2 rounded-full shrink-0 ${STATUS_DOT[status] ?? 'bg-slate-300'}`}
+              />
               {statusLabel}
             </p>
           </div>
-          <a
-            href={`/dashboard/fasiliti/${fasilitiId}`}
-            className="hidden sm:inline-flex items-center gap-1.5 px-4 min-h-[44px] rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] text-sm font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-raised)] hover:text-[var(--color-text-primary)] active:scale-[0.98] transition-all"
+          <BackButton
+            fallbackHref={`/dashboard/fasiliti/${fasilitiId}`}
+            ariaLabel="Cancel"
+            className="hidden sm:inline-flex items-center gap-1.5 px-4 min-h-[44px] rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] text-sm font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-raised)] hover:text-[var(--color-text-primary)] active:scale-[0.98] transition-all cursor-pointer"
           >
             <X size={14} />
             Cancel
-          </a>
+          </BackButton>
           <SubmitButton className="!px-5 shadow-md shadow-[var(--color-brand)]/20">
             <Save size={15} />
             Save Changes
@@ -390,9 +392,59 @@ export function EditFasilitiForm({
         </Section>
       )}
 
-      {/* ── Section 4: Cagaran / Hartanah ── */}
+      {/* ── Section 4: Waived by MD ── */}
       <Section
         step="4"
+        icon={<ShieldCheck size={17} />}
+        title="Waived by MD"
+        subtitle="MD waiver — record only, does not auto-deduct arrears"
+      >
+        {canSetWaiver ? (
+          <>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
+              <Field
+                label="Waiver amount (RM)"
+                name="jumlah_waive_md"
+                type="number"
+                defaultValue={n('jumlah_waive_md')}
+                step="0.01"
+                min="0"
+                mono
+                hint="Set 0 / leave empty to remove the existing waiver."
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label className="block text-[13px] font-semibold text-[var(--color-text-primary)]">
+                Waiver reason <span className="text-[var(--color-danger)]">*</span>
+                <span className="ml-1 font-normal text-[var(--color-text-tertiary)]">
+                  (required when an amount is set)
+                </span>
+              </label>
+              <textarea
+                name="sebab_waive_md"
+                rows={3}
+                maxLength={500}
+                defaultValue={s('sebab_waive_md')}
+                placeholder="e.g. MD waived late charges for 2 months — good payment record"
+                className={`${inputCls} h-auto py-3 resize-none leading-relaxed`}
+              />
+            </div>
+          </>
+        ) : (
+          <>
+            {/* Kekalkan nilai sedia ada bila penyimpan tiada kebenaran waiver */}
+            <input type="hidden" name="jumlah_waive_md" value={n('jumlah_waive_md')} />
+            <input type="hidden" name="sebab_waive_md" value={s('sebab_waive_md')} />
+            <p className="text-xs text-[var(--color-text-secondary)] leading-relaxed">
+              Only admins / managers can change the waiver. The current value is kept.
+            </p>
+          </>
+        )}
+      </Section>
+
+      {/* ── Section 5: Cagaran / Hartanah ── */}
+      <Section
+        step="5"
         icon={<ShieldCheck size={17} />}
         title={isJV2 ? 'Property information' : 'Asset collateral'}
         subtitle="What backs this facility"
@@ -449,9 +501,9 @@ export function EditFasilitiForm({
         )}
       </Section>
 
-      {/* ── Section 5: Catatan ── */}
+      {/* ── Section 6: Catatan ── */}
       <Section
-        step="5"
+        step="6"
         icon={<StickyNote size={17} />}
         title="General notes"
         subtitle="Remarks, legal actions, pending matters"
@@ -469,13 +521,14 @@ export function EditFasilitiForm({
         <p className="text-xs text-[var(--color-text-tertiary)] sm:mr-auto">
           Changes save to {s('kod_rujukan') || 'this facility'} immediately.
         </p>
-        <a
-          href={`/dashboard/fasiliti/${fasilitiId}`}
-          className="inline-flex items-center justify-center gap-1.5 px-6 min-h-[44px] rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] text-sm font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-raised)] hover:text-[var(--color-text-primary)] active:scale-[0.98] transition-all"
+        <BackButton
+          fallbackHref={`/dashboard/fasiliti/${fasilitiId}`}
+          ariaLabel="Cancel"
+          className="inline-flex items-center justify-center gap-1.5 px-6 min-h-[44px] rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] text-sm font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-raised)] hover:text-[var(--color-text-primary)] active:scale-[0.98] transition-all cursor-pointer"
         >
           <X size={14} />
           Cancel
-        </a>
+        </BackButton>
         <SubmitButton className="!px-7 shadow-md shadow-[var(--color-brand)]/20">
           <Save size={15} />
           Save Changes
@@ -559,7 +612,9 @@ function Field({
         min={min}
         className={`${inputCls}${mono ? ' font-mono tabular-nums' : ''}`}
       />
-      {hint && <p className="text-[11px] leading-relaxed text-[var(--color-text-tertiary)]">{hint}</p>}
+      {hint && (
+        <p className="text-[11px] leading-relaxed text-[var(--color-text-tertiary)]">{hint}</p>
+      )}
     </div>
   )
 }

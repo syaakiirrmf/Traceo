@@ -5,6 +5,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { rateLimitAction } from '@/lib/ratelimit'
+import { tulisAudit } from '@/lib/audit'
 
 export async function kemaskiniProfil(formData: FormData) {
   const supabase = await createClient()
@@ -35,6 +36,13 @@ export async function kemaskiniProfil(formData: FormData) {
   if (clean.length < 3) throw new Error('Name must be at least 3 characters')
   if (clean.length > 200) throw new Error('Name is too long')
 
+  // Snapshot sebelum kemaskini untuk rekod diff audit
+  const { data: userLama } = await supabase
+    .from('users')
+    .select('id, nama, emel')
+    .eq('auth_id', authUser.id)
+    .maybeSingle()
+
   // Route through SECURITY DEFINER function scoped to auth.uid().
   // The plain users table only allows admin updates via RLS, so this
   // dedicated function lets a user update their own profile safely.
@@ -43,6 +51,23 @@ export async function kemaskiniProfil(formData: FormData) {
   })
 
   if (error) throw new Error(`Failed to update profile: ${error.message}`)
+
+  // Audit peringkat-app (nama baharu dan diff direkod untuk semakan admin).
+  try {
+    if (userLama) {
+      const perubahan =
+        userLama.nama !== clean
+          ? { nama: { dari: userLama.nama, ke: clean } }
+          : {}
+      await tulisAudit(supabase, 'kemaskini_profil', 'user', userLama.id, {
+        nama: clean,
+        emel: userLama.emel ?? null,
+        perubahan,
+      })
+    }
+  } catch {
+    /* best-effort */
+  }
 
   revalidatePath('/dashboard/profil')
   redirect('/dashboard/profil?success=profil')
@@ -102,6 +127,22 @@ export async function tukarKataLaluan(formData: FormData) {
   })
 
   if (error) throw new Error(`Failed to change password: ${error.message}`)
+
+  // Audit tukar kata laluan (best-effort)
+  try {
+    const { data: me } = await supabase
+      .from('users')
+      .select('id, emel')
+      .eq('auth_id', authUser.id)
+      .maybeSingle()
+    if (me) {
+      await tulisAudit(supabase, 'tukar_kata_laluan', 'user', me.id, {
+        emel: me.emel ?? null,
+      })
+    }
+  } catch {
+    /* best-effort */
+  }
 
   redirect('/dashboard/profil?success=kata_laluan')
 }

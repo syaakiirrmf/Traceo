@@ -13,7 +13,13 @@ import {
   ArrowUpRight,
 } from 'lucide-react'
 import { formatCurrency } from '@/lib/utils'
-import { DashboardCharts, MonthlyTrendChart, type MonthlyTrendPoint } from '@/components/dashboard/DashboardCharts'
+import { effectiveArrears } from '@/lib/arrears'
+import { DashboardTypeTabs } from '@/components/dashboard/DashboardTypeTabs'
+import {
+  DashboardChartsLazy,
+  MonthlyTrendChartLazy,
+} from '@/components/dashboard/DashboardChartsLazy'
+import { type MonthlyTrendPoint } from '@/components/dashboard/DashboardCharts'
 
 export interface ManagerDashboardViewProps {
   totalPembiayaan: number
@@ -27,7 +33,18 @@ export interface ManagerDashboardViewProps {
     pembiaya_modal: string
     jumlah_pembiayaan: number
     jumlah_tunggakan_semasa: number
+    jumlah_waive_md?: number | null
     status_fasiliti: string
+    dicipta_pada?: string
+    dikemaskini_pada?: string | null
+  }>
+  tanahList: Array<{
+    id: string
+    no_lot: string
+    tempat?: string | null
+    daerah?: string | null
+    negeri?: string | null
+    anggaran_nilaian: number | null
   }>
   categoryData: Array<{
     name: string
@@ -51,6 +68,7 @@ export interface ManagerDashboardViewProps {
     jumlah_pembiayaan: number
     kategori: string
     jumlah_tunggakan_semasa: number
+    jumlah_waive_md?: number | null
     status_fasiliti: string
   }>
   monthlyTrend: MonthlyTrendPoint[]
@@ -75,6 +93,7 @@ export function ManagerDashboardView({
   totalTunggakan,
   totalCagaran,
   fasilitiList,
+  tanahList,
   categoryData,
   statusData,
   overdueList,
@@ -100,14 +119,15 @@ export function ManagerDashboardView({
             Management Dashboard
           </h1>
           <p className="text-xs text-slate-500 mt-1">
-            Operational facility management, officer supervision, and monitoring of overdue accounts.
+            Operational facility management, officer supervision, and monitoring of overdue
+            accounts.
           </p>
         </div>
 
         {/* Quick Manager Actions */}
         <div className="flex items-center gap-2.5 flex-wrap">
           <Link
-            href="/dashboard/tanah-jv"
+            href="/dashboard/fasiliti?kategori=tanah_lot"
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200/80 bg-white text-xs font-bold text-slate-700 hover:text-[#0066FF] hover:border-[#0066FF]/30 transition-all duration-200 shadow-xs"
           >
             <MapPin size={14} className="text-[#0066FF]" />
@@ -121,6 +141,8 @@ export function ManagerDashboardView({
           </Link>
         </div>
       </div>
+
+      <DashboardTypeTabs />
 
       {/* Manager Operational KPI Cards */}
       <div className="grid grid-cols-1 min-[420px]:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
@@ -156,7 +178,9 @@ export function ManagerDashboardView({
           <p className="text-[clamp(1.4rem,1.1rem+2.5vw,1.875rem)] font-fustat font-black tabular-nums leading-none break-words min-w-0 text-amber-600 tracking-tight">
             {overdueCount}
           </p>
-          <p className="text-xs text-slate-500 mt-1">Requires assignment &amp; follow-up</p>
+          <p className="text-xs text-slate-500 mt-1">
+            Requires assignment &amp; follow-up
+          </p>
         </div>
 
         {/* Total Arrears */}
@@ -195,7 +219,7 @@ export function ManagerDashboardView({
       {/* Category Breakdown & Operations Chart */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2">
-          <DashboardCharts
+          <DashboardChartsLazy
             categories={categoryData}
             statuses={statusData}
             totalCagaran={totalCagaran}
@@ -203,7 +227,7 @@ export function ManagerDashboardView({
             facilities={fasilitiList}
           />
           <div className="mt-6">
-            <MonthlyTrendChart data={monthlyTrend} />
+            <MonthlyTrendChartLazy data={monthlyTrend} />
           </div>
         </div>
 
@@ -216,9 +240,7 @@ export function ManagerDashboardView({
 
           <div className="p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-3">
             {overdueList.length === 0 ? (
-              <p className="text-xs text-slate-500 text-center py-6">
-                No overdue accounts so far.
-              </p>
+              <p className="text-xs text-slate-500 text-center py-6">No overdue accounts so far.</p>
             ) : (
               overdueList.map((item) => (
                 <div
@@ -239,7 +261,7 @@ export function ManagerDashboardView({
                     </div>
                     <p className="text-xs font-bold text-slate-900 mt-1">{item.nama_peminjam}</p>
                     <p className="text-xs font-bold text-rose-600 mt-0.5">
-                      {formatCurrency(item.jumlah_tunggakan_semasa)}
+                      {formatCurrency(effectiveArrears(item))}
                     </p>
                   </div>
 

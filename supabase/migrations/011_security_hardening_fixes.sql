@@ -57,7 +57,7 @@ CREATE POLICY users_select_authenticated
       SELECT 1 FROM fasiliti_pegawai fp
       WHERE fp.user_id = users.id
         AND (
-          get_current_user_role() = 'viewer'
+          
           OR EXISTS (
             SELECT 1 FROM fasiliti_pegawai fp2
             WHERE fp2.fasiliti_id = fp.fasiliti_id
@@ -66,7 +66,7 @@ CREATE POLICY users_select_authenticated
         )
     )
   );
-
+get_current_user_role() = 'viewer'
 -- ─── P1#3 + P2#6: revoke PUBLIC/anon EXECUTE; authenticated only ──────────────
 
 -- next_kod_rujukan: only reachable from inside traceo_* (role-gated).

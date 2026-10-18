@@ -14,7 +14,12 @@ import {
   ExternalLink,
 } from 'lucide-react'
 import { formatCurrency } from '@/lib/utils'
-import { DashboardCharts, MonthlyTrendChart, type MonthlyTrendPoint } from '@/components/dashboard/DashboardCharts'
+import { DashboardTypeTabs } from '@/components/dashboard/DashboardTypeTabs'
+import {
+  DashboardChartsLazy,
+  MonthlyTrendChartLazy,
+} from '@/components/dashboard/DashboardChartsLazy'
+import { type MonthlyTrendPoint } from '@/components/dashboard/DashboardCharts'
 
 export interface ViewerDashboardViewProps {
   totalPembiayaan: number
@@ -28,7 +33,18 @@ export interface ViewerDashboardViewProps {
     pembiaya_modal: string
     jumlah_pembiayaan: number
     jumlah_tunggakan_semasa: number
+    jumlah_waive_md?: number | null
     status_fasiliti: string
+    dicipta_pada?: string
+    dikemaskini_pada?: string | null
+  }>
+  tanahList: Array<{
+    id: string
+    no_lot: string
+    tempat?: string | null
+    daerah?: string | null
+    negeri?: string | null
+    anggaran_nilaian: number | null
   }>
   categoryData: Array<{
     name: string
@@ -52,6 +68,7 @@ export function ViewerDashboardView({
   totalTunggakan,
   totalCagaran,
   fasilitiList,
+  tanahList,
   categoryData,
   statusData,
   monthlyTrend,
@@ -91,10 +108,12 @@ export function ViewerDashboardView({
         </div>
       </div>
 
+      <DashboardTypeTabs />
+
       {/* Viewer Analytical KPI Cards */}
       <div className="grid grid-cols-1 min-[420px]:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
         {/* Total Portfolio Value */}
-        <div className="min-w-0 overflow-hidden p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs">
+        <div className="min-w-0 overflow-hidden p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs text-left w-full">
           <div className="flex items-center justify-between mb-3">
             <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
               Total Portfolio Financed
@@ -113,7 +132,7 @@ export function ViewerDashboardView({
         </div>
 
         {/* Active Accounts Ratio */}
-        <div className="min-w-0 overflow-hidden p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs">
+        <div className="min-w-0 overflow-hidden p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs text-left w-full">
           <div className="flex items-center justify-between mb-3">
             <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
               Active Portfolio Rate
@@ -131,7 +150,7 @@ export function ViewerDashboardView({
         </div>
 
         {/* Arrears Summary */}
-        <div className="min-w-0 overflow-hidden p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs">
+        <div className="min-w-0 overflow-hidden p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs text-left w-full">
           <div className="flex items-center justify-between mb-3">
             <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
               Total Arrears Balance
@@ -150,12 +169,15 @@ export function ViewerDashboardView({
       {/* Category Summary Quick Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {categoryData.map((cat) => (
-          <div
+          <Link
             key={cat.key}
-            className="p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs"
+            href={cat.href}
+            className="p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs text-left hover:border-[#0066FF]/40 hover:shadow-md transition-all group"
           >
             <div className="flex items-center justify-between mb-2">
-              <h3 className="font-fustat font-bold text-sm text-slate-900">{cat.name}</h3>
+              <h3 className="font-fustat font-bold text-sm text-slate-900 group-hover:text-[#0066FF] transition-colors">
+                {cat.name}
+              </h3>
               <span className="text-xs font-bold text-[#0066FF] bg-[#EBF2FF] px-2.5 py-0.5 rounded-full">
                 {cat.count} accounts
               </span>
@@ -168,20 +190,17 @@ export function ViewerDashboardView({
               Arrears:{' '}
               <span className="font-semibold text-rose-600">{formatCurrency(cat.tunggakan)}</span>
             </p>
-            <Link
-              href={cat.href}
-              className="mt-3 text-xs font-bold text-[#0066FF] hover:underline inline-flex items-center gap-1"
-            >
+            <span className="mt-3 text-xs font-bold text-[#0066FF] inline-flex items-center gap-1 group-hover:underline">
               View Category Summary <ExternalLink size={12} />
-            </Link>
-          </div>
+            </span>
+          </Link>
         ))}
       </div>
 
       {/* Read-Only Charts & Read-Only Directory */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2">
-          <DashboardCharts
+          <DashboardChartsLazy
             categories={categoryData}
             statuses={statusData}
             totalCagaran={totalCagaran}
@@ -189,7 +208,7 @@ export function ViewerDashboardView({
             facilities={fasilitiList}
           />
           <div className="mt-6">
-            <MonthlyTrendChart data={monthlyTrend} />
+            <MonthlyTrendChartLazy data={monthlyTrend} />
           </div>
         </div>
 

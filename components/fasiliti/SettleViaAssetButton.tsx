@@ -98,7 +98,7 @@ export function SettleViaAssetButton({
               name="status_pindahmilik"
               maxLength={200}
               defaultValue={defaultPindahmilik ?? ''}
-              placeholder="e.g. Geran diserah 12/03/2026 — dijual RM 450,000"
+              placeholder="e.g. Title handed over 12/03/2026 — sold for RM 450,000"
               className="w-full h-10 px-3.5 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] text-sm text-[var(--color-text-primary)] focus:outline-none focus:border-[var(--color-brand)] focus:ring-2 focus:ring-[var(--color-brand)]/15 transition-colors"
             />
           </div>

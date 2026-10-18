@@ -15,15 +15,15 @@ interface Picked {
 
 function clientCheck(files: File[]): string | null {
   if (files.length > MAX_FILES_PER_SUSULAN) {
-    return `Maksimum ${MAX_FILES_PER_SUSULAN} fail (dipilih ${files.length}).`
+    return `Maximum ${MAX_FILES_PER_SUSULAN} files (${files.length} selected).`
   }
   const total = files.reduce((s, f) => s + f.size, 0)
-  if (total > MAX_TOTAL_BYTES) return 'Jumlah saiz melebihi 50MB.'
+  if (total > MAX_TOTAL_BYTES) return 'Total size exceeds 50MB.'
   for (const f of files) {
     if (/\.hei[cf]$/i.test(f.name) || f.type === 'image/heic' || f.type === 'image/heif') {
-      return `'${f.name}' HEIC tidak disokong — tukar ke JPG dahulu.`
+      return `'${f.name}' HEIC is not supported — convert to JPG first.`
     }
-    if (f.size > MAX_ONE) return `'${f.name}' melebihi 10MB.`
+    if (f.size > MAX_ONE) return `'${f.name}' exceeds 10MB.`
   }
   return null
 }
@@ -112,12 +112,12 @@ export function LampiranInput() {
       >
         <Upload size={20} className="text-[var(--color-text-tertiary)]" />
         <div className="text-center">
-          <p className="text-sm text-[var(--color-text-secondary)]">Klik untuk muat naik fail</p>
+          <p className="text-sm text-[var(--color-text-secondary)]">Click to upload files</p>
           <p className="text-xs text-[var(--color-text-tertiary)] mt-0.5">
-            JPG, PNG, WebP, GIF, PDF, DOC/DOCX · Maks {MAX_FILES_PER_SUSULAN} fail · 10MB setiap fail · 50MB total
+            JPG, PNG, WebP, GIF, PDF, DOC/DOCX · Max {MAX_FILES_PER_SUSULAN} files · 10MB per file · 50MB total
           </p>
           <p className="text-xs text-[var(--color-text-tertiary)] mt-0.5">
-            Foto HEIC iPhone tidak disokong — guna JPG
+            iPhone HEIC photos are not supported — use JPG
           </p>
         </div>
         <input
@@ -141,13 +141,13 @@ export function LampiranInput() {
 
       {compressing && (
         <p className="text-xs text-[var(--color-brand)] flex items-center gap-1.5">
-          <Loader2 size={13} className="animate-spin" /> Memampatkan foto...
+          <Loader2 size={13} className="animate-spin" /> Compressing photos...
         </p>
       )}
 
       {savedBytes !== null && savedBytes > 0 && !compressing && (
         <p className="text-xs text-[var(--color-text-tertiary)]">
-          Dimampatkan: jimat {(savedBytes / 1024 / 1024).toFixed(1)}MB sebelum muat naik.
+          Compressed: saved {(savedBytes / 1024 / 1024).toFixed(1)}MB before upload.
         </p>
       )}
 
@@ -173,7 +173,7 @@ export function LampiranInput() {
               <button
                 type="button"
                 onClick={() => removeAt(i)}
-                aria-label={`Buang ${p.file.name}`}
+                aria-label={`Remove ${p.file.name}`}
                 className="absolute top-1 right-1 w-7 h-7 rounded-full bg-black/60 text-white flex items-center justify-center hover:bg-black/80"
               >
                 <X size={14} />

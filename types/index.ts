@@ -25,13 +25,13 @@ export interface Fasiliti {
   kod_rujukan: string
   kategori: FasilitiKategori
   pembiaya_modal: string
-  nama_peminjam: string       // Also used as "Nama Kontraktor" label for jv_tanah
-  jumlah_pembiayaan: number   // A — financing amount for all categories
+  nama_peminjam: string // Also used as "Nama Kontraktor" label for jv_tanah
+  jumlah_pembiayaan: number // A — financing amount for all categories
   tarikh_mula: string
   tarikh_tamat: string | null
-  ringkasan_cagaran: string   // Jenis/Lokasi/Nilaian Aset / Hartanah
+  ringkasan_cagaran: string // Jenis/Lokasi/Nilaian Aset / Hartanah
   nilai_cagaran: number | null
-  jumlah_tunggakan_semasa: number  // E for JV1/JV2, C for JV3 (computed/editable)
+  jumlah_tunggakan_semasa: number // E for JV1/JV2, C for JV3 (computed/editable)
   status_fasiliti: FasilitiStatus
   cara_selesai: CaraSelesai | null
   catatan_am: string | null
@@ -50,13 +50,18 @@ export interface Fasiliti {
   caj_lewat: number
   // JV1: D | JV2: D | JV3: B
   bayaran_tambahan: number
+  // ─── Waived by MD (pengecualian MD — rekod sahaja, tidak auto-tolak tunggakan)
+  jumlah_waive_md: number
+  sebab_waive_md: string | null
+  waive_md_oleh: string | null // users.id yang merekod (admin/pengurus)
+  waive_md_pada: string | null
   // ─── Collateral & Asset fields ───────────────────────────────────────────────
-  penama_aset: string | null          // Penama Aset
-  status_pindahmilik: string | null   // Status Pindahmilik / Jualan Aset
+  penama_aset: string | null // Penama Aset
+  status_pindahmilik: string | null // Status Pindahmilik / Jualan Aset
   // ─── JV Tanah specific ───────────────────────────────────────────────────────
-  nama_kontraktor: string | null      // Nama Kontraktor (stored separately from nama_peminjam)
-  harga_jualan: string | null         // Harga Jualan / Jenis (text e.g. "400,000 - BUNGALOW")
-  tahun_projek: number | null         // Project year
+  nama_kontraktor: string | null // Nama Kontraktor (stored separately from nama_peminjam)
+  harga_jualan: string | null // Harga Jualan / Jenis (text e.g. "400,000 - BUNGALOW")
+  tahun_projek: number | null // Project year
 }
 
 export interface FasilitiPegawai {
@@ -91,7 +96,22 @@ export interface Lampiran {
   dimuat_naik_pada: string
 }
 
-export type BayaranJenis = 'modal' | 'dividen' | 'caj_lewat' | 'lain'
+export interface Perbelanjaan {
+  id: string
+  fasiliti_id: string
+  tarikh: string
+  perkara: string
+  jumlah_keluar: number
+  jumlah_bayar: number
+  catatan: string | null
+  dicatat_oleh: string
+  dicipta_pada: string
+  dikemaskini_pada: string
+  // Joined
+  dicatat_oleh_user?: Pick<User, 'id' | 'nama'>
+}
+
+export type BayaranJenis = 'modal' | 'dividen' | 'caj_lewat' | 'lain' | 'na'
 
 export interface Bayaran {
   id: string
@@ -187,6 +207,9 @@ export interface FasilitiFormData {
   tunggakan_dividen?: number
   caj_lewat?: number
   bayaran_tambahan?: number
+  // Waived by MD (edit form — admin/pengurus sahaja)
+  jumlah_waive_md?: number
+  sebab_waive_md?: string | null
   // Collateral & asset
   penama_aset?: string
   status_pindahmilik?: string
@@ -210,7 +233,6 @@ export interface FasilitiFilter {
   page?: number
   pageSize?: number
 }
-
 
 // ─── Database Entities (duplicate removed — defined at line 11) ───────────────
 

@@ -20,12 +20,13 @@ export interface KategoriCounts {
   tanah_lot: number
 }
 
+// Susunan: JV dulu (syarikat, tanah), kemudian Tanah Lot, akhir sekali Personal Loan.
 const KATEGORI_CHIPS = [
   { value: '', label: 'All' },
   { value: 'jv_syarikat', label: 'Company JV' },
   { value: 'jv_tanah', label: 'Land JV' },
+  { value: 'tanah_lot', label: 'Land Lot' },
   { value: 'pinjaman_individu', label: 'Personal Loan' },
-  { value: 'tanah_lot', label: 'Tanah Lot' },
 ] as const
 
 export function FasilitiFilter({
@@ -55,9 +56,12 @@ export function FasilitiFilter({
   }
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  useEffect(() => () => {
-    if (timer.current) clearTimeout(timer.current)
-  }, [])
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current)
+    },
+    []
+  )
 
   const updateParam = useCallback(
     (key: string, value: string) => {
@@ -89,7 +93,9 @@ export function FasilitiFilter({
     [router, searchParams]
   )
 
-  const visibleChips = showTanah ? KATEGORI_CHIPS : KATEGORI_CHIPS.filter((c) => c.value !== 'tanah_lot')
+  const visibleChips = showTanah
+    ? KATEGORI_CHIPS
+    : KATEGORI_CHIPS.filter((c) => c.value !== 'tanah_lot')
 
   return (
     <div className="space-y-3">
@@ -97,8 +103,7 @@ export function FasilitiFilter({
       <div className="flex flex-wrap gap-2" role="tablist" aria-label="Filter by category">
         {visibleChips.map((c) => {
           const active = activeKategori === c.value
-          const count =
-            counts?.[c.value === '' ? 'semua' : (c.value as keyof KategoriCounts)]
+          const count = counts?.[c.value === '' ? 'semua' : (c.value as keyof KategoriCounts)]
           return (
             <button
               key={c.value}
@@ -125,43 +130,46 @@ export function FasilitiFilter({
         })}
       </div>
       <div className="flex flex-wrap gap-3">
-      {/* Search */}
-      <div className="relative flex-1 min-w-[200px] max-w-[320px]">
-        <Search
-          size={14}
-          className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--color-text-tertiary)] pointer-events-none"
-        />
-        <input
-          type="search"
-          value={q}
-          placeholder="Search name, funder, code..."
-          className="w-full h-11 sm:h-10 pl-8 pr-3 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] focus:outline-none focus:border-[var(--color-brand)] focus:ring-2 focus:ring-[var(--color-brand)]/15 transition-colors"
-          onChange={(e) => {
-            const val = e.target.value
-            setQ(val)
-            if (timer.current) clearTimeout(timer.current)
-            timer.current = setTimeout(() => updateParam('q', val), 400)
-          }}
-        />
-      </div>
+        {/* Search */}
+        <div className="relative flex-1 min-w-[200px] max-w-[320px]">
+          <Search
+            size={14}
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--color-text-tertiary)] pointer-events-none"
+          />
+          <input
+            type="search"
+            value={q}
+            placeholder="Search name, funder, code..."
+            className="w-full h-11 sm:h-10 pl-8 pr-3 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] focus:outline-none focus:border-[var(--color-brand)] focus:ring-2 focus:ring-[var(--color-brand)]/15 transition-colors"
+            onChange={(e) => {
+              const val = e.target.value
+              setQ(val)
+              if (timer.current) clearTimeout(timer.current)
+              timer.current = setTimeout(() => updateParam('q', val), 400)
+            }}
+          />
+        </div>
 
-      {/* Status filter (tidak terpakai untuk Tanah Lot — lot tiada status) */}
-      <div className="relative">
-      <select
-        defaultValue={isTanahLot ? '' : (defaultStatus ?? '')}
-        onChange={(e) => updateParam('status', e.target.value)}
-        disabled={isTanahLot}
-        title={isTanahLot ? 'Status filter does not apply to Tanah Lot' : undefined}
-        className="h-11 sm:h-10 pl-3 pr-8 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] text-sm text-[var(--color-text-primary)] focus:outline-none focus:border-[var(--color-brand)] transition-colors appearance-none disabled:opacity-40"
-      >
-        {STATUS_OPTIONS.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </select>
-      <ChevronDown size={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--color-text-tertiary)] pointer-events-none" />
-      </div>
+        {/* Status filter (tidak terpakai untuk Tanah Lot — lot tiada status) */}
+        <div className="relative">
+          <select
+            defaultValue={isTanahLot ? '' : (defaultStatus ?? '')}
+            onChange={(e) => updateParam('status', e.target.value)}
+            disabled={isTanahLot}
+            title={isTanahLot ? 'Status filter does not apply to Land Lot' : undefined}
+            className="h-11 sm:h-10 pl-3 pr-8 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] text-sm text-[var(--color-text-primary)] focus:outline-none focus:border-[var(--color-brand)] transition-colors appearance-none disabled:opacity-40"
+          >
+            {STATUS_OPTIONS.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+          <ChevronDown
+            size={14}
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--color-text-tertiary)] pointer-events-none"
+          />
+        </div>
       </div>
     </div>
   )

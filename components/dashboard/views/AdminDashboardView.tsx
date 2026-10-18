@@ -12,7 +12,12 @@ import {
   AlertTriangle,
 } from 'lucide-react'
 import { formatCurrency } from '@/lib/utils'
-import { DashboardCharts, MonthlyTrendChart, type MonthlyTrendPoint } from '@/components/dashboard/DashboardCharts'
+import { DashboardTypeTabs } from '@/components/dashboard/DashboardTypeTabs'
+import {
+  DashboardChartsLazy,
+  MonthlyTrendChartLazy,
+} from '@/components/dashboard/DashboardChartsLazy'
+import { type MonthlyTrendPoint } from '@/components/dashboard/DashboardCharts'
 
 export interface AdminDashboardViewProps {
   totalPembiayaan: number
@@ -28,7 +33,18 @@ export interface AdminDashboardViewProps {
     pembiaya_modal: string
     jumlah_pembiayaan: number
     jumlah_tunggakan_semasa: number
+    jumlah_waive_md?: number | null
     status_fasiliti: string
+    dicipta_pada?: string
+    dikemaskini_pada?: string | null
+  }>
+  tanahList: Array<{
+    id: string
+    no_lot: string
+    tempat?: string | null
+    daerah?: string | null
+    negeri?: string | null
+    anggaran_nilaian: number | null
   }>
   categoryData: Array<{
     name: string
@@ -52,6 +68,7 @@ export interface AdminDashboardViewProps {
     jumlah_pembiayaan: number
     kategori: string
     jumlah_tunggakan_semasa: number
+    jumlah_waive_md?: number | null
     status_fasiliti: string
   }>
   kpi: {
@@ -79,6 +96,7 @@ export function AdminDashboardView({
   usersCount,
   auditCount,
   fasilitiList,
+  tanahList,
   categoryData,
   statusData,
   overdueList,
@@ -131,6 +149,8 @@ export function AdminDashboardView({
         </div>
       </div>
 
+      <DashboardTypeTabs />
+
       {/* Admin Executive KPI Grid (4 Cards) */}
       <div className="grid grid-cols-1 min-[420px]:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {/* Total Capital */}
@@ -143,10 +163,15 @@ export function AdminDashboardView({
               <Building2 size={18} />
             </div>
           </div>
-          <p className="min-w-0 text-[clamp(1.4rem,1.1rem+2.5vw,1.875rem)] font-fustat font-black text-slate-900 tracking-tight tabular-nums leading-none break-words" title={formatCurrency(totalPembiayaan)}>
+          <p
+            className="min-w-0 text-[clamp(1.4rem,1.1rem+2.5vw,1.875rem)] font-fustat font-black text-slate-900 tracking-tight tabular-nums leading-none break-words"
+            title={formatCurrency(totalPembiayaan)}
+          >
             {formatCurrency(totalPembiayaan)}
           </p>
-          <p className="text-xs text-slate-500 mt-1">{fasilitiList.length} facilities registered</p>
+          <p className="text-xs text-slate-500 mt-1">
+            {fasilitiList.length} facilities registered
+          </p>
         </div>
 
         {/* Total Arrears */}
@@ -159,10 +184,15 @@ export function AdminDashboardView({
               <AlertTriangle size={18} />
             </div>
           </div>
-          <p className="min-w-0 text-[clamp(1.4rem,1.1rem+2.5vw,1.875rem)] font-fustat font-black text-rose-600 tracking-tight tabular-nums leading-none break-words" title={formatCurrency(totalTunggakan)}>
+          <p
+            className="min-w-0 text-[clamp(1.4rem,1.1rem+2.5vw,1.875rem)] font-fustat font-black text-rose-600 tracking-tight tabular-nums leading-none break-words"
+            title={formatCurrency(totalTunggakan)}
+          >
             {formatCurrency(totalTunggakan)}
           </p>
-          <p className="text-xs text-slate-500 mt-1">Total current arrears</p>
+          <p className="text-xs text-slate-500 mt-1">
+            Total current arrears
+          </p>
         </div>
 
         {/* Land Collateral */}
@@ -175,10 +205,15 @@ export function AdminDashboardView({
               <Landmark size={18} />
             </div>
           </div>
-          <p className="min-w-0 text-[clamp(1.4rem,1.1rem+2.5vw,1.875rem)] font-fustat font-black text-slate-900 tracking-tight tabular-nums leading-none break-words" title={formatCurrency(totalCagaran)}>
+          <p
+            className="min-w-0 text-[clamp(1.4rem,1.1rem+2.5vw,1.875rem)] font-fustat font-black text-slate-900 tracking-tight tabular-nums leading-none break-words"
+            title={formatCurrency(totalCagaran)}
+          >
             {formatCurrency(totalCagaran)}
           </p>
-          <p className="text-xs text-slate-500 mt-1">Registered property collateral value</p>
+          <p className="text-xs text-slate-500 mt-1">
+            Registered property collateral value
+          </p>
         </div>
 
         {/* System & Users Status */}
@@ -209,9 +244,7 @@ export function AdminDashboardView({
           <p className="mt-1.5 text-2xl font-fustat font-black text-slate-900 tabular-nums">
             {kpi.arrearsRatio.toFixed(1)}%
           </p>
-          <p className="text-[11px] text-slate-500 mt-0.5">
-            Arrears versus financing
-          </p>
+          <p className="text-[11px] text-slate-500 mt-0.5">Arrears versus financing</p>
         </div>
         <div className="p-4 rounded-2xl bg-gradient-to-br from-emerald-500/[0.06] to-transparent border border-emerald-500/15">
           <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
@@ -220,9 +253,7 @@ export function AdminDashboardView({
           <p className="mt-1.5 text-2xl font-fustat font-black text-emerald-600 tabular-nums">
             {kpi.collectionRate.toFixed(1)}%
           </p>
-          <p className="text-[11px] text-slate-500 mt-0.5">
-            Portion of financing collected
-          </p>
+          <p className="text-[11px] text-slate-500 mt-0.5">Portion of financing collected</p>
         </div>
         <div className="p-4 rounded-2xl bg-gradient-to-br from-rose-500/[0.06] to-transparent border border-rose-500/15">
           <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
@@ -239,19 +270,20 @@ export function AdminDashboardView({
           <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
             Avg Financing
           </p>
-          <p className="mt-1.5 min-w-0 text-2xl font-fustat font-black text-slate-900 tabular-nums leading-none break-words" title={formatCurrency(kpi.avgFinancing)}>
+          <p
+            className="mt-1.5 min-w-0 text-2xl font-fustat font-black text-slate-900 tabular-nums leading-none break-words"
+            title={formatCurrency(kpi.avgFinancing)}
+          >
             {formatCurrency(kpi.avgFinancing)}
           </p>
-          <p className="text-[11px] text-slate-500 mt-0.5">
-            Average per facility
-          </p>
+          <p className="text-[11px] text-slate-500 mt-0.5">Average per facility</p>
         </div>
       </div>
 
       {/* Admin Charts Section */}
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
         <div className="xl:col-span-2">
-          <DashboardCharts
+          <DashboardChartsLazy
             categories={categoryData}
             statuses={statusData}
             totalCagaran={totalCagaran}
@@ -259,7 +291,7 @@ export function AdminDashboardView({
             facilities={fasilitiList}
           />
           <div className="mt-4">
-            <MonthlyTrendChart data={monthlyTrend} />
+            <MonthlyTrendChartLazy data={monthlyTrend} />
           </div>
         </div>
 
@@ -274,10 +306,6 @@ export function AdminDashboardView({
           <div className="space-y-4">
             {topFinanciers.map((f) => {
               const pct = (f.pembiayaan / maxFinancierExposure) * 100
-              // Drill-down: tapis exact-match ikut pembiaya_modal — senang double-check data.
-              // Mesti exact (bukan q substring): dashboard himpun ikut string tepat,
-              // substring akan termasuk varian nama (cth. "... (PBB ...)") dan jumlah lari.
-              // 'Not Specified' tiada nilai sebenar untuk dicari, jadi kekal sebagai teks biasa.
               const drillHref =
                 f.nama === 'Not Specified'
                   ? null
@@ -285,7 +313,7 @@ export function AdminDashboardView({
               const inner = (
                 <>
                   <div className="flex items-center justify-between gap-2 mb-1">
-                    <p className="text-xs font-semibold text-slate-800 truncate group-hover:text-[#0066FF] group-hover:underline">
+                    <p className="text-xs font-semibold text-slate-800 truncate group-hover:text-[#0066FF] transition-colors">
                       {f.nama}
                     </p>
                     <p className="text-xs font-mono font-bold text-slate-900 tabular-nums">
@@ -311,7 +339,7 @@ export function AdminDashboardView({
                   key={f.nama}
                   href={drillHref}
                   className="group block rounded-lg p-1 -m-1 hover:bg-slate-50 transition-colors"
-                  title={`Exact match: sum of jumlah_pembiayaan across ${f.count} facilities where pembiaya_modal = "${f.nama}". Click to verify the breakdown.`}
+                  title={`Exact match: sum of jumlah_pembiayaan across ${f.count} facilities where pembiaya_modal = "${f.nama}". Click to view breakdown.`}
                 >
                   {inner}
                 </Link>
@@ -325,14 +353,11 @@ export function AdminDashboardView({
               )
             })}
             {topFinanciers.length === 0 && (
-              <p className="text-xs text-slate-400 text-center py-6">
-                No financier data.
-              </p>
+              <p className="text-xs text-slate-400 text-center py-6">No financier data.</p>
             )}
           </div>
         </div>
       </div>
-
     </div>
   )
 }

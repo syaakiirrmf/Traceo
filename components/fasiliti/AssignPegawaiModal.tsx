@@ -19,10 +19,7 @@ interface AssignPegawaiModalProps {
   assignedPegawaiIds: string[]
 }
 
-export function AssignPegawaiModal({
-  fasilitiId,
-  assignedPegawaiIds,
-}: AssignPegawaiModalProps) {
+export function AssignPegawaiModal({ fasilitiId, assignedPegawaiIds }: AssignPegawaiModalProps) {
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const [selectedIds, setSelectedIds] = useState<string[]>(assignedPegawaiIds)

@@ -6,6 +6,7 @@ import { redirect } from 'next/navigation'
 import { hasPermission } from '@/lib/auth/permissions'
 import { rateLimitAction } from '@/lib/ratelimit'
 import { tanahSchema, fd, parseOrThrow } from '@/lib/validation'
+import { buildPerubahan, TANAH_DIFF_FIELDS } from '@/lib/audit-describe'
 
 async function getCurrentUser() {
   const supabase = await createClient()
@@ -59,6 +60,14 @@ export async function tambahTanahJV(formData: FormData) {
 
   const { data: id, error } = await supabase.rpc('traceo_tambah_tanah_jv', {
     p_payload: payload,
+    // no_lot digabung oleh RPC; tambah identiti + nilaian untuk paparan audit.
+    p_butiran: {
+      no_lot: payload.no_lot,
+      tempat: payload.tempat,
+      daerah: payload.daerah,
+      negeri: payload.negeri,
+      anggaran_nilaian: payload.anggaran_nilaian,
+    },
   })
 
   if (error) throw new Error(`Failed to save: ${error.message}`)
@@ -96,9 +105,33 @@ export async function editTanahJV(tanahId: string, formData: FormData) {
     catatan: fd(formData, 'catatan'),
   })
 
+  // Snapshot sebelum tulis untuk diff audit.
+  let sebelum: Record<string, unknown> = {}
+  try {
+    const { data: semasa } = await supabase
+      .from('tanah_jv')
+      .select(
+        'no_lot, tempat, daerah, negeri, bandar_mukim, tarikh_daftar, no_hak_milik, luas_meter_persegi, anggaran_nilaian, catatan'
+      )
+      .eq('id', tanahId)
+      .single()
+    if (semasa) sebelum = semasa as Record<string, unknown>
+  } catch {
+    /* abaikan */
+  }
+
   const { error } = await supabase.rpc('traceo_edit_tanah_jv', {
     p_id: tanahId,
     p_payload: payload,
+    p_butiran: {
+      no_lot: (sebelum.no_lot as string) ?? payload.no_lot,
+      tempat: (sebelum.tempat as string) ?? payload.tempat,
+      perubahan: buildPerubahan(
+        sebelum,
+        payload as unknown as Record<string, unknown>,
+        TANAH_DIFF_FIELDS
+      ),
+    },
   })
 
   if (error) throw new Error(`Failed to update: ${error.message}`)
@@ -124,7 +157,31 @@ export async function padamTanahJV(tanahId: string) {
     )
   }
 
-  const { error } = await supabase.rpc('traceo_padam_tanah_jv', { p_id: tanahId })
+  // Snapshot identiti sebelum padam.
+  let padamButiran: Record<string, unknown> = {}
+  try {
+    const { data: target } = await supabase
+      .from('tanah_jv')
+      .select('no_lot, tempat, daerah, negeri, anggaran_nilaian')
+      .eq('id', tanahId)
+      .single()
+    if (target) {
+      padamButiran = {
+        no_lot: target.no_lot,
+        tempat: target.tempat,
+        daerah: target.daerah,
+        negeri: target.negeri,
+        anggaran_nilaian: Number(target.anggaran_nilaian) || 0,
+      }
+    }
+  } catch {
+    /* abaikan */
+  }
+
+  const { error } = await supabase.rpc('traceo_padam_tanah_jv', {
+    p_id: tanahId,
+    p_butiran: padamButiran,
+  })
   if (error) throw new Error(`Failed to delete: ${error.message}`)
 
   revalidatePath('/dashboard/tanah-jv')

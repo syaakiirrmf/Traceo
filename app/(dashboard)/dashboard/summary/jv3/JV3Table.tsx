@@ -7,6 +7,7 @@ import { dash, formatRM, STATUS_CONFIG } from '../_helpers'
 import { FormulaTooltip, ToggleColumnsButton, StatusBadge } from '../_components'
 import { TableSearch, TableSelect, matchesQuery } from '@/components/table/TableSearch'
 import { KadarDividen } from '@/components/table/KadarDividen'
+import { effectiveArrears } from '@/lib/arrears'
 import type { Fasiliti } from '@/types'
 
 export function JV3Table({ rows }: { rows: Partial<Fasiliti>[] }) {
@@ -36,7 +37,7 @@ export function JV3Table({ rows }: { rows: Partial<Fasiliti>[] }) {
 
   const totalPembiayaan = visibleRows.reduce((s, f) => s + (f.jumlah_pembiayaan ?? 0), 0)
   const totalBayaranTambahan = visibleRows.reduce((s, f) => s + (f.bayaran_tambahan ?? 0), 0)
-  const totalTunggakan = visibleRows.reduce((s, f) => s + (f.jumlah_tunggakan_semasa ?? 0), 0)
+  const totalTunggakan = visibleRows.reduce((s, f) => s + effectiveArrears(f), 0)
 
   return (
     <div className="space-y-3">

@@ -195,14 +195,14 @@ export function FollowUpCalendar({
       <div className="bg-[var(--color-surface)] rounded-xl border border-[var(--color-border)] shadow-xs overflow-hidden">
         <div className="px-4 py-3 border-b border-[var(--color-border)] bg-[var(--color-surface-raised)] flex items-center justify-between">
           <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-tertiary)]">
-            <span className="sm:hidden">Senarai susulan</span>
+            <span className="sm:hidden">Follow-up list</span>
             <span className="hidden sm:inline">Upcoming follow-ups this month</span>
           </span>
           <span className="text-[11px] text-[var(--color-text-tertiary)]">{totalInMonth} events</span>
         </div>
         {totalInMonth === 0 ? (
           <p className="px-4 py-6 text-xs text-[var(--color-text-tertiary)] text-center">
-            Tiada susulan pada bulan ini.
+            No follow-ups this month.
           </p>
         ) : (
           <ul className="divide-y divide-[var(--color-border)]">

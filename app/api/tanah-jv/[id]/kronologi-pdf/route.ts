@@ -12,9 +12,17 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   if (authed.error) return authed.error
   const { supabase, profile: userProfile } = authed
 
-  const rl = await rateLimitFailOpen(`tanah_kronologi_pdf:${userProfile.id}`, 20, 60, 'tanah_kronologi_pdf')
+  const rl = await rateLimitFailOpen(
+    `tanah_kronologi_pdf:${userProfile.id}`,
+    20,
+    60,
+    'tanah_kronologi_pdf'
+  )
   if (!rl.ok) {
-    Sentry.captureMessage('tanah_kronologi_pdf_429', { level: 'warning', extra: { userId: userProfile.id } })
+    Sentry.captureMessage('tanah_kronologi_pdf_429', {
+      level: 'warning',
+      extra: { userId: userProfile.id },
+    })
     return NextResponse.json(
       { error: `Too many requests. Please wait ${rl.retryAfterSeconds}s before trying again.` },
       { status: 429 }
@@ -25,13 +33,13 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   }
 
   try {
-
     const [{ data: tanah }, { data: susulan }] = await Promise.all([
       supabase.from('tanah_jv').select('*').eq('id', id).single(),
       supabase
         .from('susulan')
         .select('*, dicatat_oleh_user:users!susulan_dicatat_oleh_fkey(nama), lampiran(*)')
         .eq('tanah_id', id)
+        .neq('status_kelulusan', 'ditolak')
         .order('tarikh_susulan', { ascending: true }),
     ])
 

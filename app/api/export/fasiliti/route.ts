@@ -4,6 +4,7 @@ import { requireApiUser } from '@/lib/auth/api'
 import { rateLimitFailOpen } from '@/lib/ratelimit'
 import { tulisAudit } from '@/lib/audit'
 import * as XLSX from 'xlsx'
+import { effectiveArrears } from '@/lib/arrears'
 import { format } from 'date-fns'
 import type { NextRequest } from 'next/server'
 
@@ -37,7 +38,10 @@ export async function GET(request?: NextRequest) {
 
   const rl = await rateLimitFailOpen(`export_fasiliti:${userProfile.id}`, 10, 60, 'export_fasiliti')
   if (!rl.ok) {
-    Sentry.captureMessage('export_fasiliti_429', { level: 'warning', extra: { userId: userProfile.id } })
+    Sentry.captureMessage('export_fasiliti_429', {
+      level: 'warning',
+      extra: { userId: userProfile.id },
+    })
     return NextResponse.json(
       { error: `Too many requests. Please wait ${rl.retryAfterSeconds}s before trying again.` },
       { status: 429 }
@@ -48,7 +52,7 @@ export async function GET(request?: NextRequest) {
     let query = supabase
       .from('fasiliti')
       .select(
-        'kod_rujukan, kategori, nama_peminjam, pembiaya_modal, jumlah_pembiayaan, jumlah_tunggakan_semasa, status_fasiliti, tarikh_mula, tarikh_tamat, ringkasan_cagaran, catatan_am, cara_selesai'
+        'kod_rujukan, kategori, nama_peminjam, pembiaya_modal, jumlah_pembiayaan, jumlah_tunggakan_semasa, status_fasiliti, tarikh_mula, tarikh_tamat, ringkasan_cagaran, catatan_am, cara_selesai, jumlah_waive_md, sebab_waive_md'
       )
       .order('dicipta_pada', { ascending: false })
       .limit(EXPORT_LIMIT)
@@ -64,7 +68,9 @@ export async function GET(request?: NextRequest) {
     }
     if (q) {
       const like = `%${q.replace(/[%_,]/g, '')}%`
-      query = query.or(`nama_peminjam.ilike.${like},pembiaya_modal.ilike.${like},kod_rujukan.ilike.${like}`)
+      query = query.or(
+        `nama_peminjam.ilike.${like},pembiaya_modal.ilike.${like},kod_rujukan.ilike.${like}`
+      )
     }
 
     if (userProfile.peranan === 'pegawai_susulan') {
@@ -140,18 +146,20 @@ export async function GET(request?: NextRequest) {
         'Borrower / Contractor': f.nama_peminjam,
         Financier: f.pembiaya_modal,
         'Financing (RM)': f.jumlah_pembiayaan ?? 0,
-        'Arrears (RM)': f.jumlah_tunggakan_semasa ?? 0,
-      Status: STATUS_LABELS[f.status_fasiliti] ?? f.status_fasiliti,
-      'Settled How':
-        f.cara_selesai === 'melalui_aset'
-          ? 'Settled via asset'
-          : f.cara_selesai === 'bayaran_penuh'
-            ? 'Paid in full'
-            : '',
-      'Start Date': f.tarikh_mula,
+        'Arrears (RM)': effectiveArrears(f),
+        Status: STATUS_LABELS[f.status_fasiliti] ?? f.status_fasiliti,
+        'Settled How':
+          f.cara_selesai === 'melalui_aset'
+            ? 'Settled via asset'
+            : f.cara_selesai === 'bayaran_penuh'
+              ? 'Paid in full'
+              : '',
+        'Start Date': f.tarikh_mula,
         'End Date': f.tarikh_tamat,
         'Collateral Summary': f.ringkasan_cagaran,
         Notes: f.catatan_am,
+        'Waived by MD (RM)': (f as Record<string, unknown>).jumlah_waive_md ?? 0,
+        'Waiver Reason': (f as Record<string, unknown>).sebab_waive_md ?? '',
       }))
 
       const worksheet = XLSX.utils.json_to_sheet(rows)
@@ -167,6 +175,8 @@ export async function GET(request?: NextRequest) {
         { wch: 12 },
         { wch: 12 },
         { wch: 40 },
+        { wch: 40 },
+        { wch: 18 },
         { wch: 40 },
       ]
       XLSX.utils.book_append_sheet(workbook, worksheet, 'Facility')
@@ -199,8 +209,7 @@ export async function GET(request?: NextRequest) {
     return new NextResponse(buffer, {
       status: 200,
       headers: {
-        'Content-Type':
-          'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         'Content-Disposition': `attachment; filename="${filename}"`,
       },
     })

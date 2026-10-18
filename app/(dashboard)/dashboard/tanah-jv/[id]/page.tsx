@@ -3,8 +3,9 @@ import { redirect, notFound } from 'next/navigation'
 import { hasPermission } from '@/lib/auth/permissions'
 import { assertPageAccess } from '@/lib/auth/access-control'
 import Link from 'next/link'
-import { ArrowLeft, Edit, Plus, Pencil, FileText } from 'lucide-react'
+import { Edit, Plus, Pencil, FileText } from 'lucide-react'
 import { formatDate } from '@/lib/utils'
+import { BackButton } from '@/components/ui/back-button'
 import { DeleteTanahSusulanButton } from '@/components/susulan/DeleteTanahSusulanButton'
 import { SusulanApprovalBadge, SusulanApprovalButtons } from '@/components/susulan/SusulanApproval'
 import type { Lampiran } from '@/types'
@@ -45,7 +46,9 @@ export default async function TanahJVDetailPage({ params }: { params: Promise<{ 
     supabase.from('tanah_jv').select('*').eq('id', id).single(),
     supabase
       .from('susulan')
-      .select('*,lampiran(*),dicatat_oleh_user:users!susulan_dicatat_oleh_fkey(nama)', { count: 'exact' })
+      .select('*,lampiran(*),dicatat_oleh_user:users!susulan_dicatat_oleh_fkey(nama)', {
+        count: 'exact',
+      })
       .eq('tanah_id', id)
       .order('tarikh_susulan', { ascending: true })
       .limit(200),
@@ -61,12 +64,11 @@ export default async function TanahJVDetailPage({ params }: { params: Promise<{ 
     <div className="space-y-6 max-w-3xl">
       {/* Header */}
       <div className="flex items-start gap-4">
-        <Link
-          href="/dashboard/tanah-jv"
-          className="mt-1 w-8 h-8 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] flex items-center justify-center text-[var(--color-text-tertiary)] hover:bg-[var(--color-surface-raised)] transition-colors flex-shrink-0"
-        >
-          <ArrowLeft size={15} />
-        </Link>
+        <BackButton
+          fallbackHref="/dashboard/fasiliti?kategori=tanah_lot"
+          ariaLabel="Back to land list"
+          className="mt-1 w-8 h-8 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] flex items-center justify-center text-[var(--color-text-tertiary)] hover:bg-[var(--color-surface-raised)] transition-colors flex-shrink-0 cursor-pointer"
+        />
         <div className="flex-1 min-w-0">
           <p className="text-xs font-semibold uppercase tracking-wider text-[var(--color-text-tertiary)] mb-1">
             Tanah MD (JV) — Land Registry
@@ -163,7 +165,8 @@ export default async function TanahJVDetailPage({ params }: { params: Promise<{ 
           <h2 className="text-base font-semibold text-[var(--color-text-primary)]">
             Follow-up Chronology
             <span className="ml-2 text-sm font-normal text-[var(--color-text-tertiary)]">
-              ({susulan?.length ?? 0}{(susulanTotal ?? 0) > (susulan?.length ?? 0) ? ` of ${susulanTotal}` : ''} records)
+              ({susulan?.length ?? 0}
+              {(susulanTotal ?? 0) > (susulan?.length ?? 0) ? ` of ${susulanTotal}` : ''} records)
             </span>
           </h2>
           {canAddSusulan && (
@@ -211,7 +214,9 @@ export default async function TanahJVDetailPage({ params }: { params: Promise<{ 
                       </p>
                       <div className="flex items-center gap-2 mb-1.5">
                         <SusulanApprovalBadge status={s.status_kelulusan} />
-                        {(userProfile.peranan === 'admin' || userProfile.peranan === 'pengurus') && (
+                        {(userProfile.peranan === 'superadmin' ||
+                          userProfile.peranan === 'admin' ||
+                          userProfile.peranan === 'pengurus') && (
                           <SusulanApprovalButtons
                             susulanId={s.id}
                             fasilitiId={id}
@@ -225,7 +230,8 @@ export default async function TanahJVDetailPage({ params }: { params: Promise<{ 
                       </p>
                     </div>
                     <div className="flex items-start gap-1 flex-shrink-0">
-                      {(userProfile.peranan === 'admin' ||
+                      {(userProfile.peranan === 'superadmin' ||
+                        userProfile.peranan === 'admin' ||
                         userProfile.peranan === 'pengurus' ||
                         (userProfile.peranan === 'pegawai_susulan' &&
                           s.dicatat_oleh === userProfile.id)) && (

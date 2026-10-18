@@ -2,8 +2,8 @@
 
 import { ActionForm } from '@/components/forms/ActionForm'
 import { SubmitButton } from '@/components/ui/SubmitButton'
+import { BackButton } from '@/components/ui/back-button'
 import { useState } from 'react'
-import Link from 'next/link'
 import { tambahFasiliti } from '@/lib/actions/fasiliti'
 
 const KATEGORI_OPTIONS = [
@@ -98,8 +98,8 @@ export function TambahFasilitiForm({
                 <option value="melalui_aset">Settled via asset</option>
               </select>
               <p className="text-[11px] text-[var(--color-text-tertiary)]">
-                Paid in full = borrower paid everything. Settled via asset = collateral
-                became an asset (transferred to nominee / sold).
+                Paid in full = borrower paid everything. Settled via asset = collateral became an
+                asset (transferred to nominee / sold).
               </p>
             </div>
           </div>
@@ -353,12 +353,13 @@ export function TambahFasilitiForm({
       {/* Submit */}
       <div className="flex items-center gap-3">
         <SubmitButton>Register Facility</SubmitButton>
-        <Link
-          href="/dashboard/fasiliti"
-          className="px-6 py-2.5 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] text-sm text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-raised)] transition-colors"
+        <BackButton
+          fallbackHref="/dashboard/fasiliti"
+          ariaLabel="Cancel"
+          className="px-6 py-2.5 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] text-sm text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-raised)] transition-colors cursor-pointer"
         >
           Cancel
-        </Link>
+        </BackButton>
       </div>
     </ActionForm>
   )
@@ -438,4 +439,3 @@ function TotalArrears({ label }: { label: string }) {
     </div>
   )
 }
-

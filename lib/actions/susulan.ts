@@ -8,6 +8,9 @@ import { uploadFile, deleteFile, getFileType, validateFileBatch, verifyFileSigna
 import { rateLimitAction } from '@/lib/ratelimit'
 import { susulanSchema, fd, parseOrThrow } from '@/lib/validation'
 import { sendNewSusulanEmail, getAdminEmails, sendApprovalEmail } from '@/lib/email'
+import { tulisAudit } from '@/lib/audit'
+import { buildPerubahan, snippet } from '@/lib/audit-describe'
+import { isAutoApprovedRole, putuskanSusulan } from '@/lib/susulan-kelulusan'
 
 async function getCurrentUser() {
   const supabase = await createClient()
@@ -93,7 +96,7 @@ export async function tambahSusulan(fasilitiId: string, formData: FormData) {
   const failed: string[] = []
   await mapLimit(batch.valid, 3, async (file) => {
     if (!(await verifyFileSignature(file))) {
-      failed.push(`'${file.name}': kandungan fail tidak sepadan dengan jenisnya.`)
+      failed.push(`'${file.name}': file content does not match its type.`)
       return
     }
     const uploaded = await uploadFile(file, `susulan/${susulanId}`)
@@ -104,12 +107,28 @@ export async function tambahSusulan(fasilitiId: string, formData: FormData) {
         nama_asal: sanitizeFileName(file.name),
       })
     } else {
-      failed.push(`'${file.name}': muat naik gagal. Cuba lagi.`)
+      failed.push(`'${file.name}': upload failed. Please try again.`)
     }
   })
   if (failed.length > 0) {
     await Promise.all(lampiran.map((l) => deleteFile(l.url_fail)))
     throw new Error(failed.join(' '))
+  }
+
+  // Identiti fasiliti untuk butiran audit (best-effort — jangan gagalkan save).
+  let fasilitiInfo: { kod_rujukan: string | null; nama_peminjam: string | null } = {
+    kod_rujukan: null,
+    nama_peminjam: null,
+  }
+  try {
+    const { data: f } = await supabase
+      .from('fasiliti')
+      .select('kod_rujukan, nama_peminjam')
+      .eq('id', fasilitiId)
+      .single()
+    if (f) fasilitiInfo = { kod_rujukan: f.kod_rujukan, nama_peminjam: f.nama_peminjam }
+  } catch {
+    /* abaikan */
   }
 
   // Atomic: susulan + lampiran + audit in a single transaction
@@ -120,6 +139,14 @@ export async function tambahSusulan(fasilitiId: string, formData: FormData) {
     p_tarikh_susulan: susulan.tarikh_susulan,
     p_catatan: susulan.catatan,
     p_lampiran: lampiran.length > 0 ? lampiran : [],
+    p_butiran: {
+      fasiliti_id: fasilitiId,
+      kod_rujukan: fasilitiInfo.kod_rujukan,
+      nama_peminjam: fasilitiInfo.nama_peminjam,
+      tarikh_susulan: susulan.tarikh_susulan,
+      catatan: snippet(susulan.catatan),
+      lampiran_count: lampiran.length,
+    },
   })
 
   if (error) {
@@ -128,10 +155,34 @@ export async function tambahSusulan(fasilitiId: string, formData: FormData) {
     throw new Error(`Failed to save follow-up: ${error.message}`)
   }
 
-  // Notify admin/manager team of the new follow-up (best-effort, non-blocking)
-  notifyNewSusulan(supabase, fasilitiId, {
-    tarikh_susulan: susulan.tarikh_susulan,
-  })
+  // Admin/superadmin/pengurus tidak perlu kelulusan — ciptaan mereka
+  // diluluskan serta-merta. Hanya submission officer (pegawai_susulan)
+  // yang kekal 'menunggu' dan dimaklumkan kepada admin untuk kelulusan.
+  if (isAutoApprovedRole(userProfile.peranan)) {
+    try {
+      await putuskanSusulan(supabase, {
+        susulanId,
+        keputusan: 'diluluskan',
+        approverId: userProfile.id,
+        butiran: {
+          fasiliti_id: fasilitiId,
+          kod_rujukan: fasilitiInfo.kod_rujukan,
+          nama_peminjam: fasilitiInfo.nama_peminjam,
+          tarikh_susulan: susulan.tarikh_susulan,
+          auto: true,
+        },
+      })
+    } catch (err) {
+      // Best-effort: rekod sudah disimpan sebagai 'menunggu' dan boleh
+      // diluluskan manual — jangan gagalkan keseluruhan simpan.
+      console.error('[autoApproveSusulan]', err)
+    }
+  } else {
+    // Notify admin/manager team of the new follow-up (best-effort, non-blocking)
+    notifyNewSusulan(supabase, fasilitiId, {
+      tarikh_susulan: susulan.tarikh_susulan,
+    })
+  }
 
   revalidatePath(`/dashboard/fasiliti/${fasilitiId}`)
   redirect(`/dashboard/fasiliti/${fasilitiId}`)
@@ -159,10 +210,44 @@ export async function editSusulan(susulanId: string, fasilitiId: string, formDat
     tarikh_susulan: fd(formData, 'tarikh_susulan'),
     catatan: fd(formData, 'catatan'),
   })
+
+  // Snapshot sebelum tulis untuk diff audit (tarikh + catatan).
+  let editButiran: Record<string, unknown> = { fasiliti_id: fasilitiId }
+  try {
+    const [{ data: lama }, { data: f }] = await Promise.all([
+      supabase
+        .from('susulan')
+        .select('tarikh_susulan, catatan')
+        .eq('id', susulanId)
+        .single(),
+      supabase
+        .from('fasiliti')
+        .select('kod_rujukan, nama_peminjam')
+        .eq('id', fasilitiId)
+        .single(),
+    ])
+    editButiran = {
+      fasiliti_id: fasilitiId,
+      kod_rujukan: f?.kod_rujukan ?? null,
+      nama_peminjam: f?.nama_peminjam ?? null,
+      perubahan: buildPerubahan(
+        ((lama ?? {}) as Record<string, unknown>),
+        {
+          tarikh_susulan: validated.tarikh_susulan,
+          catatan: validated.catatan,
+        },
+        ['tarikh_susulan', 'catatan']
+      ),
+    }
+  } catch {
+    /* abaikan */
+  }
+
   const { error } = await supabase.rpc('traceo_edit_susulan', {
     p_id: susulanId,
     p_tarikh_susulan: validated.tarikh_susulan,
     p_catatan: validated.catatan,
+    p_butiran: editButiran,
   })
 
   if (error) throw new Error(`Failed to update: ${error.message}`)
@@ -191,11 +276,60 @@ export async function lulusSusulan(
     )
   }
 
-  const { error } = await supabase.rpc('traceo_lulus_susulan', {
-    p_id: susulanId,
-    p_kelulusan: keputusan,
-  })
-  if (error) throw new Error(`Failed to update approval: ${error.message}`)
+  // Pertahanan peringkat aplikasi (selain penguatkuasaan DB dalam
+  // traceo_lulus_susulan): keputusan adalah muktamad — hanya rekod
+  // berstatus 'menunggu' boleh diputuskan. Mencegah flip
+  // diluluskan <-> ditolak walaupun migration 023 belum di-apply.
+  const { data: semasa } = await supabase
+    .from('susulan')
+    .select('status_kelulusan, tarikh_susulan, catatan, fasiliti_id')
+    .eq('id', susulanId)
+    .single()
+  if (!semasa) throw new Error('Follow-up not found')
+  if (semasa.status_kelulusan !== 'menunggu') {
+    throw new Error('Follow-up already decided and cannot be changed')
+  }
+
+  // Konteks untuk butiran audit kelulusan.
+  let lulusButiran: Record<string, unknown> = { fasiliti_id: semasa.fasiliti_id }
+  try {
+    const { data: f } = await supabase
+      .from('fasiliti')
+      .select('kod_rujukan, nama_peminjam')
+      .eq('id', semasa.fasiliti_id)
+      .single()
+    lulusButiran = {
+      fasiliti_id: semasa.fasiliti_id,
+      kod_rujukan: f?.kod_rujukan ?? null,
+      nama_peminjam: f?.nama_peminjam ?? null,
+      keputusan,
+      tarikh_susulan: semasa.tarikh_susulan,
+      catatan: snippet(semasa.catatan),
+    }
+  } catch {
+    /* abaikan */
+  }
+
+  // RPC traceo_lulus_susulan hanya membenarkan admin/pengurus di peringkat
+  // DB — superadmin putuskan terus (polisi bypass + RLS membenarkan;
+  // semantik 'hanya menunggu boleh diputuskan' dikekalkan dalam
+  // putuskanSusulan).
+  if (userProfile.peranan === 'superadmin') {
+    const decided = await putuskanSusulan(supabase, {
+      susulanId,
+      keputusan,
+      approverId: userProfile.id,
+      butiran: lulusButiran,
+    })
+    if (!decided) throw new Error('Follow-up already decided and cannot be changed')
+  } else {
+    const { error } = await supabase.rpc('traceo_lulus_susulan', {
+      p_id: susulanId,
+      p_kelulusan: keputusan,
+      p_butiran: lulusButiran,
+    })
+    if (error) throw new Error(`Failed to update approval: ${error.message}`)
+  }
 
   notifyApproval(supabase, susulanId, keputusan)
 
@@ -249,10 +383,37 @@ export async function padamSusulan(susulanId: string, fasilitiId: string) {
     )
   }
 
+  // Snapshot sebelum padam untuk butiran audit.
+  let padamButiran: Record<string, unknown> = { fasiliti_id: fasilitiId }
+  try {
+    const [{ data: lama }, { data: f }] = await Promise.all([
+      supabase
+        .from('susulan')
+        .select('tarikh_susulan, catatan')
+        .eq('id', susulanId)
+        .single(),
+      supabase
+        .from('fasiliti')
+        .select('kod_rujukan, nama_peminjam')
+        .eq('id', fasilitiId)
+        .single(),
+    ])
+    padamButiran = {
+      fasiliti_id: fasilitiId,
+      kod_rujukan: f?.kod_rujukan ?? null,
+      nama_peminjam: f?.nama_peminjam ?? null,
+      tarikh_susulan: lama?.tarikh_susulan ?? null,
+      catatan: snippet(lama?.catatan),
+    }
+  } catch {
+    /* abaikan */
+  }
+
   // Atomic: delete susulan (cascades lampiran) + audit in one transaction.
   // Ownership for pegawai_susulan enforced via RLS inside the function.
   const { data: lampiranUrls, error } = await supabase.rpc('traceo_padam_susulan', {
     p_id: susulanId,
+    p_butiran: padamButiran,
   })
   if (error) throw new Error(`Failed to delete: ${error.message}`)
 
@@ -303,13 +464,13 @@ export async function tambahLampiranSusulan(susulanId: string, returnPath: strin
   const files = formData.getAll('lampiran') as File[]
   const batch = validateFileBatch(files)
   if (batch.errors.length > 0) throw new Error(batch.errors.join(' '))
-  if (batch.valid.length === 0) throw new Error('Tiada fail dipilih.')
+  if (batch.valid.length === 0) throw new Error('No file selected.')
 
   const rows: { susulan_id: string; url_fail: string; jenis_fail: string; nama_asal: string }[] = []
   const failed: string[] = []
   await mapLimit(batch.valid, 3, async (file) => {
     if (!(await verifyFileSignature(file))) {
-      failed.push(`'${file.name}': kandungan fail tidak sepadan dengan jenisnya.`)
+      failed.push(`'${file.name}': file content does not match its type.`)
       return
     }
     const uploaded = await uploadFile(file, `susulan/${susulanId}`)
@@ -321,7 +482,7 @@ export async function tambahLampiranSusulan(susulanId: string, returnPath: strin
         nama_asal: sanitizeFileName(file.name),
       })
     } else {
-      failed.push(`'${file.name}': muat naik gagal. Cuba lagi.`)
+      failed.push(`'${file.name}': upload failed. Please try again.`)
     }
   })
   if (failed.length > 0) {
@@ -333,6 +494,36 @@ export async function tambahLampiranSusulan(susulanId: string, returnPath: strin
   if (error) {
     await Promise.all(rows.map((r) => deleteFile(r.url_fail)))
     throw new Error(`Failed to save attachments: ${error.message}`)
+  }
+
+  // Audit peringkat-app (lampiran ditulis terus ke table — tiada RPC audit).
+  try {
+    const ident: Record<string, unknown> = {
+      susulan_id: susulanId,
+      fasiliti_id: parent.fasiliti_id,
+      tanah_id: parent.tanah_id,
+      fail: rows.map((r) => r.nama_asal),
+    }
+    if (parent.fasiliti_id) {
+      const { data: f } = await supabase
+        .from('fasiliti')
+        .select('kod_rujukan, nama_peminjam')
+        .eq('id', parent.fasiliti_id)
+        .single()
+      ident.kod_rujukan = f?.kod_rujukan ?? null
+      ident.nama_peminjam = f?.nama_peminjam ?? null
+    } else if (parent.tanah_id) {
+      const { data: t } = await supabase
+        .from('tanah_jv')
+        .select('no_lot, tempat')
+        .eq('id', parent.tanah_id)
+        .single()
+      ident.no_lot = t?.no_lot ?? null
+      ident.tempat = t?.tempat ?? null
+    }
+    await tulisAudit(supabase, 'tambah_lampiran', 'susulan', susulanId, ident)
+  } catch {
+    /* best-effort */
   }
 
   revalidatePath(returnPath)
@@ -356,13 +547,48 @@ export async function padamLampiran(lampiranId: string, returnPath: string) {
 
   const { data: row } = await supabase
     .from('lampiran')
-    .select('url_fail')
+    .select('url_fail, nama_asal, susulan_id')
     .eq('id', lampiranId)
     .single()
   if (!row) throw new Error('Attachment not found')
 
   const { error } = await supabase.from('lampiran').delete().eq('id', lampiranId)
   if (error) throw new Error(`Failed to delete: ${error.message}`)
+
+  // Audit peringkat-app.
+  try {
+    const ident: Record<string, unknown> = {
+      susulan_id: row.susulan_id,
+      fail: row.nama_asal,
+    }
+    const { data: parent } = await supabase
+      .from('susulan')
+      .select('fasiliti_id, tanah_id')
+      .eq('id', row.susulan_id)
+      .single()
+    ident.fasiliti_id = parent?.fasiliti_id ?? null
+    ident.tanah_id = parent?.tanah_id ?? null
+    if (parent?.fasiliti_id) {
+      const { data: f } = await supabase
+        .from('fasiliti')
+        .select('kod_rujukan, nama_peminjam')
+        .eq('id', parent.fasiliti_id)
+        .single()
+      ident.kod_rujukan = f?.kod_rujukan ?? null
+      ident.nama_peminjam = f?.nama_peminjam ?? null
+    } else if (parent?.tanah_id) {
+      const { data: t } = await supabase
+        .from('tanah_jv')
+        .select('no_lot, tempat')
+        .eq('id', parent.tanah_id)
+        .single()
+      ident.no_lot = t?.no_lot ?? null
+      ident.tempat = t?.tempat ?? null
+    }
+    await tulisAudit(supabase, 'padam_lampiran', 'lampiran', lampiranId, ident)
+  } catch {
+    /* best-effort */
+  }
 
   await deleteFile(row.url_fail)
   revalidatePath(returnPath)

@@ -3,6 +3,8 @@ import * as Sentry from '@sentry/nextjs'
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 import { rateLimitFailClosed, parseClientIp } from '@/lib/ratelimit'
+import { IDLE_COOKIE_NAME, idleCookieOptions } from '@/lib/auth/idle'
+import { toSessionCookieOptions } from '@/lib/supabase/session-cookie'
 
 export const runtime = 'nodejs'
 
@@ -68,7 +70,13 @@ export async function POST(request: NextRequest) {
           for (const c of cookiesToSet) {
             pendingCookies.push(c)
             try {
-              cookieStore.set(c.name, c.value, c.options)
+              cookieStore.set(
+                c.name,
+                c.value,
+                toSessionCookieOptions(
+                  c.options as unknown as Record<string, unknown>
+                ) as typeof c.options
+              )
             } catch {
               // Route handler: bawa via response di bawah
             }
@@ -81,8 +89,14 @@ export async function POST(request: NextRequest) {
   const { error } = await supabase.auth.signInWithPassword({ email, password })
   const withCookies = <T>(res: NextResponse<T>): NextResponse<T> => {
     for (const c of pendingCookies) {
-      res.cookies.set(c.name, c.value, c.options as Parameters<typeof res.cookies.set>[2])
+      // Tutup-browser = logout: auth cookies jadi session cookie.
+      const sessionOpts = toSessionCookieOptions(
+        c.options as Record<string, unknown> | undefined
+      ) as Parameters<typeof res.cookies.set>[2]
+      res.cookies.set(c.name, c.value, sessionOpts)
     }
+    // Mulakan sliding idle window (2 jam) sejurus login berjaya.
+    res.cookies.set(IDLE_COOKIE_NAME, String(Date.now()), idleCookieOptions())
     return res
   }
 

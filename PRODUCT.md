@@ -11,6 +11,7 @@ web
 Primary: **Pegawai Susulan (field follow-up officer)** — records follow-up visits, notes, and photos from construction/facility sites using a phone or tablet, often on slow connections and under time pressure. Future design decisions prioritize this user: large touch targets, readable numbers outdoors, and a sub-60-second follow-up entry flow.
 
 Other confirmed roles:
+
 - **Admin** — full system management, users, audit logs.
 - **Pengurus (Manager)** — manages facilities and follow-ups, assigns officers, exports reports.
 - **Viewer** — read-only access to facility data for reference and meetings.
@@ -21,6 +22,7 @@ Other confirmed roles:
 Traceo is an internal JV Facility & Chronology Management System. It exists to fully replace the manual Excel/Word workflow used to track financing facilities (JV companies, JV land, individual loans). Success means all facility and follow-up records live in Traceo and the Excel tracker is retired.
 
 Core jobs-to-be-done:
+
 1. Record and track JV financing facilities with key financial data.
 2. Log follow-up visits/activities (date + notes + photos) chronologically.
 3. Run the follow-up approval flow (menunggu → diluluskan / ditolak).
@@ -44,6 +46,7 @@ The one internal tool that joins field follow-up capture with financing chronolo
 Confirmed functionality: facility CRUD across three categories, susulan log with photo attachments (Cloudinary), susulan approval states, tanah JV registry, kronologi Word/PDF export, role-based and page/feature-level access control, immutable audit log, AI assistant (@syaakiirr) over facility data, Supabase Auth.
 
 Durable constraints:
+
 - Data accuracy over animation — this is financial record-keeping.
 - Field-usable on small screens and slow networks.
 - Least privilege by role; officers see only assigned facilities.

@@ -8,6 +8,7 @@ import {
   Landmark,
   Users,
   ClipboardList,
+  ClipboardCheck,
   LogOut,
   ChevronRight,
   UserCircle2,
@@ -47,6 +48,12 @@ const navItems: NavItem[] = [
     label: 'Follow-Up Calendar',
     icon: CalendarDays,
     permission: 'lihat_susulan',
+  },
+  {
+    href: '/dashboard/approvals',
+    label: 'Approvals',
+    icon: ClipboardCheck,
+    permission: 'edit_susulan_orang_lain',
   },
   {
     href: '/dashboard/assistant',
@@ -137,8 +144,8 @@ export function Sidebar({ user, onClose, className }: SidebarProps) {
                     ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400 font-bold border border-amber-500/30 shadow-xs'
                     : 'text-amber-700 dark:text-amber-300 bg-amber-500/[0.06] hover:bg-amber-500/12 border border-amber-500/20'
                   : isActive
-                  ? 'bg-[#0066FF]/10 text-[#0066FF] font-semibold border border-[#0066FF]/20 shadow-xs'
-                  : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900'
+                    ? 'bg-[#0066FF]/10 text-[#0066FF] font-semibold border border-[#0066FF]/20 shadow-xs'
+                    : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900'
               )}
             >
               <Icon
@@ -148,15 +155,18 @@ export function Sidebar({ user, onClose, className }: SidebarProps) {
                   isSuperadminItem
                     ? 'text-amber-500'
                     : isActive
-                    ? 'text-[#0066FF]'
-                    : 'text-slate-400 group-hover:text-slate-600'
+                      ? 'text-[#0066FF]'
+                      : 'text-slate-400 group-hover:text-slate-600'
                 )}
               />
               <span className="flex-1">{item.label}</span>
               {isActive && (
                 <ChevronRight
                   size={13}
-                  className={cn('opacity-80', isSuperadminItem ? 'text-amber-500' : 'text-[#0066FF]')}
+                  className={cn(
+                    'opacity-80',
+                    isSuperadminItem ? 'text-amber-500' : 'text-[#0066FF]'
+                  )}
                 />
               )}
             </Link>

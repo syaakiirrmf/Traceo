@@ -1,5 +1,5 @@
 @import url('https://fonts.googleapis.com/css2?family=Fustat:wght@400;600;700;800;900&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&display=swap');
-@import "tailwindcss";
+@import 'tailwindcss';
 
 html {
   scroll-behavior: smooth;
@@ -36,10 +36,10 @@ html {
     --color-text-inverse: #ffffff;
 
     /* Brand — Electric Blue (#0066FF) */
-    --color-brand: #0066FF;
-    --color-brand-hover: #0048CC;
-    --color-brand-subtle: #EBF2FF;
-    --color-brand-muted: #D6E4FF;
+    --color-brand: #0066ff;
+    --color-brand-hover: #0048cc;
+    --color-brand-subtle: #ebf2ff;
+    --color-brand-muted: #d6e4ff;
 
     /* Status colors */
     --color-success: #10b981;
@@ -48,7 +48,7 @@ html {
     --color-warning-subtle: #fffbeb;
     --color-danger: #ef4444;
     --color-danger-subtle: #fef2f2;
-    --color-info: #0066FF;
+    --color-info: #0066ff;
     --color-info-subtle: #ebf2ff;
 
     /* Shadows */
@@ -92,7 +92,11 @@ html {
   body {
     background-color: var(--color-bg);
     color: var(--color-text-primary);
-    font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+    font-family:
+      'DM Sans',
+      system-ui,
+      -apple-system,
+      sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -123,10 +127,18 @@ html {
 
 @layer utilities {
   .font-fustat {
-    font-family: 'Fustat', system-ui, -apple-system, sans-serif;
+    font-family:
+      'Fustat',
+      system-ui,
+      -apple-system,
+      sans-serif;
   }
   .font-dm {
-    font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+    font-family:
+      'DM Sans',
+      system-ui,
+      -apple-system,
+      sans-serif;
   }
   .glass-panel {
     background: rgba(255, 255, 255, 0.75);
@@ -138,30 +150,55 @@ html {
 
 /* ── Surface motion (one authored moment each: fade, scale, slide) ── */
 @keyframes fade-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 @keyframes modal-in {
-  from { opacity: 0; transform: translateY(8px) scale(0.97); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 @keyframes toast-in {
-  from { opacity: 0; transform: translateY(-8px) scale(0.98); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 /* ── Prevent browser auto-translate / dictionary extension font tags from altering text colors ── */
-p font, p mark, p font[color], p span[style*="color"] {
+p font,
+p mark,
+p font[color],
+p span[style*='color'] {
   color: inherit !important;
   background: transparent !important;
   text-decoration: none !important;
 }
 
 @keyframes toast-out {
-  from { opacity: 1; transform: translateY(0) scale(1); }
-  to { opacity: 0; transform: translateY(-8px) scale(0.98); }
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+  }
 }
 
 /* ════════════════════════════════════════════════════════
@@ -219,16 +256,24 @@ p font, p mark, p font[color], p span[style*="color"] {
   animation: none;
   z-index: 100;
 }
-::view-transition-old(traceo-sidebar) { display: none; }
-::view-transition-new(traceo-sidebar) { animation: none; }
+::view-transition-old(traceo-sidebar) {
+  display: none;
+}
+::view-transition-new(traceo-sidebar) {
+  animation: none;
+}
 
 /* ── Anchor the hero navbar too ── */
 ::view-transition-group(traceo-hero-nav) {
   animation: none;
   z-index: 100;
 }
-::view-transition-old(traceo-hero-nav) { display: none; }
-::view-transition-new(traceo-hero-nav) { animation: none; }
+::view-transition-old(traceo-hero-nav) {
+  display: none;
+}
+::view-transition-new(traceo-hero-nav) {
+  animation: none;
+}
 
 /* ── Reduced-motion: zero all durations ── */
 @media (prefers-reduced-motion: reduce) {
@@ -255,7 +300,7 @@ p font, p mark, p font[color], p span[style*="color"] {
   opacity: 0;
   transform: translateY(22px);
   transition:
-    opacity  0.72s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 0.72s cubic-bezier(0.16, 1, 0.3, 1),
     transform 0.72s cubic-bezier(0.16, 1, 0.3, 1);
   transition-delay: var(--stagger, 0ms);
 }
@@ -268,7 +313,10 @@ p font, p mark, p font[color], p span[style*="color"] {
 
 /* Respect reduced-motion for scroll reveals too */
 @media (prefers-reduced-motion: reduce) {
-  [data-animate] { transition-duration: 0s !important; transition-delay: 0s !important; }
+  [data-animate] {
+    transition-duration: 0s !important;
+    transition-delay: 0s !important;
+  }
 }
 
 /* ── Image zoom on hover (Vita Travel card pattern) ── */
@@ -293,37 +341,60 @@ p font, p mark, p font[color], p span[style*="color"] {
 
 /* ── Vita Travel dark surface tokens ── */
 :root {
-  --vt-dark-bg:      #0d1a14;
-  --vt-dark-bg-alt:  #0f2035;
+  --vt-dark-bg: #0d1a14;
+  --vt-dark-bg-alt: #0f2035;
   --vt-dark-surface: #122438;
-  --vt-dark-border:  rgba(255, 255, 255, 0.08);
+  --vt-dark-border: rgba(255, 255, 255, 0.08);
   --vt-dark-border-strong: rgba(255, 255, 255, 0.14);
-  --vt-dark-text:    #ffffff;
-  --vt-dark-muted:   rgba(255, 255, 255, 0.52);
-  --vt-dark-accent:  #4ade80; /* Alethia green on dark */
+  --vt-dark-text: #ffffff;
+  --vt-dark-muted: rgba(255, 255, 255, 0.52);
+  --vt-dark-accent: #4ade80; /* Alethia green on dark */
 }
 
 /* ── Alethia hero scroll-to-discover bounce ── */
 @keyframes alethia-bounce {
-  0%, 100% { transform: translateY(0);   }
-  50%       { transform: translateY(6px); }
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(6px);
+  }
 }
 
 /* ── Liquid Glass landing page keyframes ── */
 @keyframes ping {
-  75%, 100% { transform: scale(2); opacity: 0; }
+  75%,
+  100% {
+    transform: scale(2);
+    opacity: 0;
+  }
 }
 @keyframes lp-fade-up {
-  from { opacity: 0; transform: translateY(20px); }
-  to   { opacity: 1; transform: none; }
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 @keyframes lp-shimmer {
-  0%   { background-position: 200% center; }
-  100% { background-position: -200% center; }
+  0% {
+    background-position: 200% center;
+  }
+  100% {
+    background-position: -200% center;
+  }
 }
 @keyframes spin-slow {
-  from { transform: rotate(0deg); }
-  to   { transform: rotate(360deg); }
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 /* ── Alethia CTA button hover: fills white, flips text dark ── */
@@ -343,9 +414,14 @@ p font, p mark, p font[color], p span[style*="color"] {
 
 /* ── Alethia floating badge subtle pulse ── */
 @keyframes alethia-badge-pulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.0); }
-  50%       { box-shadow: 0 0 0 6px rgba(74, 222, 128, 0.06); }
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(74, 222, 128, 0);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(74, 222, 128, 0.06);
+  }
 }
 .alethia-badge {
   animation: alethia-badge-pulse 4s ease-in-out infinite;
-}
+}

@@ -1,10 +1,17 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import Link from 'next/link'
 import { formatDate, getInitials } from '@/lib/utils'
 import { TableSearch, TableSelect } from '@/components/table/TableSearch'
 import { Pagination } from '@/components/table/Pagination'
 import { Modal } from '@/components/ui/modal'
+import {
+  describeAudit,
+  auditEntityHref,
+  formatAuditValue,
+  fieldLabel,
+} from '@/lib/audit-describe'
 import {
   PlusCircle,
   Pencil,
@@ -78,7 +85,7 @@ const ACTION_CONFIG: Record<string, ActionMeta> = {
     badgeStyle: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20',
   },
   eksport_ringkasan: {
-    label: 'Export Ringkasan',
+    label: 'Export Summary',
     icon: FileText,
     badgeStyle: 'bg-teal-500/10 text-teal-700 dark:text-teal-400 border-teal-500/20',
   },
@@ -107,37 +114,246 @@ const ACTION_CONFIG: Record<string, ActionMeta> = {
     icon: User,
     badgeStyle: 'bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-500/20',
   },
+  lulus_susulan: {
+    label: 'Decide Follow-up',
+    icon: Check,
+    badgeStyle: 'bg-violet-500/10 text-violet-700 dark:text-violet-400 border-violet-500/20',
+  },
+  cipta_tanah_jv: {
+    label: 'Register Land',
+    icon: MapPin,
+    badgeStyle: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20',
+  },
+  edit_tanah_jv: {
+    label: 'Edit Land',
+    icon: Pencil,
+    badgeStyle: 'bg-sky-500/10 text-sky-700 dark:text-sky-400 border-sky-500/20',
+  },
+  padam_tanah_jv: {
+    label: 'Delete Land',
+    icon: Trash2,
+    badgeStyle: 'bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-500/20',
+  },
+  tambah_bayaran: {
+    label: 'Record Payment',
+    icon: PlusCircle,
+    badgeStyle: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20',
+  },
+  padam_bayaran: {
+    label: 'Delete Payment',
+    icon: Trash2,
+    badgeStyle: 'bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-500/20',
+  },
+  tambah_perbelanjaan: {
+    label: 'Record Expense',
+    icon: PlusCircle,
+    badgeStyle: 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20',
+  },
+  padam_perbelanjaan: {
+    label: 'Delete Expense',
+    icon: Trash2,
+    badgeStyle: 'bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-500/20',
+  },
+  tambah_lampiran: {
+    label: 'Upload Attachment',
+    icon: FileDown,
+    badgeStyle: 'bg-sky-500/10 text-sky-700 dark:text-sky-400 border-sky-500/20',
+  },
+  padam_lampiran: {
+    label: 'Delete Attachment',
+    icon: Trash2,
+    badgeStyle: 'bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-500/20',
+  },
+  kemaskini_profil: {
+    label: 'Update Own Profile',
+    icon: User,
+    badgeStyle:
+      'bg-[var(--color-surface-raised)] text-[var(--color-text-secondary)] border-[var(--color-border)]',
+  },
+  tukar_kata_laluan: {
+    label: 'Change Password',
+    icon: ShieldCheck,
+    badgeStyle: 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20',
+  },
 }
 
-const ENTITY_CONFIG: Record<string, { label: string; icon: React.ComponentType<{ size?: number; className?: string }>; style: string }> = {
+const ENTITY_CONFIG: Record<
+  string,
+  { label: string; icon: React.ComponentType<{ size?: number; className?: string }>; style: string }
+> = {
   fasiliti: {
     label: 'Facility',
     icon: Building2,
-    style: 'bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300 border-blue-200 dark:border-blue-800',
+    style:
+      'bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300 border-blue-200 dark:border-blue-800',
   },
   tanah_jv: {
     label: 'Land JV',
     icon: MapPin,
-    style: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800',
+    style:
+      'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800',
   },
   susulan: {
     label: 'Follow-up',
     icon: CalendarDays,
-    style: 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 border-amber-200 dark:border-amber-800',
+    style:
+      'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 border-amber-200 dark:border-amber-800',
   },
   users: {
     label: 'User Account',
     icon: User,
-    style: 'bg-purple-50 text-purple-700 dark:bg-purple-950/40 dark:text-purple-300 border-purple-200 dark:border-purple-800',
+    style:
+      'bg-purple-50 text-purple-700 dark:bg-purple-950/40 dark:text-purple-300 border-purple-200 dark:border-purple-800',
   },
   user: {
     label: 'User Account',
     icon: User,
-    style: 'bg-purple-50 text-purple-700 dark:bg-purple-950/40 dark:text-purple-300 border-purple-200 dark:border-purple-800',
+    style:
+      'bg-purple-50 text-purple-700 dark:bg-purple-950/40 dark:text-purple-300 border-purple-200 dark:border-purple-800',
+  },
+  lampiran: {
+    label: 'Attachment',
+    icon: FileDown,
+    style:
+      'bg-slate-100 text-slate-600 dark:bg-slate-800/40 dark:text-slate-300 border-slate-200 dark:border-slate-700',
+  },
+  bayaran: {
+    label: 'Payment',
+    icon: FileSpreadsheet,
+    style:
+      'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800',
+  },
+  perbelanjaan: {
+    label: 'Expense',
+    icon: FileSpreadsheet,
+    style:
+      'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 border-amber-200 dark:border-amber-800',
   },
 }
 
 type CategoryTab = 'all' | 'fasiliti' | 'tanah_jv' | 'susulan' | 'exports' | 'users'
+
+// Kunci id dalaman yang tidak dipapar sebagai baris maklumat (ada pautan khas).
+const HIDDEN_DETAIL_KEYS = new Set(['perubahan', 'fasiliti_id', 'tanah_id', 'susulan_id'])
+
+/** Isi modal: ayat ringkas + perubahan medan + maklumat + pautan rekod. */
+function AuditDetailBody({ log }: { log: LogAudit }) {
+  const butiran = (log.butiran ?? {}) as Record<string, unknown>
+  const actorName = log.user?.nama ?? 'System'
+  const perubahan = (butiran.perubahan ?? {}) as Record<string, { dari: unknown; ke: unknown }>
+  const perubahanEntries = Object.entries(perubahan)
+  const infoEntries = Object.entries(butiran).filter(
+    ([k, v]) =>
+      !HIDDEN_DETAIL_KEYS.has(k) &&
+      v !== null &&
+      v !== undefined &&
+      v !== '' &&
+      typeof v !== 'object'
+  )
+  const entityLink = auditEntityHref(log.entiti_jenis, log.entiti_id, butiran)
+  const isPadam = log.tindakan.startsWith('padam_')
+
+  return (
+    <div className="space-y-4 text-xs font-dm">
+      {/* Ringkasan: siapa buat apa */}
+      <div className="p-3.5 rounded-xl bg-[var(--color-brand-subtle)] border border-[var(--color-brand)]/20">
+        <p className="font-bold text-sm text-[var(--color-text-primary)] leading-relaxed">
+          {describeAudit(log.tindakan, actorName, butiran)}
+        </p>
+        <p className="font-mono text-[11px] text-[var(--color-text-secondary)] mt-1">
+          {formatDate(log.tarikh, 'dd MMMM yyyy, HH:mm:ss')}
+          {log.user?.emel ? ` · ${log.user.emel}` : ''}
+        </p>
+      </div>
+
+      {/* Perubahan medan: dari → ke */}
+      {perubahanEntries.length > 0 ? (
+        <div>
+          <span className="text-[10px] uppercase font-bold text-[var(--color-text-tertiary)] tracking-wider block mb-1.5">
+            Field Changes ({perubahanEntries.length})
+          </span>
+          <div className="divide-y divide-[var(--color-border)] rounded-xl border border-[var(--color-border)] overflow-hidden">
+            {perubahanEntries.map(([medan, d]) => (
+              <div key={medan} className="px-3 py-2 bg-[var(--color-surface)]">
+                <p className="font-bold text-[var(--color-text-primary)]">{fieldLabel(medan)}</p>
+                <p className="mt-0.5 flex items-center gap-1.5 font-mono text-[11px] flex-wrap">
+                  <span className="px-1.5 py-0.5 rounded bg-rose-500/10 text-rose-700 dark:text-rose-300 line-through decoration-rose-400/60 break-all">
+                    {formatAuditValue(medan, d.dari)}
+                  </span>
+                  <span className="text-[var(--color-text-tertiary)]">→</span>
+                  <span className="px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-bold break-all">
+                    {formatAuditValue(medan, d.ke)}
+                  </span>
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : null}
+
+      {/* Maklumat lain */}
+      {infoEntries.length > 0 ? (
+        <div>
+          <span className="text-[10px] uppercase font-bold text-[var(--color-text-tertiary)] tracking-wider block mb-1.5">
+            Details
+          </span>
+          <div className="divide-y divide-[var(--color-border)] rounded-xl border border-[var(--color-border)] overflow-hidden">
+            {infoEntries.map(([k, v]) => (
+              <div
+                key={k}
+                className="flex items-start justify-between gap-3 px-3 py-2 bg-[var(--color-surface)]"
+              >
+                <span className="font-semibold text-[var(--color-text-secondary)] shrink-0">
+                  {fieldLabel(k)}
+                </span>
+                <span className="font-mono text-[11px] text-[var(--color-text-primary)] text-right break-all">
+                  {formatAuditValue(k, v)}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : null}
+
+      {perubahanEntries.length === 0 && infoEntries.length === 0 ? (
+        <p className="text-[11px] italic text-[var(--color-text-tertiary)] rounded-xl border border-dashed border-[var(--color-border)] p-3 text-center">
+          No detailed info was recorded for this older event (details are only stored for
+          newer actions).
+        </p>
+      ) : null}
+
+      {/* Pautan ke rekod */}
+      <div className="flex items-center gap-2 flex-wrap">
+        {entityLink && !isPadam ? (
+          <Link
+            href={entityLink.href}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--color-brand)] text-white text-xs font-bold hover:opacity-90 transition-opacity min-h-[44px]"
+          >
+            {entityLink.label} →
+          </Link>
+        ) : null}
+        {isPadam ? (
+          <span className="text-[11px] text-[var(--color-text-tertiary)] italic">
+            Record has been deleted — no link available.
+          </span>
+        ) : null}
+        <span className="ml-auto font-mono text-[10px] text-[var(--color-text-tertiary)] truncate max-w-[220px]" title={log.entiti_id ?? ''}>
+          {log.entiti_jenis} · {log.entiti_id ? `${log.entiti_id.slice(0, 8)}…` : '—'}
+        </span>
+      </div>
+
+      {/* JSON mentah (forensik) */}
+      <details className="rounded-xl border border-[var(--color-border)] overflow-hidden">
+        <summary className="px-3 py-2 text-[11px] font-bold text-[var(--color-text-secondary)] cursor-pointer hover:bg-[var(--color-surface-raised)] transition-colors list-none">
+          Raw JSON ▾
+        </summary>
+        <pre className="p-3.5 bg-slate-950 text-slate-100 font-mono text-[11px] overflow-x-auto max-h-56 leading-relaxed border-t border-slate-800">
+          {JSON.stringify(log.butiran ?? {}, null, 2)}
+        </pre>
+      </details>
+    </div>
+  )
+}
 
 export function AuditTable({ logs }: { logs: LogAudit[] }) {
   const [query, setQuery] = useState('')
@@ -169,9 +385,12 @@ export function AuditTable({ logs }: { logs: LogAudit[] }) {
       if (activeTab === 'fasiliti' && log.entiti_jenis !== 'fasiliti') return false
       if (activeTab === 'tanah_jv' && log.entiti_jenis !== 'tanah_jv') return false
       if (activeTab === 'susulan' && log.entiti_jenis !== 'susulan') return false
-      if (activeTab === 'users' && log.entiti_jenis !== 'user' && log.entiti_jenis !== 'users') return false
-      if (activeTab === 'exports' &&
-        !['jana_kronologi', 'eksport_excel', 'eksport_ringkasan'].includes(log.tindakan))
+      if (activeTab === 'users' && log.entiti_jenis !== 'user' && log.entiti_jenis !== 'users')
+        return false
+      if (
+        activeTab === 'exports' &&
+        !['jana_kronologi', 'eksport_excel', 'eksport_ringkasan'].includes(log.tindakan)
+      )
         return false
 
       // 2. Action Filter
@@ -220,7 +439,11 @@ export function AuditTable({ logs }: { logs: LogAudit[] }) {
 
   const formatDetailPreview = (log: LogAudit) => {
     if (!log.butiran || Object.keys(log.butiran).length === 0) {
-      return <span className="text-[11px] text-[var(--color-text-tertiary)] italic">No additional payload</span>
+      return (
+        <span className="text-[11px] text-[var(--color-text-tertiary)] italic">
+          No additional payload
+        </span>
+      )
     }
 
     const b = log.butiran as Record<string, unknown>
@@ -229,7 +452,8 @@ export function AuditTable({ logs }: { logs: LogAudit[] }) {
       return (
         <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-mono bg-[var(--color-surface-raised)] border border-[var(--color-border)] text-[var(--color-text-primary)]">
           <FileDown size={12} className="text-[var(--color-brand)]" />
-          <strong className="uppercase">{String(b.format ?? 'DOC')}</strong>: {String(b.filename ?? '')}
+          <strong className="uppercase">{String(b.format ?? 'DOC')}</strong>:{' '}
+          {String(b.filename ?? '')}
         </span>
       )
     }
@@ -238,6 +462,49 @@ export function AuditTable({ logs }: { logs: LogAudit[] }) {
       return (
         <span className="inline-flex items-center gap-1 text-[11px] font-mono text-[var(--color-text-primary)]">
           <span className="text-[var(--color-text-tertiary)]">Ref:</span> {String(b.kod_rujukan)}
+          {typeof b.jumlah === 'number' || typeof b.jumlah_keluar === 'number' ? (
+            <span className="text-[var(--color-text-tertiary)]">
+              · {formatAuditValue('jumlah', (b.jumlah ?? b.jumlah_keluar) as number)}
+            </span>
+          ) : null}
+        </span>
+      )
+    }
+
+    if (b.no_lot) {
+      return (
+        <span className="inline-flex items-center gap-1 text-[11px] font-mono text-[var(--color-text-primary)]">
+          <span className="text-[var(--color-text-tertiary)]">Lot:</span> {String(b.no_lot)}
+        </span>
+      )
+    }
+
+    if (b.perkara) {
+      return (
+        <span className="inline-flex items-center gap-1 text-[11px] text-[var(--color-text-primary)]">
+          <span className="text-[var(--color-text-tertiary)]">Expense:</span>
+          <span className="font-medium truncate max-w-[220px]">{String(b.perkara)}</span>
+        </span>
+      )
+    }
+
+    if (b.fail) {
+      const names = Array.isArray(b.fail) ? b.fail.join(', ') : String(b.fail)
+      return (
+        <span className="inline-flex items-center gap-1 text-[11px] text-[var(--color-text-primary)]">
+          <FileDown size={12} className="text-[var(--color-brand)]" />
+          <span className="font-mono truncate max-w-[220px]">{names}</span>
+        </span>
+      )
+    }
+
+    if (b.keputusan) {
+      return (
+        <span className="inline-flex items-center gap-1 text-[11px] text-[var(--color-text-secondary)]">
+          Decision:{' '}
+          <strong className="font-mono text-[var(--color-text-primary)]">
+            {formatAuditValue('keputusan', b.keputusan)}
+          </strong>
         </span>
       )
     }
@@ -245,7 +512,8 @@ export function AuditTable({ logs }: { logs: LogAudit[] }) {
     if (b.status) {
       return (
         <span className="inline-flex items-center gap-1 text-[11px] text-[var(--color-text-secondary)]">
-          Status: <strong className="font-mono text-[var(--color-text-primary)]">{String(b.status)}</strong>
+          Status:{' '}
+          <strong className="font-mono text-[var(--color-text-primary)]">{String(b.status)}</strong>
         </span>
       )
     }
@@ -271,11 +539,33 @@ export function AuditTable({ logs }: { logs: LogAudit[] }) {
 
   const categoryTabs: Array<{ key: CategoryTab; label: string; count: number }> = [
     { key: 'all', label: 'All Activities', count: logs.length },
-    { key: 'fasiliti', label: 'Facilities', count: logs.filter((l) => l.entiti_jenis === 'fasiliti').length },
-    { key: 'tanah_jv', label: 'Land JV', count: logs.filter((l) => l.entiti_jenis === 'tanah_jv').length },
-    { key: 'susulan', label: 'Follow-ups', count: logs.filter((l) => l.entiti_jenis === 'susulan').length },
-    { key: 'exports', label: 'Exports & PDF', count: logs.filter((l) => ['jana_kronologi', 'eksport_excel', 'eksport_ringkasan'].includes(l.tindakan)).length },
-    { key: 'users', label: 'Users', count: logs.filter((l) => l.entiti_jenis === 'user' || l.entiti_jenis === 'users').length },
+    {
+      key: 'fasiliti',
+      label: 'Facilities',
+      count: logs.filter((l) => l.entiti_jenis === 'fasiliti').length,
+    },
+    {
+      key: 'tanah_jv',
+      label: 'Land JV',
+      count: logs.filter((l) => l.entiti_jenis === 'tanah_jv').length,
+    },
+    {
+      key: 'susulan',
+      label: 'Follow-ups',
+      count: logs.filter((l) => l.entiti_jenis === 'susulan').length,
+    },
+    {
+      key: 'exports',
+      label: 'Exports & PDF',
+      count: logs.filter((l) =>
+        ['jana_kronologi', 'eksport_excel', 'eksport_ringkasan'].includes(l.tindakan)
+      ).length,
+    },
+    {
+      key: 'users',
+      label: 'Users',
+      count: logs.filter((l) => l.entiti_jenis === 'user' || l.entiti_jenis === 'users').length,
+    },
   ]
 
   if (logs.length === 0) {
@@ -288,7 +578,8 @@ export function AuditTable({ logs }: { logs: LogAudit[] }) {
           No Audit Trail Records
         </h3>
         <p className="text-xs text-[var(--color-text-tertiary)] mt-1 max-w-sm mx-auto">
-          System events such as facility updates, follow-up logs, and document downloads will appear here in realtime.
+          System events such as facility updates, follow-up logs, and document downloads will appear
+          here in realtime.
         </p>
       </div>
     )
@@ -317,7 +608,9 @@ export function AuditTable({ logs }: { logs: LogAudit[] }) {
               <span>{tab.label}</span>
               <span
                 className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono font-bold ${
-                  isActive ? 'bg-white/20 text-white' : 'bg-[var(--color-surface-raised)] border border-[var(--color-border)] text-[var(--color-text-tertiary)]'
+                  isActive
+                    ? 'bg-white/20 text-white'
+                    : 'bg-[var(--color-surface-raised)] border border-[var(--color-border)] text-[var(--color-text-tertiary)]'
                 }`}
               >
                 {tab.count}
@@ -490,9 +783,7 @@ export function AuditTable({ logs }: { logs: LogAudit[] }) {
                       </td>
 
                       {/* Details / Payload summary */}
-                      <td className="px-4 py-3.5 align-middle">
-                        {formatDetailPreview(log)}
-                      </td>
+                      <td className="px-4 py-3.5 align-middle">{formatDetailPreview(log)}</td>
 
                       {/* Quick Inspect Button */}
                       <td className="px-3 py-3.5 text-center align-middle">
@@ -528,7 +819,7 @@ export function AuditTable({ logs }: { logs: LogAudit[] }) {
         open={!!selectedLog}
         onClose={() => setSelectedLog(null)}
         title="Audit Record Details"
-        description="Full JSON payload recorded for this event"
+        description="Who did what, field changes, and record link"
         icon={<ShieldCheck size={18} />}
         maxWidth="max-w-lg"
         footer={
@@ -551,63 +842,8 @@ export function AuditTable({ logs }: { logs: LogAudit[] }) {
           </div>
         }
       >
-        {selectedLog && (
-          <div className="space-y-4 text-xs font-dm">
-            {/* Top metadata grid */}
-            <div className="grid grid-cols-2 gap-3 p-3 rounded-xl bg-[var(--color-surface-raised)] border border-[var(--color-border)]">
-              <div>
-                <span className="text-[10px] uppercase font-bold text-[var(--color-text-tertiary)] tracking-wider">
-                  Event Action
-                </span>
-                <p className="font-bold text-[var(--color-text-primary)] mt-0.5">
-                  {ACTION_CONFIG[selectedLog.tindakan]?.label ?? selectedLog.tindakan}
-                </p>
-              </div>
-              <div>
-                <span className="text-[10px] uppercase font-bold text-[var(--color-text-tertiary)] tracking-wider">
-                  Timestamp
-                </span>
-                <p className="font-mono font-medium text-[var(--color-text-primary)] mt-0.5">
-                  {formatDate(selectedLog.tarikh, 'dd MMMM yyyy, HH:mm:ss')}
-                </p>
-              </div>
-              <div>
-                <span className="text-[10px] uppercase font-bold text-[var(--color-text-tertiary)] tracking-wider">
-                  User Actor
-                </span>
-                <p className="font-semibold text-[var(--color-text-primary)] mt-0.5">
-                  {selectedLog.user?.nama ?? 'System'}
-                </p>
-                <p className="text-[10px] text-[var(--color-text-tertiary)] font-mono">
-                  {selectedLog.user?.emel ?? '—'}
-                </p>
-              </div>
-              <div>
-                <span className="text-[10px] uppercase font-bold text-[var(--color-text-tertiary)] tracking-wider">
-                  Target Entity
-                </span>
-                <p className="font-mono font-bold text-[var(--color-text-primary)] mt-0.5">
-                  {selectedLog.entiti_jenis}
-                </p>
-                <p className="text-[10px] text-[var(--color-text-tertiary)] font-mono truncate">
-                  ID: {selectedLog.entiti_id}
-                </p>
-              </div>
-            </div>
-
-            {/* Structured JSON payload viewer */}
-            <div>
-              <span className="text-[10px] uppercase font-bold text-[var(--color-text-tertiary)] tracking-wider block mb-1.5">
-                Audit Payload (Details)
-              </span>
-              <pre className="p-3.5 rounded-xl bg-slate-950 text-slate-100 font-mono text-[11px] overflow-x-auto max-h-56 leading-relaxed border border-slate-800">
-                {JSON.stringify(selectedLog.butiran ?? {}, null, 2)}
-              </pre>
-            </div>
-          </div>
-        )}
+        {selectedLog && <AuditDetailBody log={selectedLog} />}
       </Modal>
     </div>
   )
 }
-

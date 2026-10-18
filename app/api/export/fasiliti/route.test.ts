@@ -295,4 +295,3 @@ describe('GET /api/export/fasiliti', () => {
     expect(res.status).toBe(404)
   })
 })
-

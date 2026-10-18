@@ -8,7 +8,10 @@
 // Kalau tiada baris jadual langsung, papar teks asal (whitespace-pre-line).
 
 function parseAmount(raw: string): number | null {
-  const m = raw.replace(/RM/gi, '').trim().match(/^([\d,]+(?:\.\d+)?)$/)
+  const m = raw
+    .replace(/RM/gi, '')
+    .trim()
+    .match(/^([\d,]+(?:\.\d+)?)$/)
   if (!m) return null
   const n = parseFloat(m[1].replace(/,/g, ''))
   return Number.isFinite(n) ? n : null
@@ -40,7 +43,12 @@ export function parseKadarDividen(value: string): ScheduleRow[] {
     // 1) "LABEL : amount"  (cth: JUNE 2026 : 5200)
     const colon = line.match(/^(.*?)\s*:\s*(RM\s?)?([\d,]+(?:\.\d+)?)\s*$/)
     if (colon && colon[1].trim()) {
-      rows.push({ label: colon[1].trim(), tempoh: null, amount: parseAmount(colon[3]), plain: null })
+      rows.push({
+        label: colon[1].trim(),
+        tempoh: null,
+        amount: parseAmount(colon[3]),
+        plain: null,
+      })
       return
     }
     // 2) "[label -] amount/TEMPOH"  (cth: 10,000/BULAN · AZRIN - 3,375/BULAN)
@@ -54,7 +62,7 @@ export function parseKadarDividen(value: string): ScheduleRow[] {
     const n = parseAmount(line)
     const hasSchedule = rows.some((r) => r.amount !== null)
     if (n !== null && hasSchedule && idx === lines.length - 1) {
-      rows.push({ label: 'Jumlah', tempoh: null, amount: n, plain: null, total: true })
+      rows.push({ label: 'Total', tempoh: null, amount: n, plain: null, total: true })
       return
     }
     // 4) teks biasa
@@ -75,9 +83,7 @@ export function KadarDividen({
   const hasSchedule = rows.some((r) => r.amount !== null)
 
   if (!hasSchedule) {
-    return (
-      <span className="whitespace-pre-line leading-relaxed break-words">{value.trim()}</span>
-    )
+    return <span className="whitespace-pre-line leading-relaxed break-words">{value.trim()}</span>
   }
 
   return (

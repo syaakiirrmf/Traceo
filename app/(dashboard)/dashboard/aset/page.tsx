@@ -1,8 +1,9 @@
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
-import { ArrowLeft, ArrowUpRight, Landmark, Search } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, Landmark, MapPin, Search } from 'lucide-react'
 import { formatCurrency } from '@/lib/utils'
+import { formatArea } from '../summary/_helpers'
 import { assertPageAccess } from '@/lib/auth/access-control'
 import { PageAccessGuard } from '@/components/ui/PageAccessGuard'
 import type { Metadata } from 'next'
@@ -21,17 +22,12 @@ interface SearchParams {
 }
 
 /**
- * Aset: semua fasiliti yang dah jadi aset — iaitu settle BUKAN sebab dibayar,
- * tetapi sebab cagaran diambil alih (pindah milik kepada penama / dijual).
- * Rekod masuk ke sini automatik sebaik butang "Settle via Asset" ditekan
- * (status selesai + cara melalui_aset). Rekod kekal juga dalam senarai
- * Facilities (status Completed) untuk audit penuh.
+ * Aset: (1) fasiliti yang dah jadi aset — settle BUKAN sebab dibayar, tetapi
+ * sebab cagaran diambil alih (pindah milik kepada penama / dijual). Rekod
+ * masuk automatik sebaik butang "Settle via Asset" ditekan (status selesai +
+ * cara melalui_aset). (2) Semua lot Tanah MD — tanah syarikat dikira aset.
  */
-export default async function AsetPage({
-  searchParams,
-}: {
-  searchParams: Promise<SearchParams>
-}) {
+export default async function AsetPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const supabase = await createClient()
   const params = await searchParams
 
@@ -82,6 +78,35 @@ export default async function AsetPage({
   }
 
   const { data } = await query
+
+  // Semua lot Tanah MD dikira aset syarikat — papar sebagai Land Assets.
+  // (RLS tanah_jv terpakai: peranan tanpa akses nampak senarai kosong.)
+  let tanahQuery = supabase
+    .from('tanah_jv')
+    .select(
+      'id, no_lot, tempat, bandar_mukim, daerah, negeri, luas_meter_persegi, anggaran_nilaian'
+    )
+    .order('no_lot', { ascending: true })
+  if (q) {
+    const like = `%${q.replace(/[%_,]/g, '')}%`
+    tanahQuery = tanahQuery.or(
+      `no_lot.ilike.${like},tempat.ilike.${like},bandar_mukim.ilike.${like},daerah.ilike.${like},negeri.ilike.${like}`
+    )
+  }
+  const { data: tanahData } = await tanahQuery
+  const tanahRows = (tanahData ?? []) as Array<{
+    id: string
+    no_lot: string
+    tempat: string | null
+    bandar_mukim: string | null
+    daerah: string | null
+    negeri: string | null
+    luas_meter_persegi: number | null
+    anggaran_nilaian: number | null
+  }>
+  const totalTanahLuas = tanahRows.reduce((s, t) => s + (Number(t.luas_meter_persegi) || 0), 0)
+  const totalTanahNilai = tanahRows.reduce((s, t) => s + (Number(t.anggaran_nilaian) || 0), 0)
+
   const rows = (data ?? []) as Array<{
     id: string
     kod_rujukan: string
@@ -129,8 +154,8 @@ export default async function AsetPage({
                 Assets
               </h1>
               <p className="text-xs text-[var(--color-text-secondary)] mt-0.5">
-                Facilities settled because their collateral became an asset — transferred
-                to a nominee or sold. New assets appear here automatically.
+                Settled facilities (collateral became an asset) plus all Tanah MD land lots —
+                company land counts as assets.
               </p>
             </div>
           </div>
@@ -147,7 +172,7 @@ export default async function AsetPage({
               type="search"
               name="q"
               defaultValue={q}
-              placeholder="Search ref, borrower, funder, nominee..."
+              placeholder="Search ref, borrower, funder, nominee, lot..."
               className="w-full h-11 sm:h-10 pl-8 pr-3 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] focus:outline-none focus:border-[var(--color-brand)] focus:ring-2 focus:ring-[var(--color-brand)]/15 transition-colors"
             />
           </div>
@@ -201,14 +226,19 @@ export default async function AsetPage({
               </p>
               {!q && (
                 <p className="text-xs text-[var(--color-text-tertiary)] max-w-sm">
-                  When a facility is settled via asset (collateral transferred to a nominee
-                  or sold), it will appear here automatically.
+                  When a facility is settled via asset (collateral transferred to a nominee or
+                  sold), it will appear here automatically.
                 </p>
               )}
             </div>
           ) : (
             <>
-              <div className="hidden md:block overflow-x-auto" role="region" aria-label="Assets table" tabIndex={0}>
+              <div
+                className="hidden md:block overflow-x-auto"
+                role="region"
+                aria-label="Assets table"
+                tabIndex={0}
+              >
                 <table className="w-full text-xs text-left border-collapse">
                   <thead>
                     <tr className="border-b border-[var(--color-border)] text-[var(--color-text-tertiary)] uppercase tracking-wider bg-[var(--color-surface-raised)] font-medium">
@@ -225,7 +255,10 @@ export default async function AsetPage({
                   </thead>
                   <tbody className="divide-y divide-[var(--color-border)] bg-[var(--color-surface)]">
                     {rows.map((r) => (
-                      <tr key={r.id} className="hover:bg-[var(--color-surface-raised)]/50 transition-colors group">
+                      <tr
+                        key={r.id}
+                        className="hover:bg-[var(--color-surface-raised)]/50 transition-colors group"
+                      >
                         <td className="px-4 py-3">
                           <span className="font-mono text-xs font-medium text-[var(--color-brand)]">
                             {r.kod_rujukan}
@@ -242,14 +275,18 @@ export default async function AsetPage({
                           </p>
                         </td>
                         <td className="px-4 py-3 text-[var(--color-text-secondary)]">
-                          {KATEGORI_LABELS[r.kategori as keyof typeof KATEGORI_LABELS] ?? r.kategori}
+                          {KATEGORI_LABELS[r.kategori as keyof typeof KATEGORI_LABELS] ??
+                            r.kategori}
                         </td>
                         <td className="px-4 py-3">
                           <p className="font-medium text-[var(--color-text-primary)] leading-snug">
                             {r.penama_aset ?? '—'}
                           </p>
                         </td>
-                        <td className="px-4 py-3 text-[var(--color-text-secondary)] max-w-[220px] truncate" title={r.status_pindahmilik ?? ''}>
+                        <td
+                          className="px-4 py-3 text-[var(--color-text-secondary)] max-w-[220px] truncate"
+                          title={r.status_pindahmilik ?? ''}
+                        >
                           {r.status_pindahmilik || '—'}
                         </td>
                         <td className="px-4 py-3 text-right font-mono font-semibold text-[var(--color-text-primary)] tabular-nums">
@@ -325,6 +362,148 @@ export default async function AsetPage({
               </ul>
             </>
           )}
+        </div>
+
+        {/* ── Land Assets (semua lot Tanah MD = aset syarikat) ── */}
+        <div className="pt-2">
+          <div className="flex items-center gap-2 mb-3">
+            <MapPin size={15} className="text-emerald-600" />
+            <h2 className="text-sm font-bold tracking-tight text-[var(--color-text-primary)]">
+              Land Assets
+              <span className="ml-2 text-xs font-normal text-[var(--color-text-tertiary)]">
+                {tanahRows.length} lots{q ? ` matching “${q}”` : ''}
+              </span>
+            </h2>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-4 py-2.5 text-xs text-[var(--color-text-secondary)] mb-3">
+            <span>
+              Total area{' '}
+              <span className="font-mono font-bold text-[var(--color-text-primary)] tabular-nums">
+                {formatArea(totalTanahLuas)}
+              </span>
+            </span>
+            <span>
+              Total land value{' '}
+              <span className="font-mono font-bold text-emerald-700 dark:text-emerald-300 tabular-nums">
+                {formatCurrency(totalTanahNilai)}
+              </span>
+            </span>
+          </div>
+
+          <div className="bg-[var(--color-surface)] rounded-xl border border-[var(--color-border)] shadow-xs overflow-hidden">
+            {tanahRows.length === 0 ? (
+              <p className="text-xs text-[var(--color-text-secondary)] text-center py-10 px-4">
+                {q ? 'No land lots match your search.' : 'No land lots registered.'}
+              </p>
+            ) : (
+              <>
+                <div
+                  className="hidden md:block overflow-x-auto"
+                  role="region"
+                  aria-label="Land assets table"
+                  tabIndex={0}
+                >
+                  <table className="w-full text-xs text-left border-collapse">
+                    <thead>
+                      <tr className="border-b border-[var(--color-border)] text-[var(--color-text-tertiary)] uppercase tracking-wider bg-[var(--color-surface-raised)] font-medium">
+                        <th className="px-4 py-3">Lot No.</th>
+                        <th className="px-4 py-3">Location</th>
+                        <th className="px-4 py-3">District / State</th>
+                        <th className="px-4 py-3 text-right">Area</th>
+                        <th className="px-4 py-3 text-right">Value</th>
+                        <th className="px-4 py-3 text-center" />
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[var(--color-border)] bg-[var(--color-surface)]">
+                      {tanahRows.map((t) => (
+                        <tr
+                          key={t.id}
+                          className="hover:bg-[var(--color-surface-raised)]/50 transition-colors"
+                        >
+                          <td className="px-4 py-3">
+                            <span className="font-mono text-xs font-medium text-[var(--color-brand)]">
+                              {t.no_lot}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3">
+                            <p className="font-semibold text-[var(--color-text-primary)] leading-snug">
+                              {[t.tempat, t.bandar_mukim].filter(Boolean).join(' · ') || '—'}
+                            </p>
+                          </td>
+                          <td className="px-4 py-3 text-[var(--color-text-secondary)]">
+                            {[t.daerah, t.negeri].filter(Boolean).join(', ') || '—'}
+                          </td>
+                          <td className="px-4 py-3 text-right font-mono font-semibold text-[var(--color-text-primary)] tabular-nums">
+                            {formatArea(Number(t.luas_meter_persegi) || 0)}
+                          </td>
+                          <td className="px-4 py-3 text-right font-mono font-semibold text-emerald-700 dark:text-emerald-300 tabular-nums">
+                            {t.anggaran_nilaian != null
+                              ? formatCurrency(Number(t.anggaran_nilaian))
+                              : '—'}
+                          </td>
+                          <td className="px-4 py-3 text-center">
+                            <Link
+                              href={`/dashboard/tanah-jv/${t.id}`}
+                              className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] hover:underline min-h-[44px] px-2"
+                            >
+                              Open
+                              <ArrowUpRight size={12} />
+                            </Link>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                {/* Mobile card list */}
+                <ul className="md:hidden divide-y divide-[var(--color-border)]">
+                  {tanahRows.map((t) => (
+                    <li key={t.id} className="p-4">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono text-xs font-medium text-[var(--color-brand)] truncate">
+                          {t.no_lot}
+                        </span>
+                        <span className="inline-flex shrink-0 px-2 py-0.5 rounded-full text-[11px] font-medium border bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30">
+                          Land Asset
+                        </span>
+                      </div>
+                      <p className="mt-1.5 text-sm font-semibold text-[var(--color-text-primary)] leading-snug break-words">
+                        {[t.tempat, t.bandar_mukim, t.daerah].filter(Boolean).join(', ') || '—'}
+                      </p>
+                      <div className="mt-2.5 flex items-end justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--color-text-tertiary)]">
+                            Area
+                          </p>
+                          <p className="text-sm font-mono font-semibold text-[var(--color-text-primary)] tabular-nums break-words">
+                            {formatArea(Number(t.luas_meter_persegi) || 0)}
+                          </p>
+                        </div>
+                        <div className="text-right shrink-0">
+                          <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--color-text-tertiary)]">
+                            Value
+                          </p>
+                          <p className="text-sm font-mono font-semibold text-emerald-700 dark:text-emerald-300 tabular-nums break-words">
+                            {t.anggaran_nilaian != null
+                              ? formatCurrency(Number(t.anggaran_nilaian))
+                              : '—'}
+                          </p>
+                        </div>
+                      </div>
+                      <Link
+                        href={`/dashboard/tanah-jv/${t.id}`}
+                        className="mt-2.5 inline-flex w-full min-h-[44px] items-center justify-center gap-1 rounded-lg border border-[var(--color-border)] text-xs font-semibold text-[var(--color-text-primary)]"
+                      >
+                        Open
+                        <ArrowUpRight size={12} />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </div>
         </div>
       </div>
     </PageAccessGuard>

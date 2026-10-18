@@ -48,7 +48,6 @@ export function TopBar({ user, notificationsPromise, onMenuToggle }: TopBarProps
 
       {/* Right: actions */}
       <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-
         {/* Notifications bell — data stream kemudian (Q3): shell tidak tunggu.
             Loceng rangka dipapar serta-merta, kiraan + senarai menyusul. */}
         <Suspense fallback={<BellFallback />}>
@@ -130,9 +129,7 @@ function NotificationBell({
             {count === 0 ? (
               <div className="px-4 py-8 text-center">
                 <CheckCircle2 size={20} className="mx-auto mb-2 text-emerald-500" />
-                <p className="text-xs text-slate-500">
-                  No facilities requiring attention.
-                </p>
+                <p className="text-xs text-slate-500">No facilities requiring attention.</p>
               </div>
             ) : (
               <ul className="divide-y divide-slate-50">

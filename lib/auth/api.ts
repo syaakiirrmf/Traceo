@@ -18,8 +18,14 @@ export interface ApiProfile {
 export async function requireApiUser(
   permission?: Permission
 ): Promise<
-  | { supabase: Awaited<ReturnType<typeof createClient>>; profile: ApiProfile; error?: never }
-  | { supabase?: never; profile?: never; error: NextResponse }
+  | {
+      supabase: Awaited<ReturnType<typeof createClient>>
+      profile: ApiProfile
+      /** Supabase auth user id (auth.users) — stabil merentas peranti, untuk key Redis */
+      authId: string
+      error?: never
+    }
+  | { supabase?: never; profile?: never; authId?: never; error: NextResponse }
 > {
   const supabase = await createClient()
   const {
@@ -43,5 +49,5 @@ export async function requireApiUser(
   if (permission && !hasPermission(profile.peranan, permission)) {
     return { error: NextResponse.json({ error: 'Forbidden' }, { status: 403 }) }
   }
-  return { supabase, profile: profile as ApiProfile }
+  return { supabase, profile: profile as ApiProfile, authId: authUser.id }
 }

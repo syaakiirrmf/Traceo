@@ -149,7 +149,10 @@ function esc(s: unknown): string {
   })
 }
 
-export function sendOverdueEmail(to: string, data: { kod_rujukan: string; nama_peminjam: string; jumlah_tunggakan: number }): Promise<void> {
+export function sendOverdueEmail(
+  to: string,
+  data: { kod_rujukan: string; nama_peminjam: string; jumlah_tunggakan: number }
+): Promise<void> {
   return sendEmail({
     to,
     subject: `[Traceo] Peringatan Fasiliti Tertunggak — ${data.kod_rujukan}`,
@@ -165,7 +168,10 @@ export function sendOverdueEmail(to: string, data: { kod_rujukan: string; nama_p
   })
 }
 
-export function sendNewSusulanEmail(to: string, data: { kod_rujukan: string; nama_peminjam: string; tarikh_susulan: string }): Promise<void> {
+export function sendNewSusulanEmail(
+  to: string,
+  data: { kod_rujukan: string; nama_peminjam: string; tarikh_susulan: string }
+): Promise<void> {
   return sendEmail({
     to,
     subject: `[Traceo] Susulan Baharu Direkod — ${data.kod_rujukan}`,
@@ -180,7 +186,10 @@ export function sendNewSusulanEmail(to: string, data: { kod_rujukan: string; nam
     ),
   })
 }
-export function sendApprovalEmail(to: string, data: { kod_rujukan: string; nama_peminjam: string; keputusan: string }): Promise<void> {
+export function sendApprovalEmail(
+  to: string,
+  data: { kod_rujukan: string; nama_peminjam: string; keputusan: string }
+): Promise<void> {
   const isApproved = data.keputusan === 'diluluskan'
   return sendEmail({
     to,
@@ -198,9 +207,7 @@ export function sendApprovalEmail(to: string, data: { kod_rujukan: string; nama_
 }
 
 // Fetch active admin / manager emails for operational notifications.
-export async function getAdminEmails(
-  supabase: SupabaseClient
-): Promise<string[]> {
+export async function getAdminEmails(supabase: SupabaseClient): Promise<string[]> {
   const { data } = await supabase
     .from('users')
     .select('emel')

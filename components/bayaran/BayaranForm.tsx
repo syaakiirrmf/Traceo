@@ -8,10 +8,11 @@ import { toast } from '@/components/ui/toast'
 import type { BayaranJenis } from '@/types'
 
 const JENIS_OPTIONS: { value: BayaranJenis; label: string }[] = [
-  { value: 'dividen', label: 'Dividen / Profit sharing' },
-  { value: 'modal', label: 'Modal (capital)' },
-  { value: 'caj_lewat', label: 'Caj lewat' },
-  { value: 'lain', label: 'Lain-lain' },
+  { value: 'dividen', label: 'Dividend / Profit sharing' },
+  { value: 'modal', label: 'Capital' },
+  { value: 'caj_lewat', label: 'Late charge' },
+  { value: 'lain', label: 'Others' },
+  { value: 'na', label: 'N/A' },
 ]
 
 export function BayaranForm({ fasilitiId }: { fasilitiId: string }) {
@@ -24,14 +25,11 @@ export function BayaranForm({ fasilitiId }: { fasilitiId: string }) {
     startTransition(async () => {
       try {
         await tambahBayaran(fasilitiId, formData)
-        toast.success('Bayaran direkod', 'Rekod bayaran baharu telah disimpan.')
+        toast.success('Payment recorded', 'New payment record has been saved.')
         setOpen(false)
         router.refresh()
       } catch (err) {
-        toast.error(
-          'Gagal merekod bayaran',
-          err instanceof Error ? err.message : 'Sila cuba lagi.'
-        )
+        toast.error('Failed to record payment', err instanceof Error ? err.message : 'Please try again.')
       }
     })
   }
@@ -43,7 +41,7 @@ export function BayaranForm({ fasilitiId }: { fasilitiId: string }) {
         className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[var(--radius-md)] bg-[var(--color-brand)] text-white text-sm font-medium hover:bg-[var(--color-brand-hover)] transition-colors shadow-[var(--shadow-sm)]"
       >
         <Plus size={14} />
-        Rekod bayaran
+        Record payment
       </button>
     )
   }
@@ -56,7 +54,7 @@ export function BayaranForm({ fasilitiId }: { fasilitiId: string }) {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <label className="flex flex-col gap-1.5">
           <span className="text-xs font-medium text-[var(--color-text-secondary)]">
-            Tarikh bayar
+            Payment date
           </span>
           <input
             type="date"
@@ -69,7 +67,7 @@ export function BayaranForm({ fasilitiId }: { fasilitiId: string }) {
         </label>
         <label className="flex flex-col gap-1.5">
           <span className="text-xs font-medium text-[var(--color-text-secondary)]">
-            Jumlah (RM)
+            Amount (RM)
           </span>
           <input
             type="number"
@@ -78,13 +76,13 @@ export function BayaranForm({ fasilitiId }: { fasilitiId: string }) {
             min="0.01"
             step="0.01"
             inputMode="decimal"
-            placeholder="cth: 5000"
+            placeholder="e.g. 5000"
             className="h-11 sm:h-10 px-3 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] text-sm tabular-nums text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] focus:outline-none focus:border-[var(--color-brand)] transition-colors"
           />
         </label>
         <label className="flex flex-col gap-1.5">
           <span className="text-xs font-medium text-[var(--color-text-secondary)]">
-            Jenis bayaran
+            Payment type
           </span>
           <select
             name="jenis"
@@ -101,13 +99,13 @@ export function BayaranForm({ fasilitiId }: { fasilitiId: string }) {
       </div>
       <label className="flex flex-col gap-1.5">
         <span className="text-xs font-medium text-[var(--color-text-secondary)]">
-          Remark <span className="text-[var(--color-text-tertiary)]">(pilihan)</span>
+          Remark <span className="text-[var(--color-text-tertiary)]">(optional)</span>
         </span>
         <input
           type="text"
           name="catatan"
           maxLength={1000}
-          placeholder="cth: Bayaran ansuran bulan 3 — resit #123"
+          placeholder="e.g. Month 3 instalment payment — receipt #123"
           className="h-11 sm:h-10 px-3 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] focus:outline-none focus:border-[var(--color-brand)] transition-colors"
         />
       </label>
@@ -117,7 +115,7 @@ export function BayaranForm({ fasilitiId }: { fasilitiId: string }) {
           disabled={isPending}
           className="min-h-[44px] px-4 rounded-[var(--radius-md)] bg-[var(--color-brand)] text-white text-sm font-medium hover:bg-[var(--color-brand-hover)] transition-colors disabled:opacity-60"
         >
-          {isPending ? 'Menyimpan...' : 'Simpan bayaran'}
+          {isPending ? 'Saving...' : 'Save payment'}
         </button>
         <button
           type="button"
@@ -125,7 +123,7 @@ export function BayaranForm({ fasilitiId }: { fasilitiId: string }) {
           disabled={isPending}
           className="min-h-[44px] px-4 rounded-[var(--radius-md)] border border-[var(--color-border)] text-sm text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-raised)] transition-colors"
         >
-          Batal
+          Cancel
         </button>
       </div>
     </form>

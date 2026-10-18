@@ -138,9 +138,7 @@ function Field({
         minLength={name === 'kata_laluan' ? 8 : undefined}
         pattern={name === 'kata_laluan' ? '(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9]).{8,}' : undefined}
         title={
-          name === 'kata_laluan'
-            ? '8+ characters with uppercase, lowercase and number'
-            : undefined
+          name === 'kata_laluan' ? '8+ characters with uppercase, lowercase and number' : undefined
         }
         placeholder={placeholder}
         className="w-full h-10 px-3.5 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] text-sm focus:outline-none focus:border-[var(--color-brand)] focus:ring-2 focus:ring-[var(--color-brand)]/15 transition-colors"

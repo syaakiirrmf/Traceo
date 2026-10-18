@@ -1,0 +1,1736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Traceo – User Manual</title>
+  <style>
+    /* ── Base ── */
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      font-size: 11pt;
+      color: #1a1a2e;
+      background: #fff;
+      line-height: 1.6;
+    }
+
+    /* ── Cover Page ── */
+    .cover {
+      page-break-after: always;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 60%, #1d4ed8 100%);
+      color: #fff;
+      text-align: center;
+      padding: 60px 40px;
+    }
+    .cover-logo {
+      width: 80px; height: 80px;
+      background: #2563eb;
+      border-radius: 20px;
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 32px;
+      font-size: 36px;
+    }
+    .cover h1 {
+      font-size: 48pt;
+      font-weight: 800;
+      letter-spacing: -1px;
+      margin-bottom: 8px;
+    }
+    .cover .tagline {
+      font-size: 14pt;
+      color: #93c5fd;
+      margin-bottom: 48px;
+    }
+    .cover .manual-title {
+      font-size: 22pt;
+      font-weight: 600;
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 12px;
+      padding: 16px 48px;
+      margin-bottom: 16px;
+    }
+    .cover .meta {
+      font-size: 10pt;
+      color: #93c5fd;
+      margin-top: 48px;
+    }
+    .cover .meta span { display: block; }
+
+    /* ── Table of Contents ── */
+    .toc-page {
+      page-break-after: always;
+      padding: 60px 80px;
+    }
+    .toc-page h2 {
+      font-size: 22pt;
+      font-weight: 700;
+      color: #1e3a5f;
+      margin-bottom: 32px;
+      padding-bottom: 12px;
+      border-bottom: 3px solid #2563eb;
+    }
+    .toc-entry {
+      display: flex;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px dotted #d1d5db;
+      font-size: 11pt;
+    }
+    .toc-num {
+      width: 36px;
+      height: 36px;
+      background: #2563eb;
+      color: #fff;
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700;
+      font-size: 10pt;
+      margin-right: 16px;
+      flex-shrink: 0;
+    }
+    .toc-title { flex: 1; font-weight: 600; color: #1e3a5f; }
+    .toc-sub { font-size: 9pt; color: #6b7280; margin-left: 52px; margin-top: -6px; margin-bottom: 4px; }
+
+    /* ── Section Pages ── */
+    .section {
+      page-break-before: always;
+      padding: 50px 60px 40px;
+    }
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 28px;
+      padding-bottom: 16px;
+      border-bottom: 2px solid #e5e7eb;
+    }
+    .section-num {
+      width: 48px; height: 48px;
+      background: linear-gradient(135deg, #1d4ed8, #2563eb);
+      color: #fff;
+      border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18pt;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+    .section-title-block h2 {
+      font-size: 20pt;
+      font-weight: 800;
+      color: #1e3a5f;
+    }
+    .section-title-block .section-desc {
+      font-size: 10pt;
+      color: #6b7280;
+      margin-top: 2px;
+    }
+
+    /* ── Sub Section ── */
+    .subsection { margin-bottom: 32px; }
+    .subsection h3 {
+      font-size: 13pt;
+      font-weight: 700;
+      color: #1d4ed8;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .subsection h3::before {
+      content: '';
+      display: inline-block;
+      width: 4px; height: 18px;
+      background: #2563eb;
+      border-radius: 2px;
+    }
+    .subsection p {
+      font-size: 10.5pt;
+      color: #374151;
+      margin-bottom: 10px;
+      line-height: 1.7;
+    }
+
+    /* ── Screenshots ── */
+    .screenshot-wrap {
+      margin: 16px 0 24px;
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+      page-break-inside: avoid;
+    }
+    .screenshot-wrap img {
+      width: 100%;
+      display: block;
+    }
+    .screenshot-caption {
+      background: #f8fafc;
+      border-top: 1px solid #e5e7eb;
+      padding: 8px 14px;
+      font-size: 9pt;
+      color: #64748b;
+      font-style: italic;
+    }
+
+    /* ── Info Box ── */
+    .info-box {
+      background: #eff6ff;
+      border-left: 4px solid #2563eb;
+      border-radius: 0 8px 8px 0;
+      padding: 14px 18px;
+      margin: 12px 0;
+      font-size: 10pt;
+      color: #1e3a5f;
+    }
+    .info-box strong { color: #1d4ed8; }
+
+    .warning-box {
+      background: #fef3c7;
+      border-left: 4px solid #f59e0b;
+      border-radius: 0 8px 8px 0;
+      padding: 14px 18px;
+      margin: 12px 0;
+      font-size: 10pt;
+      color: #78350f;
+    }
+
+    /* ── Steps ── */
+    .steps {
+      list-style: none;
+      padding: 0;
+      margin: 12px 0;
+      counter-reset: step;
+    }
+    .steps li {
+      counter-increment: step;
+      display: flex;
+      gap: 14px;
+      margin-bottom: 10px;
+      font-size: 10.5pt;
+      color: #374151;
+    }
+    .steps li::before {
+      content: counter(step);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 26px; height: 26px;
+      background: #2563eb;
+      color: #fff;
+      border-radius: 50%;
+      font-weight: 700;
+      font-size: 9pt;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    /* ── Feature Table ── */
+    .feature-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 14px 0;
+      font-size: 10pt;
+    }
+    .feature-table th {
+      background: #1e3a5f;
+      color: #fff;
+      padding: 10px 14px;
+      text-align: left;
+      font-weight: 600;
+    }
+    .feature-table td {
+      padding: 9px 14px;
+      border-bottom: 1px solid #e5e7eb;
+      color: #374151;
+      vertical-align: top;
+    }
+    .feature-table tr:nth-child(even) td { background: #f8fafc; }
+
+    /* ── Badges ── */
+    .badge {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 99px;
+      font-size: 8.5pt;
+      font-weight: 600;
+    }
+    .badge-blue { background: #dbeafe; color: #1d4ed8; }
+    .badge-green { background: #d1fae5; color: #065f46; }
+    .badge-red { background: #fee2e2; color: #991b1b; }
+    .badge-yellow { background: #fef3c7; color: #92400e; }
+
+    /* ── Grid ── */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin: 12px 0;
+    }
+    .grid-card {
+      background: #f8fafc;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      padding: 14px;
+    }
+    .grid-card h4 {
+      font-size: 10pt;
+      font-weight: 700;
+      color: #1e3a5f;
+      margin-bottom: 6px;
+    }
+    .grid-card p {
+      font-size: 9.5pt;
+      color: #6b7280;
+      margin: 0;
+    }
+
+    /* ── Print ── */
+    @media print {
+      body { font-size: 10pt; }
+      .cover { height: 100vh; }
+      .section { padding: 40px 50px 30px; }
+    }
+    @page {
+      size: A4;
+      margin: 15mm 15mm 20mm 15mm;
+    }
+    @page :first { margin: 0; }
+  </style>
+</head>
+<body>
+
+<!-- ═══════════════════ COVER ═══════════════════ -->
+<div class="cover">
+  <div class="cover-logo">🔵</div>
+  <h1>Traceo</h1>
+  <div class="tagline">Facility Records, Streamlined.</div>
+  <div class="manual-title">User Manual</div>
+  <p style="color:#bfdbfe;font-size:11pt;margin-top:16px;">
+    Log monitoring visits · Track account statuses · Export Word & PDF reports<br/>
+    JV1 · JV2 · JV3 · Role-based access control
+  </p>
+  <div class="meta">
+    <span>Version 1.0 &nbsp;·&nbsp; October 2026</span>
+    <span style="margin-top:4px;">Internal System &nbsp;·&nbsp; Created by @syaakiirr</span>
+  </div>
+</div>
+
+<!-- ═══════════════════ TABLE OF CONTENTS ═══════════════════ -->
+<div class="toc-page">
+  <h2>Table of Contents</h2>
+
+  <div class="toc-entry">
+    <div class="toc-num">1</div>
+    <div class="toc-title">Landing Page</div>
+  </div>
+  <div class="toc-sub">System overview · Features · Navigation</div>
+
+  <div class="toc-entry">
+    <div class="toc-num">2</div>
+    <div class="toc-title">Login Page</div>
+  </div>
+  <div class="toc-sub">Sign in · Credentials · Access</div>
+
+  <div class="toc-entry">
+    <div class="toc-num">3</div>
+    <div class="toc-title">Dashboard</div>
+  </div>
+  <div class="toc-sub">Executive summary · KPI metrics · Charts · Overdue facilities · New financing trends</div>
+
+  <div class="toc-entry">
+    <div class="toc-num">4</div>
+    <div class="toc-title">Facilities</div>
+  </div>
+  <div class="toc-sub">List · View Facility · Add Facility · Edit Facility · Record Payment · Record Expense · Follow-up Chronology</div>
+
+  <div class="toc-entry">
+    <div class="toc-num">5</div>
+    <div class="toc-title">Assets</div>
+  </div>
+  <div class="toc-sub">Settled collateral · Land assets</div>
+
+  <div class="toc-entry">
+    <div class="toc-num">6</div>
+    <div class="toc-title">Follow-Up Calendar</div>
+  </div>
+  <div class="toc-sub">Monthly calendar view · Upcoming follow-ups</div>
+
+  <div class="toc-entry">
+    <div class="toc-num">7</div>
+    <div class="toc-title">@syaakiirr — AI Assistant</div>
+  </div>
+  <div class="toc-sub">Smart assistant · Query facilities · Session history</div>
+
+  <div class="toc-entry">
+    <div class="toc-num">8</div>
+    <div class="toc-title">Users</div>
+  </div>
+  <div class="toc-sub">User management · Roles · Add user</div>
+
+  <div class="toc-entry">
+    <div class="toc-num">9</div>
+    <div class="toc-title">Audit Log</div>
+  </div>
+  <div class="toc-sub">System audit trail · Activity tracking · Record details</div>
+
+  <div class="toc-entry">
+    <div class="toc-num">10</div>
+    <div class="toc-title">User Profile</div>
+  </div>
+  <div class="toc-sub">Personal information · Change password</div>
+</div>
+
+
+<!-- ═══════════════════ 1. LANDING PAGE ═══════════════════ -->
+<div class="section">
+  <div class="section-header">
+    <div class="section-num">1</div>
+    <div class="section-title-block">
+      <h2>Landing Page</h2>
+      <div class="section-desc">Public-facing homepage of the Traceo system</div>
+    </div>
+  </div>
+
+  <div class="subsection">
+    <h3>Overview</h3>
+    <p>
+      The Traceo landing page is the first screen users encounter when accessing the system. 
+      It provides a high-level introduction to the platform's capabilities and allows visitors 
+      to navigate to key sections or proceed to sign in.
+    </p>
+    <div class="screenshot-wrap">
+      <img src="Landing page 1.png" alt="Traceo Landing Page" />
+      <div class="screenshot-caption">Figure 1.1 — Traceo Landing Page (localhost:3000)</div>
+    </div>
+  </div>
+
+  <div class="subsection">
+    <h3>Navigation Bar</h3>
+    <p>The top navigation bar contains the following links:</p>
+    <table class="feature-table">
+      <thead>
+        <tr><th>Item</th><th>Description</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>Traceo</strong> (Logo)</td><td>Returns to the landing page home</td></tr>
+        <tr><td>Features</td><td>Scrolls to the features section of the landing page</td></tr>
+        <tr><td>About</td><td>Information about the system</td></tr>
+        <tr><td>Platform</td><td>Details on the platform capabilities</td></tr>
+        <tr><td>Contact</td><td>Contact information</td></tr>
+        <tr><td><strong>Get Started →</strong></td><td>Primary CTA — navigates to the Login page</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="subsection">
+    <h3>Hero Section</h3>
+    <p>
+      The hero section features the system's core value proposition with the animated tagline 
+      <em>"Log the visit. Track the account. Export the report."</em> alongside two call-to-action buttons:
+    </p>
+    <div class="grid-2">
+      <div class="grid-card">
+        <h4>🚀 Get Started →</h4>
+        <p>Primary button that directs users to the login page to access the system.</p>
+      </div>
+      <div class="grid-card">
+        <h4>ℹ️ What it does →</h4>
+        <p>Secondary button that explains the system's purpose and features in detail.</p>
+      </div>
+    </div>
+    <p>Below the buttons, three key capabilities are highlighted:</p>
+    <ul style="margin-left:20px;font-size:10.5pt;color:#374151;">
+      <li>✓ Role-based access</li>
+      <li>✓ Word &amp; PDF export</li>
+      <li>✓ JV1 · JV2 · JV3</li>
+    </ul>
+  </div>
+</div>
+
+
+<!-- ═══════════════════ 2. LOGIN PAGE ═══════════════════ -->
+<div class="section">
+  <div class="section-header">
+    <div class="section-num">2</div>
+    <div class="section-title-block">
+      <h2>Login Page</h2>
+      <div class="section-desc">Secure sign-in portal for authorised users</div>
+    </div>
+  </div>
+
+  <div class="subsection">
+    <h3>Overview</h3>
+    <p>
+      The login page is accessible at <code>/login</code>. It provides a secure, credential-based 
+      authentication system. Only registered users granted access by an Administrator may sign in.
+    </p>
+    <div class="screenshot-wrap">
+      <img src="Login page.png" alt="Traceo Login Page" />
+      <div class="screenshot-caption">Figure 2.1 — Traceo Login Page (localhost:3000/login)</div>
+    </div>
+  </div>
+
+  <div class="subsection">
+    <h3>Login Form Fields</h3>
+    <table class="feature-table">
+      <thead>
+        <tr><th>Field</th><th>Description</th><th>Required</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Email Address</td><td>Your registered company email (e.g. name@company.com)</td><td>✓ Yes</td></tr>
+        <tr><td>Password</td><td>Your account password</td><td>✓ Yes</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="subsection">
+    <h3>How to Sign In</h3>
+    <ol class="steps">
+      <li>Open your web browser and navigate to the Traceo system URL.</li>
+      <li>Enter your registered <strong>Email Address</strong> in the first field.</li>
+      <li>Enter your <strong>Password</strong> in the second field.</li>
+      <li>Click the <strong>Sign in</strong> button to proceed.</li>
+      <li>Upon successful authentication, you will be redirected to the Dashboard.</li>
+    </ol>
+    <div class="info-box">
+      <strong>📌 Note:</strong> New accounts cannot be self-registered. 
+      Contact your system Administrator to request access. 
+      The message "Don't have an account? Contact an Administrator for access." is displayed below the login button.
+    </div>
+  </div>
+
+  <div class="subsection">
+    <h3>Left Panel Information</h3>
+    <p>The dark left panel displays the system's key features as a reminder of what Traceo offers:</p>
+    <ul style="margin-left:20px;font-size:10.5pt;color:#374151;">
+      <li>📋 Follow-up logs with photo evidence</li>
+      <li>📄 Export chronology to Word &amp; PDF</li>
+      <li>🔐 Role-based access control (RBAC)</li>
+    </ul>
+  </div>
+</div>
+
+
+<!-- ═══════════════════ 3. DASHBOARD ═══════════════════ -->
+<div class="section">
+  <div class="section-header">
+    <div class="section-num">3</div>
+    <div class="section-title-block">
+      <h2>Dashboard</h2>
+      <div class="section-desc">Executive overview of all facility data, KPIs, and portfolio analytics</div>
+    </div>
+  </div>
+
+  <div class="subsection">
+    <h3>Overview</h3>
+    <p>
+      The Dashboard is the main hub after login. It is accessible via the <strong>Dashboard</strong> menu 
+      in the left sidebar. For Superadmin users, it displays an <em>Executive Dashboard</em> with 
+      full control over database management, user management, system audit logs, and JV finances.
+    </p>
+    <div class="screenshot-wrap">
+      <img src="Dashboard 1.png" alt="Executive Dashboard" />
+      <div class="screenshot-caption">Figure 3.1 — Executive Dashboard showing KPI summary cards (Superadmin view)</div>
+    </div>
+  </div>
+
+  <div class="subsection">
+    <h3>Top Navigation & Quick Actions</h3>
+    <p>The dashboard header provides the following quick-access buttons:</p>
+    <div class="grid-2">
+      <div class="grid-card">
+        <h4>👥 Manage Users (8)</h4>
+        <p>Shortcut to the User Management page showing total active user count.</p>
+      </div>
+      <div class="grid-card">
+        <h4>📋 Audit Log</h4>
+        <p>Shortcut to the System Audit Log for reviewing all tracked activities.</p>
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="grid-card">
+        <h4>🔔 Notifications</h4>
+        <p>Bell icon in top-right showing unread notification count (badge shows 17).</p>
+      </div>
+      <div class="grid-card">
+        <h4>➕ Add Facility</h4>
+        <p>Blue button to register a new JV capital financing facility directly from dashboard.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="subsection">
+    <h3>JV Category Filter</h3>
+    <p>
+      At the top of the metrics section, users can filter all dashboard data by JV category:
+    </p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;">
+      <span class="badge badge-blue">All</span>
+      <span class="badge badge-blue">Company JV</span>
+      <span class="badge badge-blue">Land JV</span>
+      <span class="badge badge-blue">Tanah MD</span>
+      <span class="badge badge-blue">Personal Loan</span>
+    </div>
+    <p>Selecting any tab will update all KPI cards and charts to reflect that category only.</p>
+  </div>
+
+  <div class="subsection">
+    <h3>KPI Summary Cards — Row 1</h3>
+    <table class="feature-table">
+      <thead>
+        <tr><th>Card</th><th>Value (Example)</th><th>Description</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Total Financed Capital</td><td>RM 8,255,000.00</td><td>Sum of all committed capital financing across 35 facilities</td></tr>
+        <tr><td>Total Arrears Balance</td><td><span style="color:#dc2626">RM 6,330,439.41</span></td><td>Total current outstanding arrears (shown in red)</td></tr>
+        <tr><td>Land Collateral Value</td><td>RM 5,500,000.00</td><td>Total registered property collateral value</td></tr>
+        <tr><td>System &amp; Users Status</td><td>8 Users</td><td>Total active users; audit log record count displayed below</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="subsection">
+    <h3>KPI Summary Cards — Row 2</h3>
+    <table class="feature-table">
+      <thead>
+        <tr><th>Card</th><th>Value (Example)</th><th>Description</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Arrears Ratio</td><td>76.7%</td><td>Arrears as a percentage of total financing</td></tr>
+        <tr><td>Collection Rate</td><td><span style="color:#16a34a">23.3%</span></td><td>Portion of financing that has been collected (shown in green)</td></tr>
+        <tr><td>At-Risk Portfolio</td><td><span style="color:#dc2626">17</span></td><td>Number of overdue facilities; legal action count shown below</td></tr>
+        <tr><td>Avg Financing</td><td>RM 235,857.14</td><td>Average financing amount per facility</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="subsection">
+    <h3>Action-Required: Priority Overdue Facilities</h3>
+    <p>
+      This section lists all facilities that require immediate follow-up, sorted by priority rank.
+    </p>
+    <div class="screenshot-wrap">
+      <img src="Dashboard 2.png" alt="Action Required Overdue Facilities" />
+      <div class="screenshot-caption">Figure 3.2 — Priority overdue facilities list with current arrears and status</div>
+    </div>
+    <p>Each row in the priority table shows:</p>
+    <table class="feature-table">
+      <thead>
+        <tr><th>Column</th><th>Description</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Priority</td><td>Numbered rank (1 = highest priority) shown in coloured circle</td></tr>
+        <tr><td>Ref Code</td><td>JV reference code (e.g. JV-003)</td></tr>
+        <tr><td>Borrower / Contractor</td><td>Name of the borrowing entity</td></tr>
+        <tr><td>Capital Financier</td><td>Name of the capital provider</td></tr>
+        <tr><td>Committed Capital</td><td>Original agreed capital amount</td></tr>
+        <tr><td>Current Arrears</td><td>Outstanding arrears shown in red with ⚠ Overdue badge</td></tr>
+        <tr><td>Open →</td><td>Link to open the full facility detail page</td></tr>
+      </tbody>
+    </table>
+    <p>On the right side, <strong>Top Financiers by Exposure</strong> ranks capital providers by total exposure amount with a coloured progress bar.</p>
+  </div>
+
+  <div class="subsection">
+    <h3>Portfolio Capital & Risk Distribution Chart</h3>
+    <p>
+      This chart compares committed capital financing versus outstanding arrears across the three JV categories.
+    </p>
+    <div class="screenshot-wrap">
+      <img src="Dashboard 3.png" alt="Portfolio Capital and Risk Charts" />
+      <div class="screenshot-caption">Figure 3.3 — Bar chart comparing capital vs arrears, and donut chart for portfolio status breakdown</div>
+    </div>
+    <p>Chart controls allow switching between <strong>Comparison</strong>, <strong>Financing</strong>, and <strong>Arrears</strong> views.</p>
+    <p>Summary cards below the chart show for each JV category:</p>
+    <ul style="margin-left:20px;font-size:10.5pt;color:#374151;">
+      <li>Total Financing amount</li>
+      <li>Total Arrears amount (in red)</li>
+    </ul>
+  </div>
+
+  <div class="subsection">
+    <h3>Portfolio Status Donut Chart</h3>
+    <p>The donut chart on the right shows the operational status breakdown across all 35 facilities:</p>
+    <table class="feature-table">
+      <thead>
+        <tr><th>Status</th><th>Count</th><th>Percentage</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><span class="badge badge-green">Active</span></td><td>8</td><td>23%</td></tr>
+        <tr><td><span class="badge badge-yellow">Overdue</span></td><td>17</td><td>49%</td></tr>
+        <tr><td><span class="badge badge-red">Legal Action</span></td><td>0</td><td>0%</td></tr>
+        <tr><td><span class="badge" style="background:#ede9fe;color:#5b21b6;">Completed</span></td><td>10</td><td>29%</td></tr>
+      </tbody>
+    </table>
+    <div class="warning-box">
+      ⚠ <strong>Attention:</strong> The "Overdue" count (17 facilities, 49%) indicates that nearly half 
+      the portfolio requires immediate attention and follow-up action.
+    </div>
+  </div>
+
+  <div class="subsection">
+    <h3>New Financing by Registration Month</h3>
+    <p>
+      A time-series area chart at the bottom of the dashboard shows new financing registered each month 
+      over the last 12 months.
+    </p>
+    <div class="screenshot-wrap">
+      <img src="Dashboard 4.png" alt="New Financing by Registration Month" />
+      <div class="screenshot-caption">Figure 3.4 — New financing trend chart with arrears overlay (red = in arrears today, blue = new financing)</div>
+    </div>
+    <div class="info-box">
+      <strong>📊 Reading the chart:</strong>
+      The <span style="color:#2563eb">blue line</span> shows new financing added each month. 
+      The <span style="color:#dc2626">red line</span> shows how much of that month's batch is currently in arrears.
+      A large gap between blue and red indicates good collection performance for that cohort.
+    </div>
+  </div>
+</div>
+
+
+<!-- ═══════════════════ 4. FACILITIES ═══════════════════ -->
+<div class="section">
+  <div class="section-header">
+    <div class="section-num">4</div>
+    <div class="section-title-block">
+      <h2>Facilities</h2>
+      <div class="section-desc">Complete JV capital financing facility management — list, view, add, edit, payments, expenses & chronology</div>
+    </div>
+  </div>
+
+  <!-- 4.1 Facilities List -->
+  <div class="subsection">
+    <h3>4.1 — Facilities List</h3>
+    <p>
+      Navigate to <strong>Facilities</strong> from the left sidebar to view all registered JV facilities and land records. 
+      The page title shows <em>"Facility Management · 45 Records"</em> (count varies).
+    </p>
+    <div class="screenshot-wrap">
+      <img src="Facilities 1.png" alt="Facilities List" />
+      <div class="screenshot-caption">Figure 4.1 — All Facilities & Land list with search, filter, and summary statistics</div>
+    </div>
+    <p><strong>Summary Bar</strong> at the top of the table shows aggregate totals:</p>
+    <ul style="margin-left:20px;font-size:10.5pt;color:#374151;">
+      <li>Total records count</li>
+      <li>Total Financing amount</li>
+      <li>Total Arrears (E) in red</li>
+      <li>Total Land value</li>
+    </ul>
+    <p><strong>Category Filter Tabs:</strong></p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 12px;">
+      <span class="badge badge-blue">All 45</span>
+      <span class="badge" style="background:#f1f5f9;color:#374151;">Company JV 8</span>
+      <span class="badge" style="background:#f1f5f9;color:#374151;">Land JV 8</span>
+      <span class="badge" style="background:#f1f5f9;color:#374151;">Land Lot 10</span>
+      <span class="badge" style="background:#f1f5f9;color:#374151;">Personal Loan 19</span>
+    </div>
+    <p><strong>Table Columns:</strong></p>
+    <table class="feature-table">
+      <thead>
+        <tr><th>Column</th><th>Description</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Reference Code</td><td>Unique JV reference (e.g. JV-001). Click to open facility detail.</td></tr>
+        <tr><td>Capital Financier</td><td>Name of the capital funder / bank</td></tr>
+        <tr><td>Borrower / Contractor</td><td>Name of the borrowing company or individual</td></tr>
+        <tr><td>Category</td><td>JV type: Company JV, Land JV, Personal Loan</td></tr>
+        <tr><td>Financing / Value</td><td>Committed financing amount</td></tr>
+        <tr><td>Balance</td><td>Outstanding arrears balance (red = overdue)</td></tr>
+        <tr><td>Status</td><td>Active, Overdue, Completed, Legal Action</td></tr>
+        <tr><td>Open →</td><td>Quick link to open the facility detail page</td></tr>
+      </tbody>
+    </table>
+    <p><strong>Top-right action buttons:</strong></p>
+    <ul style="margin-left:20px;font-size:10.5pt;color:#374151;">
+      <li>⬇ <strong>Export Excel</strong> — downloads all facility data as an Excel file</li>
+      <li>+ <strong>Add Land</strong> — register a new land lot record</li>
+      <li>+ <strong>Add Facility</strong> — register a new JV capital financing facility</li>
+    </ul>
+  </div>
+
+  <!-- 4.2 View Facility -->
+  <div class="subsection">
+    <h3>4.2 — View Facility Detail</h3>
+    <p>
+      Click any <strong>Reference Code</strong> or <strong>Open →</strong> link from the list to open the full facility detail page.
+    </p>
+    <div class="screenshot-wrap">
+      <img src="View Facility.png" alt="View Facility Detail" />
+      <div class="screenshot-caption">Figure 4.2 — Facility detail page showing header information, capital financing data, and action buttons</div>
+    </div>
+    <p><strong>Facility Header</strong> displays:</p>
+    <ul style="margin-left:20px;font-size:10.5pt;color:#374151;">
+      <li>Reference Code (e.g. TEST-999) and Status badge (Overdue)</li>
+      <li>Borrower/Company name as the page title</li>
+      <li>Category and Capital Funder name below</li>
+    </ul>
+    <p><strong>Action Buttons:</strong></p>
+    <table class="feature-table">
+      <thead>
+        <tr><th>Button</th><th>Action</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Assign Officers (0)</td><td>Assign follow-up officers responsible for this facility</td></tr>
+        <tr><td>Chronology</td><td>View or export the follow-up chronology report</td></tr>
+        <tr><td>Calculator</td><td>Built-in arrears calculator tool</td></tr>
+        <tr><td>Settle via Asset</td><td>Mark the facility as settled through an asset transfer</td></tr>
+        <tr><td>Edit</td><td>Opens the edit form to update facility details</td></tr>
+        <tr><td>Delete</td><td>Permanently removes the facility record (irreversible)</td></tr>
+      </tbody>
+    </table>
+
+    <p><strong>Summary Metrics Row</strong> shows four key figures at a glance:</p>
+    <div class="grid-2">
+      <div class="grid-card">
+        <h4>Total Capital Financing (A)</h4>
+        <p>The original committed capital amount for this facility.</p>
+      </div>
+      <div class="grid-card">
+        <h4>Net Arrears (E)</h4>
+        <p>Outstanding net arrears after deducting payments received (shown in red).</p>
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="grid-card">
+        <h4>Start Date</h4>
+        <p>The commencement date of the facility agreement.</p>
+      </div>
+      <div class="grid-card">
+        <h4>End Date</h4>
+        <p>The expiry date of the facility (dash if ongoing/open-ended).</p>
+      </div>
+    </div>
+
+    <div class="screenshot-wrap">
+      <img src="View Facility 2.png" alt="Arrears and Asset Collateral" />
+      <div class="screenshot-caption">Figure 4.3 — Arrears & Payments breakdown and Asset Collateral Information sections</div>
+    </div>
+
+    <p><strong>Arrears & Payments Information</strong> section shows the full arrears computation:</p>
+    <table class="feature-table">
+      <thead>
+        <tr><th>Field</th><th>Description</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Total Capital Financing (A)</td><td>Original capital amount</td></tr>
+        <tr><td>Dividend Arrears (B)</td><td>Unpaid dividend / profit sharing amount</td></tr>
+        <tr><td>Late Charges (C)</td><td>Penalty charges for late payment</td></tr>
+        <tr><td>Additional Payment (D)</td><td>Any additional charges applicable</td></tr>
+        <tr><td><strong>Gross Arrears (E)</strong></td><td>Total of B + C + D (auto-computed)</td></tr>
+        <tr><td>Payments Received</td><td>Total payments recorded (shown in green, deducted)</td></tr>
+        <tr><td><strong>Net Arrears (E)</strong></td><td>Final outstanding balance after payments (shown in red)</td></tr>
+      </tbody>
+    </table>
+
+    <p><strong>Asset Collateral Information</strong> shows any registered collateral asset linked to this facility, including estimated value.</p>
+    <p><strong>Notes</strong> section displays any additional remarks or legal action notes recorded.</p>
+  </div>
+
+  <!-- 4.3 Payments & Balance -->
+  <div class="subsection">
+    <h3>4.3 — Payments & Balance Section</h3>
+    <div class="screenshot-wrap">
+      <img src="View Facility 3.png" alt="Payments and Project Expenses" />
+      <div class="screenshot-caption">Figure 4.4 — Payments & Balance section showing recorded payments and Project Expenses section</div>
+    </div>
+    <p>The <strong>Payments & Balance</strong> section tracks all received payments against gross arrears:</p>
+    <table class="feature-table">
+      <thead>
+        <tr><th>Field</th><th>Description</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Gross Arrears (E)</td><td>Total arrears owed before payment deductions</td></tr>
+        <tr><td>Total Paid</td><td>Sum of all recorded payments (shown in green)</td></tr>
+        <tr><td>Balance (E – Paid)</td><td>Remaining outstanding balance (shown in red if positive)</td></tr>
+      </tbody>
+    </table>
+    <p>Each payment entry shows: Amount, Payment Type, Date, and who recorded it.</p>
+    <p>The <strong>Project Expenses</strong> section tracks expenses incurred on behalf of the JV project:</p>
+    <table class="feature-table">
+      <thead>
+        <tr><th>Field</th><th>Description</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Total Spent</td><td>Total project expenses recorded</td></tr>
+        <tr><td>JV Repaid</td><td>Amount repaid by JV towards expenses (shown in green)</td></tr>
+        <tr><td>Claim from JV (Balance)</td><td>Remaining amount claimable from JV (shown in red)</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- 4.4 Follow-up Chronology in Facility -->
+  <div class="subsection">
+    <h3>4.4 — Follow-up Chronology in Facility</h3>
+    <div class="screenshot-wrap">
+      <img src="View Facility 4.png" alt="Follow-up Chronology Section" />
+      <div class="screenshot-caption">Figure 4.5 — Follow-up Chronology section inside a facility detail page</div>
+    </div>
+    <p>
+      At the bottom of every facility detail page, the <strong>Follow-up Chronology</strong> section logs 
+      all follow-up visits and interactions for that specific facility. Click <strong>+ Add follow-up</strong> 
+      to record a new chronology entry.
+    </p>
+  </div>
+
+  <!-- 4.5 Add Facility -->
+  <div class="subsection">
+    <h3>4.5 — Add Facility</h3>
+    <p>
+      Click the <strong>+ Add Facility</strong> button (from the Dashboard or Facilities list) to open the 
+      registration form at <code>/dashboard/fasiliti/tambah</code>.
+    </p>
+    <div class="screenshot-wrap">
+      <img src="Add facility 1.png" alt="Add Facility Form - Basic Information" />
+      <div class="screenshot-caption">Figure 4.6 — Add Facility form — Step 1: Basic Information</div>
+    </div>
+    <p>The form is divided into four sections:</p>
+
+    <p><strong>Section 1 — Basic Information:</strong></p>
+    <table class="feature-table">
+      <thead>
+        <tr><th>Field</th><th>Required</th><th>Description</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Category</td><td>✓</td><td>Select: Company JV, Land JV, Tanah MD, or Personal Loan</td></tr>
+        <tr><td>Status</td><td>✓</td><td>Select: Active, Overdue, Legal Action, or Completed</td></tr>
+        <tr><td>Capital Funder</td><td>✓</td><td>Name of the capital financier / bank</td></tr>
+        <tr><td>Borrower Name</td><td>✓</td><td>Name of the borrower / contractor</td></tr>
+        <tr><td>Start Date</td><td>✓</td><td>Facility start / commencement date</td></tr>
+        <tr><td>End Date</td><td>–</td><td>Optional facility end date</td></tr>
+      </tbody>
+    </table>
+
+    <p><strong>Section 2 — Capital Financing Information:</strong></p>
+    <table class="feature-table">
+      <thead>
+        <tr><th>Field</th><th>Required</th><th>Description</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Total Capital Financing (RM) — A</td><td>✓</td><td>Total committed capital amount</td></tr>
+        <tr><td>Dividend Profit Sharing (RM)</td><td>–</td><td>Monthly profit sharing terms (e.g. AZRIN - 3,375/month)</td></tr>
+      </tbody>
+    </table>
+
+    <div class="screenshot-wrap">
+      <img src="Add facility 2.png" alt="Add Facility Form - Arrears Section" />
+      <div class="screenshot-caption">Figure 4.7 — Add Facility form — Arrears & Payments Information and Asset Collateral sections</div>
+    </div>
+
+    <p><strong>Section 3 — Arrears & Payments Information:</strong></p>
+    <table class="feature-table">
+      <thead>
+        <tr><th>Field</th><th>Description</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Dividend Arrears (RM) — B</td><td>Arrears from dividend/profit sharing</td></tr>
+        <tr><td>Late Charges (RM) — C</td><td>Penalty for late payments</td></tr>
+        <tr><td>Additional Payment (RM) — D</td><td>Any other additional charges</td></tr>
+        <tr><td>Total Arrears (RM) — E (A+B+C+D)</td><td>Leave blank to auto-compute</td></tr>
+      </tbody>
+    </table>
+
+    <p><strong>Section 4 — Asset Collateral Information:</strong></p>
+    <table class="feature-table">
+      <thead>
+        <tr><th>Field</th><th>Description</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Type / Location / Collateral Asset Valuation</td><td>Description of collateral asset (e.g. LAND N9, VALUATION 1.5 MILLION)</td></tr>
+        <tr><td>Estimated Value (RM)</td><td>Estimated market value of the collateral</td></tr>
+        <tr><td>Asset Nominee</td><td>Name of the asset nominee holder</td></tr>
+        <tr><td>Asset Transfer / Sale Status</td><td>Current transfer or sale status of the asset</td></tr>
+      </tbody>
+    </table>
+
+    <div class="screenshot-wrap">
+      <img src="Add facility 3.png" alt="Add Facility Form - Final Sections" />
+      <div class="screenshot-caption">Figure 4.8 — Add Facility form — Officer Assignment, General Notes, and Register button</div>
+    </div>
+
+    <p><strong>Section 5 — Follow-up Officer Assignment:</strong> Select from the list of available officers to assign responsibility for this facility.</p>
+    <p><strong>Section 6 — General Notes:</strong> Free-text field for additional remarks, legal actions, or pending matters.</p>
+    <div class="info-box">
+      <strong>✅ To complete:</strong> Click <strong>Register Facility</strong> to save, or <strong>Cancel</strong> to discard and return to the list.
+    </div>
+  </div>
+
+  <!-- 4.6 Edit Facility -->
+  <div class="subsection">
+    <h3>4.6 — Edit Facility</h3>
+    <p>
+      Click the <strong>Edit</strong> button inside any facility detail page to open the edit form. 
+      The form is structured into 6 steps for easy navigation.
+    </p>
+    <div class="screenshot-wrap">
+      <img src="Edit facility 1.png" alt="Edit Facility - Step 1" />
+      <div class="screenshot-caption">Figure 4.9 — Edit Facility form — Step 1: Basic Information (with current values pre-filled)</div>
+    </div>
+    <div class="screenshot-wrap">
+      <img src="Edit facility 2.png" alt="Edit Facility - Steps 2 and 3" />
+      <div class="screenshot-caption">Figure 4.10 — Edit Facility — Step 2: Capital Financing, Step 3: Arrears & Payments</div>
+    </div>
+    <div class="screenshot-wrap">
+      <img src="Edit facility 6.png" alt="Edit Facility - Step 6 General Notes" />
+      <div class="screenshot-caption">Figure 4.11 — Edit Facility — Step 6: General Notes and Save Changes button</div>
+    </div>
+    <p>The edit form contains the same 6 steps as adding a facility, but with all existing values pre-populated for modification.</p>
+    <div class="info-box">
+      <strong>💾 To save:</strong> Click <strong>Save Changes</strong> in the header or at the bottom of the form. 
+      Changes are saved immediately to the facility record. Click <strong>Cancel</strong> to discard all changes.
+    </div>
+    <div class="warning-box">
+      ⚠ <strong>Warning:</strong> Changes save to the facility record immediately upon clicking Save Changes. 
+      All modifications are tracked in the Audit Log.
+    </div>
+  </div>
+
+  <!-- 4.7 Record Payment -->
+  <div class="subsection">
+    <h3>4.7 — Record Payment</h3>
+    <p>
+      Inside a facility detail page, scroll to the <strong>Payments & Balance</strong> section and click 
+      <strong>+ Record payment</strong> to log a new payment received.
+    </p>
+    <div class="screenshot-wrap">
+      <img src="Add record payment 1.png" alt="Record Payment Form - empty" />
+      <div class="screenshot-caption">Figure 4.12 — Record Payment form (inline panel) with payment date, amount and type fields</div>
+    </div>
+    <table class="feature-table">
+      <thead>
+        <tr><th>Field</th><th>Required</th><th>Description</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Payment Date</td><td>✓</td><td>Date the payment was received</td></tr>
+        <tr><td>Amount (RM)</td><td>✓</td><td>Payment amount in Ringgit Malaysia</td></tr>
+        <tr><td>Payment Type</td><td>✓</td><td>Select: Capital, Dividend / Profit Sharing, Late Charges, or Additional</td></tr>
+        <tr><td>Remark</td><td>–</td><td>Optional note (e.g. Month 3 instalment payment — receipt #123)</td></tr>
+      </tbody>
+    </table>
+    <div class="screenshot-wrap">
+      <img src="Add record payment 2.png" alt="Record Payment Form - Capital type selected" />
+      <div class="screenshot-caption">Figure 4.13 — Record Payment with Payment Type set to "Capital"</div>
+    </div>
+    <div class="screenshot-wrap">
+      <img src="Add record payment 3.png" alt="Record Payment Form - filled in" />
+      <div class="screenshot-caption">Figure 4.14 — Record Payment form with amount 500, type Capital, and remark filled</div>
+    </div>
+    <div class="screenshot-wrap">
+      <img src="Result record payment.png" alt="Result after recording payment" />
+      <div class="screenshot-caption">Figure 4.15 — Updated Payments & Balance section after recording a new payment (2 records shown)</div>
+    </div>
+    <ol class="steps">
+      <li>Click <strong>+ Record payment</strong> button in the Payments & Balance section.</li>
+      <li>Fill in the Payment Date, Amount, and select the Payment Type.</li>
+      <li>Optionally add a Remark for reference.</li>
+      <li>Click <strong>Save payment</strong> to record. The balance will update automatically.</li>
+    </ol>
+    <div class="info-box">
+      <strong>📌 Note:</strong> If Total Paid exceeds Gross Arrears, the Balance will show a negative value 
+      (overpayment), displayed in red with a minus sign (e.g. -RM 1,000.00).
+    </div>
+  </div>
+
+  <!-- 4.8 Record Project Expense -->
+  <div class="subsection">
+    <h3>4.8 — Record Project Expense</h3>
+    <p>
+      Scroll to the <strong>Project Expenses</strong> section and click <strong>+ Record expense</strong> 
+      to log an expense incurred for the project.
+    </p>
+    <div class="screenshot-wrap">
+      <img src="Add project expense 1.png" alt="Record Expense Form - empty" />
+      <div class="screenshot-caption">Figure 4.16 — Record Expense inline form with date, description, amount and JV repaid fields</div>
+    </div>
+    <table class="feature-table">
+      <thead>
+        <tr><th>Field</th><th>Required</th><th>Description</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Date</td><td>✓</td><td>Date the expense was incurred</td></tr>
+        <tr><td>Description</td><td>✓</td><td>Brief description of the expense (max 500 characters)</td></tr>
+        <tr><td>Expense Amount (RM)</td><td>✓</td><td>Total expense amount paid out</td></tr>
+        <tr><td>JV Already Paid (RM)</td><td>–</td><td>Optional — how much has been repaid by JV so far</td></tr>
+        <tr><td>Remark</td><td>–</td><td>Optional additional note (e.g. Receipt #45 — claim from JV month 6)</td></tr>
+      </tbody>
+    </table>
+    <div class="screenshot-wrap">
+      <img src="Add project expense 2.png" alt="Record Expense Form - filled" />
+      <div class="screenshot-caption">Figure 4.17 — Record Expense form filled with roof repair expense of RM 500, JV repaid RM 200</div>
+    </div>
+    <div class="screenshot-wrap">
+      <img src="Result project expense.png" alt="Result after recording expense" />
+      <div class="screenshot-caption">Figure 4.18 — Updated Project Expenses section after recording expense — shows Total Spent, JV Repaid, and Balance to Claim</div>
+    </div>
+    <ol class="steps">
+      <li>Click <strong>+ Record expense</strong> in the Project Expenses section.</li>
+      <li>Fill in the Date, Description, and Expense Amount.</li>
+      <li>Optionally enter how much has been repaid by JV already.</li>
+      <li>Click <strong>Save expense</strong> to record.</li>
+    </ol>
+  </div>
+
+  <!-- 4.9 Add Follow-up -->
+  <div class="subsection">
+    <h3>4.9 — Add Follow-up Chronology</h3>
+    <p>
+      Click <strong>+ Add follow-up</strong> in the Follow-up Chronology section of any facility 
+      to record a new follow-up visit or interaction.
+    </p>
+    <div class="screenshot-wrap">
+      <img src="Add follow up chronology 1.png" alt="Add Follow-up Form" />
+      <div class="screenshot-caption">Figure 4.19 — Add Follow-up form with date, notes/description, and optional attachments fields</div>
+    </div>
+    <table class="feature-table">
+      <thead>
+        <tr><th>Field</th><th>Required</th><th>Description</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Follow-up Date</td><td>✓</td><td>The date the follow-up event occurred (not the entry date)</td></tr>
+        <tr><td>Notes / Description</td><td>✓</td><td>Full description of follow-up — discussions, decisions, or actions taken</td></tr>
+        <tr><td>Attachments</td><td>–</td><td>Upload supporting files: JPG, PNG, WebP, GIF, PDF, DOC/DOCX (max 10 files, 10MB each, 50MB total)</td></tr>
+      </tbody>
+    </table>
+    <div class="screenshot-wrap">
+      <img src="Add follow up chronology 2.png" alt="Add Follow-up Form - filled" />
+      <div class="screenshot-caption">Figure 4.20 — Follow-up form with description filled; attachments are optional</div>
+    </div>
+    <div class="screenshot-wrap">
+      <img src="Result follow up chronology.png" alt="Follow-up Chronology Result" />
+      <div class="screenshot-caption">Figure 4.21 — Follow-up Chronology section showing 1 recorded entry with date, status badge, and notes</div>
+    </div>
+    <ol class="steps">
+      <li>Click <strong>+ Add follow-up</strong> in the Follow-up Chronology section.</li>
+      <li>Enter the <strong>Follow-up Date</strong> (when the event actually happened).</li>
+      <li>Write a detailed <strong>Notes / Description</strong> of the visit or action taken.</li>
+      <li>Optionally upload photo evidence or documents as attachments.</li>
+      <li>Click <strong>Save follow-up</strong> to record. The entry will appear in the chronology list with an Approved/Pending status badge.</li>
+    </ol>
+    <div class="warning-box">
+      ⚠ <strong>Note:</strong> iPhone HEIC photos are not supported — convert to JPG before uploading.
+    </div>
+  </div>
+</div>
+
+
+<!-- ═══════════════════ 5. ASSETS ═══════════════════ -->
+<div class="section">
+  <div class="section-header">
+    <div class="section-num">5</div>
+    <div class="section-title-block">
+      <h2>Assets</h2>
+      <div class="section-desc">Settled collateral assets and Tanah MD land lot registry</div>
+    </div>
+  </div>
+
+  <div class="subsection">
+    <h3>Overview</h3>
+    <p>
+      The <strong>Assets</strong> page (accessible via the left sidebar) tracks two types of assets:
+    </p>
+    <div class="grid-2">
+      <div class="grid-card">
+        <h4>🏛 Settled Collateral</h4>
+        <p>Facilities where the collateral has been transferred to a nominee or sold. These appear automatically when a facility is settled via asset.</p>
+      </div>
+      <div class="grid-card">
+        <h4>📍 Land Assets</h4>
+        <p>All Tanah MD land lots registered in the system, including lot number, location, district/state, area, and estimated value.</p>
+      </div>
+    </div>
+    <div class="screenshot-wrap">
+      <img src="Assets 1.png" alt="Assets Page - Settled Collateral" />
+      <div class="screenshot-caption">Figure 5.1 — Assets page showing Settled Collateral (empty) and Land Assets section header</div>
+    </div>
+  </div>
+
+  <div class="subsection">
+    <h3>Settled Collateral Section</h3>
+    <p>
+      The top section displays facilities that have been settled through asset transfer (collateral became a company asset).
+      A search bar allows searching by reference code, borrower, funder, nominee, or lot number.
+    </p>
+    <p>When no settled assets exist, the message <em>"No assets yet. When a facility is settled via asset (collateral transferred to a nominee or sold), it will appear here automatically."</em> is shown.</p>
+    <div class="info-box">
+      <strong>📌 Auto-populated:</strong> You do not manually add to this section. 
+      When you click "Settle via Asset" on a facility and confirm, it automatically appears here.
+    </div>
+  </div>
+
+  <div class="subsection">
+    <h3>Land Assets Section</h3>
+    <p>
+      The <strong>Land Assets</strong> section lists all Tanah MD land lots with a summary of total area and total land value:
+    </p>
+    <div class="screenshot-wrap">
+      <img src="Assets 2.png" alt="Assets Page - Land Assets Table" />
+      <div class="screenshot-caption">Figure 5.2 — Land Assets table showing lot numbers, locations, districts, area in m², and valuations</div>
+    </div>
+    <table class="feature-table">
+      <thead>
+        <tr><th>Column</th><th>Description</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Lot No.</td><td>Land lot reference number (e.g. LOT 5254)</td></tr>
+        <tr><td>Location</td><td>Land location name and mukim</td></tr>
+        <tr><td>District / State</td><td>Administrative district and state</td></tr>
+        <tr><td>Area</td><td>Land area in square metres (m²)</td></tr>
+        <tr><td>Value</td><td>Estimated value in RM (if available)</td></tr>
+        <tr><td>Open →</td><td>Link to view full land lot details</td></tr>
+      </tbody>
+    </table>
+    <p>Summary statistics shown above the table:</p>
+    <ul style="margin-left:20px;font-size:10.5pt;color:#374151;">
+      <li>Total area: 1,161,946.567 m²</li>
+      <li>Total land value: RM 5,500,000.00</li>
+    </ul>
+  </div>
+</div>
+
+
+<!-- ═══════════════════ 6. FOLLOW-UP CALENDAR ═══════════════════ -->
+<div class="section">
+  <div class="section-header">
+    <div class="section-num">6</div>
+    <div class="section-title-block">
+      <h2>Follow-Up Calendar</h2>
+      <div class="section-desc">Visual monthly calendar of all scheduled follow-up activities across all facilities</div>
+    </div>
+  </div>
+
+  <div class="subsection">
+    <h3>Overview</h3>
+    <p>
+      The <strong>Follow-Up Calendar</strong> page (accessible via the left sidebar, route: <code>/dashboard/susulan</code>) 
+      provides a consolidated monthly calendar view of all follow-up records across all facilities. 
+      It helps users plan and track upcoming follow-up activities at a glance.
+    </p>
+    <div class="screenshot-wrap">
+      <img src="Follow up calendar 1.png" alt="Follow-Up Calendar" />
+      <div class="screenshot-caption">Figure 6.1 — Follow-Up Calendar for October 2026 showing 1 event on the 14th</div>
+    </div>
+  </div>
+
+  <div class="subsection">
+    <h3>Calendar Controls</h3>
+    <table class="feature-table">
+      <thead>
+        <tr><th>Control</th><th>Function</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>← / → (Navigation arrows)</td><td>Move to previous or next month</td></tr>
+        <tr><td>Today</td><td>Jump back to the current month view</td></tr>
+        <tr><td>Month name &amp; year (e.g. October 2026)</td><td>Displays current viewed month with event count</td></tr>
+        <tr><td>+ Add Follow-Up</td><td>Quick button to log a new follow-up directly from the calendar</td></tr>
+      </tbody>
+    </table>
+    <p>The calendar displays Monday through Sunday columns. Dates with follow-up events show the reference code as a tag on that date.</p>
+  </div>
+
+  <div class="subsection">
+    <h3>Upcoming Follow-Ups This Month</h3>
+    <div class="screenshot-wrap">
+      <img src="Follow up calendar 2.png" alt="Follow-Up Calendar with Upcoming List" />
+      <div class="screenshot-caption">Figure 6.2 — Full calendar month view with "Upcoming Follow-Ups This Month" list below showing event details</div>
+    </div>
+    <p>
+      Below the calendar grid, the <strong>Upcoming Follow-Ups This Month</strong> section lists all events 
+      in chronological order with:
+    </p>
+    <ul style="margin-left:20px;font-size:10.5pt;color:#374151;">
+      <li>Date badge (e.g. 14/10/2026)</li>
+      <li>Reference code and company name (e.g. TEST-999 — SYARIKAT TEST KPI SDN BHD)</li>
+      <li>Follow-up notes/description snippet</li>
+    </ul>
+  </div>
+</div>
+
+
+<!-- ═══════════════════ 7. AI ASSISTANT ═══════════════════ -->
+<div class="section">
+  <div class="section-header">
+    <div class="section-num">7</div>
+    <div class="section-title-block">
+      <h2>@syaakiirr — AI Assistant</h2>
+      <div class="section-desc">Intelligent smart assistant for querying facility data in natural language</div>
+    </div>
+  </div>
+
+  <div class="subsection">
+    <h3>Overview</h3>
+    <p>
+      <strong>@syaakiirr</strong> is the built-in AI assistant for the Traceo system. 
+      Accessible from the left sidebar under <em>@syaakiirr</em> (route: <code>/dashboard/assistant</code>), 
+      it allows users to ask questions about facilities, arrears, and follow-up activity in plain language, 
+      with answers generated in real-time from the live database.
+    </p>
+    <div class="screenshot-wrap">
+      <img src="AI Assistant.png" alt="AI Assistant Interface" />
+      <div class="screenshot-caption">Figure 7.1 — @syaakiirr AI Assistant interface with session history panel and chat area</div>
+    </div>
+  </div>
+
+  <div class="subsection">
+    <h3>Interface Layout</h3>
+    <div class="grid-2">
+      <div class="grid-card">
+        <h4>📋 Left Panel — Session History</h4>
+        <p>Lists previous conversation sessions with the AI. Click any session to resume it. Click <strong>+ New Session</strong> to start a fresh conversation.</p>
+      </div>
+      <div class="grid-card">
+        <h4>💬 Right Panel — Chat Area</h4>
+        <p>The main chat interface. Type your question in the input box at the bottom and press send (→) to get an answer.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="subsection">
+    <h3>Example Questions</h3>
+    <p>The assistant provides suggested prompts to get started:</p>
+    <div class="grid-2">
+      <div class="grid-card">
+        <h4>📊 List facilities that are overdue</h4>
+        <p>Returns a list of all facilities currently in Overdue status with their arrears amounts.</p>
+      </div>
+      <div class="grid-card">
+        <h4>💰 What is the total amount of arrears?</h4>
+        <p>Calculates and returns the total arrears across all facilities in the system.</p>
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="grid-card">
+        <h4>📅 Show the latest follow-ups</h4>
+        <p>Retrieves the most recent follow-up entries recorded in the system.</p>
+      </div>
+      <div class="grid-card">
+        <h4>✍️ Custom questions</h4>
+        <p>Type any custom query about a specific facility, borrower, financier, or arrears status.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="subsection">
+    <h3>How to Use</h3>
+    <ol class="steps">
+      <li>Click <strong>@syaakiirr</strong> in the left sidebar to open the assistant.</li>
+      <li>Click <strong>+ New Session</strong> or select a previous session from the left panel.</li>
+      <li>Type your question in the text input at the bottom (e.g. "List facilities that are overdue").</li>
+      <li>Press the <strong>→ Send</strong> button or hit Enter.</li>
+      <li>The AI will process your request and respond based on real-time data from the database.</li>
+    </ol>
+    <div class="info-box">
+      <strong>🤖 About @syaakiirr:</strong> AI assistant engine engineered by @syaakiirr. 
+      All answers are generated based on real data from the database — not fabricated.
+    </div>
+  </div>
+</div>
+
+
+<!-- ═══════════════════ 8. USERS ═══════════════════ -->
+<div class="section">
+  <div class="section-header">
+    <div class="section-num">8</div>
+    <div class="section-title-block">
+      <h2>Users</h2>
+      <div class="section-desc">User account management, roles, and access control (Admin/Superadmin only)</div>
+    </div>
+  </div>
+
+  <div class="subsection">
+    <h3>Overview</h3>
+    <p>
+      The <strong>Users</strong> page (route: <code>/dashboard/users</code>) is the <em>Administrative Control</em> 
+      centre for managing all user accounts. Only <strong>Superadmin</strong> and <strong>Admin</strong> roles 
+      have access to this page.
+    </p>
+    <div class="screenshot-wrap">
+      <img src="Users.png" alt="User Management Page" />
+      <div class="screenshot-caption">Figure 8.1 — User Management page showing 8 registered accounts with roles and statuses</div>
+    </div>
+  </div>
+
+  <div class="subsection">
+    <h3>User Roles</h3>
+    <table class="feature-table">
+      <thead>
+        <tr><th>Role</th><th>Description &amp; Access Level</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="badge badge-red">Superadmin</span></td>
+          <td>Full system access — user management, audit logs, all facilities, all financial data</td>
+        </tr>
+        <tr>
+          <td><span class="badge" style="background:#fce7f3;color:#9d174d;">Admin</span></td>
+          <td>Administrative access — can manage users and view all facility data</td>
+        </tr>
+        <tr>
+          <td><span class="badge" style="background:#e0e7ff;color:#3730a3;">Manager</span></td>
+          <td>Managerial view — can view all facilities and approve follow-ups</td>
+        </tr>
+        <tr>
+          <td><span class="badge badge-blue">Follow-up Officer</span></td>
+          <td>Operational access — can log follow-ups and record payments for assigned facilities</td>
+        </tr>
+        <tr>
+          <td><span class="badge" style="background:#f0fdf4;color:#166534;">Viewer</span></td>
+          <td>Read-only access — can view facility data but cannot make changes</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="subsection">
+    <h3>Users Table</h3>
+    <table class="feature-table">
+      <thead>
+        <tr><th>Column</th><th>Description</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>User</td><td>User's display name and email address</td></tr>
+        <tr><td>Role</td><td>User's assigned role badge</td></tr>
+        <tr><td>Status</td><td>Account status: Active or Suspended</td></tr>
+        <tr><td>Registered Date</td><td>Date the account was created</td></tr>
+        <tr><td>✏️ Edit icon</td><td>Opens the user edit panel to change role, name, or status</td></tr>
+        <tr><td>🔴 Remove icon</td><td>Deactivates or removes the user account</td></tr>
+      </tbody>
+    </table>
+    <div class="info-box">
+      <strong>📌 No login badge:</strong> If a user has never signed in, an orange 
+      <span class="badge badge-yellow">No login</span> badge appears next to their email.
+    </div>
+  </div>
+
+  <div class="subsection">
+    <h3>Adding a New User</h3>
+    <ol class="steps">
+      <li>Click the <strong>+ Add User</strong> button in the top-right corner.</li>
+      <li>Fill in the new user's Full Name, Email address, and assign a Role.</li>
+      <li>The system will send an invitation email to the user's address.</li>
+      <li>The user will appear in the list with the status <span class="badge badge-green">Active</span>.</li>
+    </ol>
+  </div>
+
+  <div class="subsection">
+    <h3>Searching Users</h3>
+    <p>
+      Use the <strong>Search</strong> bar to search by name, email, role, or status. 
+      The result count is shown as <em>"X of 8 accounts"</em> on the right.
+    </p>
+  </div>
+</div>
+
+
+<!-- ═══════════════════ 9. AUDIT LOG ═══════════════════ -->
+<div class="section">
+  <div class="section-header">
+    <div class="section-num">9</div>
+    <div class="section-title-block">
+      <h2>Audit Log</h2>
+      <div class="section-desc">Immutable system audit trail — real-time activity tracking for all user actions</div>
+    </div>
+  </div>
+
+  <div class="subsection">
+    <h3>Overview</h3>
+    <p>
+      The <strong>System Audit Log</strong> (route: <code>/dashboard/audit</code>) provides an immutable, 
+      chronological record of every action performed in the Traceo system. It is tagged as 
+      <em>Security Audit · Realtime Activity Trace</em> and is accessible to Superadmin and Admin roles.
+    </p>
+    <div class="screenshot-wrap">
+      <img src="Audit log 1.png" alt="System Audit Log" />
+      <div class="screenshot-caption">Figure 9.1 — System Audit Log showing summary cards, filter tabs, search, and activity log table</div>
+    </div>
+  </div>
+
+  <div class="subsection">
+    <h3>Audit Summary Cards</h3>
+    <table class="feature-table">
+      <thead>
+        <tr><th>Card</th><th>Description</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Total Log Entries</td><td>Total number of log records in the system (e.g. 50)</td></tr>
+        <tr><td>Active Actors</td><td>Number of distinct users who have performed actions (e.g. 2 Users)</td></tr>
+        <tr><td>Documents &amp; Exports</td><td>Count of document generation and export events (e.g. 1)</td></tr>
+        <tr><td>Facility &amp; Land Events</td><td>Count of facility and land-related events (e.g. 21)</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="subsection">
+    <h3>Category Filter Tabs</h3>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 14px;">
+      <span class="badge badge-blue">All Activities 50</span>
+      <span class="badge" style="background:#f1f5f9;color:#374151;">Facilities 19</span>
+      <span class="badge" style="background:#f1f5f9;color:#374151;">Land JV 2</span>
+      <span class="badge" style="background:#f1f5f9;color:#374151;">Follow-ups 29</span>
+      <span class="badge" style="background:#f1f5f9;color:#374151;">Exports &amp; PDF 1</span>
+      <span class="badge" style="background:#f1f5f9;color:#374151;">Users 0</span>
+    </div>
+    <p>Click any tab to filter the log table to that activity category only.</p>
+  </div>
+
+  <div class="subsection">
+    <h3>Search & Filter</h3>
+    <table class="feature-table">
+      <thead>
+        <tr><th>Control</th><th>Function</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Search bar</td><td>Search by user name, email, action type, or entity reference</td></tr>
+        <tr><td>Filter Action dropdown</td><td>Filter by specific action type: All Action Types, Add Follow-up, Record Expense, Record Payment, etc.</td></tr>
+        <tr><td>Newest First / Oldest First</td><td>Toggle sort order of log entries</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="subsection">
+    <h3>Audit Log Table</h3>
+    <table class="feature-table">
+      <thead>
+        <tr><th>Column</th><th>Description</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Timestamp</td><td>Date and time the action was performed (to the second)</td></tr>
+        <tr><td>Actor / User</td><td>User who performed the action with their email</td></tr>
+        <tr><td>Action Performed</td><td>Colour-coded action badge (e.g. Add Follow-up, Record Expense, Record Payment)</td></tr>
+        <tr><td>Entity Target</td><td>The record type affected (e.g. Facility, Follow-up, Land JV)</td></tr>
+        <tr><td>Details / Payload</td><td>Short summary of what was changed (e.g. Ref: TEST-999 · RM 500.00)</td></tr>
+        <tr><td>👁 View icon</td><td>Opens the full Audit Record Details panel</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="subsection">
+    <h3>Audit Record Details Panel</h3>
+    <p>
+      Click the <strong>👁</strong> (eye) icon on any log entry to open the <em>Audit Record Details</em> 
+      modal showing the full payload of that action.
+    </p>
+    <div class="screenshot-wrap">
+      <img src="Audit log 2.png" alt="Audit Record Details Modal" />
+      <div class="screenshot-caption">Figure 9.2 — Audit Record Details panel showing who did what, field changes, and a direct link to the facility</div>
+    </div>
+    <p>The details panel shows:</p>
+    <ul style="margin-left:20px;font-size:10.5pt;color:#374151;">
+      <li>Summary header (e.g. "Superadmin recorded a new follow-up — TEST-999")</li>
+      <li>Exact timestamp and user email</li>
+      <li><strong>Details section</strong> with all field values captured at the time of the action</li>
+      <li><strong>View facility →</strong> button to jump directly to the related facility</li>
+      <li><strong>Raw JSON ▾</strong> to expand and view the full technical payload</li>
+      <li><strong>Copy JSON</strong> button to copy the raw payload to clipboard</li>
+    </ul>
+    <div class="info-box">
+      <strong>🔒 Immutable:</strong> Audit log entries cannot be edited or deleted by anyone, 
+      including Superadmin. This ensures a tamper-proof security trail of all system activity.
+    </div>
+  </div>
+</div>
+
+
+<!-- ═══════════════════ 10. USER PROFILE ═══════════════════ -->
+<div class="section">
+  <div class="section-header">
+    <div class="section-num">10</div>
+    <div class="section-title-block">
+      <h2>User Profile</h2>
+      <div class="section-desc">Personal account settings — update name and change password</div>
+    </div>
+  </div>
+
+  <div class="subsection">
+    <h3>Overview</h3>
+    <p>
+      The <strong>My Profile</strong> page (route: <code>/dashboard/profil</code>) allows each user to 
+      update their personal account information. It is accessible by clicking your username in the 
+      bottom-left corner of the sidebar, or by navigating directly to the profile page.
+    </p>
+    <div class="screenshot-wrap">
+      <img src="User profile.png" alt="User Profile Page" />
+      <div class="screenshot-caption">Figure 10.1 — My Profile page showing account card, Personal Information form, and Change Password section</div>
+    </div>
+  </div>
+
+  <div class="subsection">
+    <h3>Account Card</h3>
+    <p>At the top of the profile page, the user's account card displays:</p>
+    <ul style="margin-left:20px;font-size:10.5pt;color:#374151;">
+      <li>Avatar initial circle with the user's first letter</li>
+      <li>Full name (e.g. Superadmin)</li>
+      <li>Registered email address (e.g. superadmin@traceo.dev)</li>
+      <li>Role badge (e.g. <span class="badge badge-blue">Superadmin</span>)</li>
+    </ul>
+  </div>
+
+  <div class="subsection">
+    <h3>Personal Information</h3>
+    <table class="feature-table">
+      <thead>
+        <tr><th>Field</th><th>Editable</th><th>Description</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Full Name</td><td>✓ Yes</td><td>Your display name in the system</td></tr>
+        <tr><td>Email</td><td>✗ No</td><td>Email address cannot be changed. Contact Superadmin if needed.</td></tr>
+      </tbody>
+    </table>
+    <ol class="steps">
+      <li>Update your <strong>Full Name</strong> in the input field.</li>
+      <li>Click <strong>Save changes</strong> to apply the update.</li>
+    </ol>
+    <div class="info-box">
+      <strong>📌 Note:</strong> Email address is locked and cannot be changed from the profile page. 
+      The message <em>"Email cannot be changed"</em> is shown below the email field.
+    </div>
+  </div>
+
+  <div class="subsection">
+    <h3>Change Password</h3>
+    <p>The <strong>Change Password</strong> section (visible when scrolling down) allows users to update their login password.</p>
+    <ol class="steps">
+      <li>Scroll down to the <strong>Change Password</strong> section.</li>
+      <li>Enter your <strong>Current Password</strong> to verify your identity.</li>
+      <li>Enter your desired <strong>New Password</strong>.</li>
+      <li>Re-enter the new password in the <strong>Confirm New Password</strong> field.</li>
+      <li>Click <strong>Update Password</strong> to apply the change.</li>
+    </ol>
+    <div class="warning-box">
+      ⚠ <strong>Security reminder:</strong> Choose a strong password of at least 8 characters combining 
+      letters, numbers, and symbols. Never share your password with others.
+    </div>
+  </div>
+</div>
+
+
+<!-- ═══════════════════ APPENDIX ═══════════════════ -->
+<div class="section">
+  <div class="section-header">
+    <div class="section-num" style="background:linear-gradient(135deg,#374151,#6b7280);">A</div>
+    <div class="section-title-block">
+      <h2>Appendix — Quick Reference</h2>
+      <div class="section-desc">Navigation guide, role permissions, and glossary</div>
+    </div>
+  </div>
+
+  <div class="subsection">
+    <h3>Navigation Menu Reference</h3>
+    <table class="feature-table">
+      <thead>
+        <tr><th>Menu Item</th><th>Route</th><th>Description</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Dashboard</td><td>/dashboard</td><td>Executive KPI overview and analytics</td></tr>
+        <tr><td>Superadmin Panel</td><td>(sub-menu)</td><td>Admin-specific tools and controls</td></tr>
+        <tr><td>Facilities</td><td>/dashboard/fasiliti</td><td>All JV facility records</td></tr>
+        <tr><td>Assets</td><td>/dashboard/aset</td><td>Settled collateral and land assets</td></tr>
+        <tr><td>Follow-Up Calendar</td><td>/dashboard/susulan</td><td>Monthly follow-up calendar view</td></tr>
+        <tr><td>Approvals</td><td>/dashboard/approvals</td><td>Pending follow-up approvals queue</td></tr>
+        <tr><td>@syaakiirr</td><td>/dashboard/assistant</td><td>AI smart assistant</td></tr>
+        <tr><td>Users</td><td>/dashboard/users</td><td>User account management</td></tr>
+        <tr><td>Audit Log</td><td>/dashboard/audit</td><td>System activity audit trail</td></tr>
+        <tr><td>My Profile</td><td>/dashboard/profil</td><td>Personal account settings</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="subsection">
+    <h3>Role Permission Matrix</h3>
+    <table class="feature-table">
+      <thead>
+        <tr>
+          <th>Feature</th>
+          <th style="text-align:center;">Superadmin</th>
+          <th style="text-align:center;">Admin</th>
+          <th style="text-align:center;">Manager</th>
+          <th style="text-align:center;">Officer</th>
+          <th style="text-align:center;">Viewer</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>View Dashboard</td>
+          <td style="text-align:center;">✓</td><td style="text-align:center;">✓</td>
+          <td style="text-align:center;">✓</td><td style="text-align:center;">✓</td><td style="text-align:center;">✓</td>
+        </tr>
+        <tr>
+          <td>View Facilities</td>
+          <td style="text-align:center;">✓</td><td style="text-align:center;">✓</td>
+          <td style="text-align:center;">✓</td><td style="text-align:center;">✓</td><td style="text-align:center;">✓</td>
+        </tr>
+        <tr>
+          <td>Add / Edit Facility</td>
+          <td style="text-align:center;">✓</td><td style="text-align:center;">✓</td>
+          <td style="text-align:center;">–</td><td style="text-align:center;">–</td><td style="text-align:center;">–</td>
+        </tr>
+        <tr>
+          <td>Record Payment / Expense</td>
+          <td style="text-align:center;">✓</td><td style="text-align:center;">✓</td>
+          <td style="text-align:center;">✓</td><td style="text-align:center;">✓</td><td style="text-align:center;">–</td>
+        </tr>
+        <tr>
+          <td>Add Follow-up</td>
+          <td style="text-align:center;">✓</td><td style="text-align:center;">✓</td>
+          <td style="text-align:center;">✓</td><td style="text-align:center;">✓</td><td style="text-align:center;">–</td>
+        </tr>
+        <tr>
+          <td>Approve Follow-up</td>
+          <td style="text-align:center;">✓</td><td style="text-align:center;">✓</td>
+          <td style="text-align:center;">✓</td><td style="text-align:center;">–</td><td style="text-align:center;">–</td>
+        </tr>
+        <tr>
+          <td>AI Assistant</td>
+          <td style="text-align:center;">✓</td><td style="text-align:center;">✓</td>
+          <td style="text-align:center;">✓</td><td style="text-align:center;">✓</td><td style="text-align:center;">✓</td>
+        </tr>
+        <tr>
+          <td>Manage Users</td>
+          <td style="text-align:center;">✓</td><td style="text-align:center;">✓</td>
+          <td style="text-align:center;">–</td><td style="text-align:center;">–</td><td style="text-align:center;">–</td>
+        </tr>
+        <tr>
+          <td>View Audit Log</td>
+          <td style="text-align:center;">✓</td><td style="text-align:center;">✓</td>
+          <td style="text-align:center;">–</td><td style="text-align:center;">–</td><td style="text-align:center;">–</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="subsection">
+    <h3>Glossary of Terms</h3>
+    <table class="feature-table">
+      <thead>
+        <tr><th>Term</th><th>Definition</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>JV</td><td>Joint Venture — a business arrangement between two or more parties</td></tr>
+        <tr><td>Arrears</td><td>Overdue unpaid amounts owed by a borrower to the capital financier</td></tr>
+        <tr><td>Capital Funder / Financier</td><td>The entity that provided the capital for the JV facility</td></tr>
+        <tr><td>Borrower / Contractor</td><td>The entity that received and is responsible for repaying the capital</td></tr>
+        <tr><td>Collateral</td><td>An asset pledged as security for the financing facility</td></tr>
+        <tr><td>Gross Arrears (E)</td><td>Total arrears = Capital (A) + Dividend Arrears (B) + Late Charges (C) + Additional (D)</td></tr>
+        <tr><td>Net Arrears</td><td>Gross Arrears minus total payments received</td></tr>
+        <tr><td>Chronology</td><td>A sequential log of all follow-up actions taken for a facility</td></tr>
+        <tr><td>RBAC</td><td>Role-Based Access Control — permissions determined by user role</td></tr>
+        <tr><td>Tanah MD</td><td>Company-owned land lots registered under the organisation</td></tr>
+        <tr><td>Overdue</td><td>Facility status indicating that arrears are outstanding and past due</td></tr>
+        <tr><td>Legal Action</td><td>Facility status indicating formal legal proceedings have been initiated</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div style="margin-top:48px;padding-top:24px;border-top:2px solid #e5e7eb;text-align:center;color:#9ca3af;font-size:9pt;">
+    <p><strong style="color:#1e3a5f;">Traceo</strong> · Internal System · Version 1.0 · October 2026</p>
+    <p style="margin-top:4px;">Created by @syaakiirr · © 2026 Traceo. All rights reserved.</p>
+  </div>
+</div>
+
+</body>
+</html>

@@ -3,8 +3,7 @@ import { redirect, notFound } from 'next/navigation'
 import { hasPermission } from '@/lib/auth/permissions'
 import { assertPageAccess } from '@/lib/auth/access-control'
 import { editTanahJV } from '@/lib/actions/tanah_jv'
-import Link from 'next/link'
-import { ArrowLeft } from 'lucide-react'
+import { BackButton } from '@/components/ui/back-button'
 import { ActionForm } from '@/components/forms/ActionForm'
 import { SubmitButton } from '@/components/ui/SubmitButton'
 import type { Metadata } from 'next'
@@ -46,12 +45,11 @@ export default async function EditTanahJVPage({ params }: { params: Promise<{ id
   return (
     <div className="max-w-2xl">
       <div className="flex items-center gap-3 mb-6">
-        <Link
-          href={`/dashboard/tanah-jv/${id}`}
-          className="w-8 h-8 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] flex items-center justify-center text-[var(--color-text-tertiary)] hover:bg-[var(--color-surface-raised)] transition-colors"
-        >
-          <ArrowLeft size={15} />
-        </Link>
+        <BackButton
+          fallbackHref={`/dashboard/tanah-jv/${id}`}
+          ariaLabel="Back to land parcel"
+          className="w-8 h-8 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] flex items-center justify-center text-[var(--color-text-tertiary)] hover:bg-[var(--color-surface-raised)] transition-colors cursor-pointer"
+        />
         <div>
           <h1 className="text-xl font-semibold tracking-tight text-[var(--color-text-primary)]">
             Edit Land Parcel
@@ -159,12 +157,13 @@ export default async function EditTanahJVPage({ params }: { params: Promise<{ id
 
         <div className="flex items-center gap-3">
           <SubmitButton>Save Changes</SubmitButton>
-          <Link
-            href={`/dashboard/tanah-jv/${id}`}
-            className="px-6 py-2.5 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] text-sm text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-raised)] transition-colors"
+          <BackButton
+            fallbackHref={`/dashboard/tanah-jv/${id}`}
+            ariaLabel="Cancel"
+            className="px-6 py-2.5 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] text-sm text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-raised)] transition-colors cursor-pointer"
           >
             Cancel
-          </Link>
+          </BackButton>
         </div>
       </ActionForm>
     </div>

@@ -1,5 +1,6 @@
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
+import { toSessionCookieOptions } from '@/lib/supabase/session-cookie'
 
 export async function createClient() {
   const cookieStore = await cookies()
@@ -15,7 +16,14 @@ export async function createClient() {
         setAll(cookiesToSet) {
           try {
             cookiesToSet.forEach(({ name, value, options }) =>
-              cookieStore.set(name, value, options)
+              // Tutup-browser = logout: buang maxAge/expires → session cookie.
+              cookieStore.set(
+                name,
+                value,
+                toSessionCookieOptions(
+                  options as unknown as Record<string, unknown>
+                ) as typeof options
+              )
             )
           } catch {
             // Server Component — ignore set errors

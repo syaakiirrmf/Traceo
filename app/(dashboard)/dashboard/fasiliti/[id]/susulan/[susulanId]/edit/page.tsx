@@ -5,8 +5,8 @@ import { hasPermission } from '@/lib/auth/permissions'
 import { LampiranInput } from '@/components/susulan/LampiranInput'
 import { ActionForm } from '@/components/forms/ActionForm'
 import { SubmitButton } from '@/components/ui/SubmitButton'
-import Link from 'next/link'
-import { ArrowLeft, FileText, Trash2 } from 'lucide-react'
+import { BackButton } from '@/components/ui/back-button'
+import { FileText, Trash2 } from 'lucide-react'
 import type { Metadata } from 'next'
 
 export const metadata: Metadata = { title: 'Edit Follow-up' }
@@ -58,12 +58,11 @@ export default async function EditSusulanPage({
   return (
     <div className="max-w-xl">
       <div className="flex items-center gap-3 mb-6">
-        <Link
-          href={`/dashboard/fasiliti/${id}`}
-          className="w-8 h-8 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] flex items-center justify-center text-[var(--color-text-tertiary)] hover:bg-[var(--color-surface-raised)] transition-colors"
-        >
-          <ArrowLeft size={15} />
-        </Link>
+        <BackButton
+          fallbackHref={`/dashboard/fasiliti/${id}`}
+          ariaLabel="Back to facility"
+          className="w-8 h-8 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] flex items-center justify-center text-[var(--color-text-tertiary)] hover:bg-[var(--color-surface-raised)] transition-colors cursor-pointer"
+        />
         <div>
           <h1 className="text-xl font-semibold tracking-tight text-[var(--color-text-primary)]">
             Edit Follow-up
@@ -108,12 +107,13 @@ export default async function EditSusulanPage({
 
         <div className="flex items-center gap-3">
           <SubmitButton>Save changes</SubmitButton>
-          <Link
-            href={`/dashboard/fasiliti/${id}`}
-            className="px-5 py-2.5 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] text-sm text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-raised)] transition-colors"
+          <BackButton
+            fallbackHref={`/dashboard/fasiliti/${id}`}
+            ariaLabel="Cancel"
+            className="px-5 py-2.5 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] text-sm text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-raised)] transition-colors cursor-pointer"
           >
             Cancel
-          </Link>
+          </BackButton>
         </div>
       </ActionForm>
 
@@ -126,7 +126,7 @@ export default async function EditSusulanPage({
           </span>
         </h2>
         {(susulan.lampiran?.length ?? 0) === 0 ? (
-          <p className="text-xs text-[var(--color-text-tertiary)]">Tiada lampiran.</p>
+          <p className="text-xs text-[var(--color-text-tertiary)]">No attachments.</p>
         ) : (
           <ul className="space-y-2">
             {susulan.lampiran.map((l: { id: string; nama_asal: string; url_fail: string }) => (
@@ -147,7 +147,7 @@ export default async function EditSusulanPage({
                   <form action={padamLampiran.bind(null, l.id, `/dashboard/fasiliti/${id}/susulan/${susulanId}/edit`)}>
                     <button
                       type="submit"
-                      aria-label={`Padam ${l.nama_asal}`}
+                      aria-label={`Delete ${l.nama_asal}`}
                       className="w-8 h-8 rounded-[var(--radius-md)] flex items-center justify-center text-[var(--color-danger)] hover:bg-[var(--color-danger)]/10 transition-colors"
                     >
                       <Trash2 size={14} />
@@ -164,7 +164,7 @@ export default async function EditSusulanPage({
             type="submit"
             className="px-4 py-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] text-xs font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-surface-raised)] transition-colors"
           >
-            Tambah lampiran
+            Add attachment
           </button>
         </ActionForm>
       </div>

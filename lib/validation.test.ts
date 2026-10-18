@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { fasilitiSchema, susulanSchema, tanahSchema, ciptaPenggunaSchema } from '@/lib/validation'
+import {
+  fasilitiSchema,
+  susulanSchema,
+  tanahSchema,
+  ciptaPenggunaSchema,
+  waiveMdSchema,
+  perbelanjaanSchema,
+} from '@/lib/validation'
 
 const fasilitiValid = {
   kategori: 'jv_syarikat',
@@ -62,6 +69,14 @@ describe('fasilitiSchema', () => {
     const r = fasilitiSchema.safeParse({ ...fasilitiValid, cara_selesai: 'alien' })
     expect(r.success).toBe(false)
   })
+  it('accepts long kadar_dividen text (legacy PL-018 record is 317 chars)', () => {
+    const r = fasilitiSchema.safeParse({ ...fasilitiValid, kadar_dividen: 'x'.repeat(317) })
+    expect(r.success).toBe(true)
+  })
+  it('rejects kadar_dividen over 2000 chars', () => {
+    const r = fasilitiSchema.safeParse({ ...fasilitiValid, kadar_dividen: 'x'.repeat(2001) })
+    expect(r.success).toBe(false)
+  })
 })
 
 describe('susulanSchema', () => {
@@ -113,6 +128,64 @@ describe('tanahSchema', () => {
         catatan: null,
       }).success
     ).toBe(false)
+  })
+})
+
+describe('waiveMdSchema', () => {
+  it('accepts zero amount without reason', () => {
+    const r = waiveMdSchema.safeParse({ jumlah_waive_md: '', sebab_waive_md: null })
+    expect(r.success).toBe(true)
+    if (r.success) expect(r.data.jumlah_waive_md).toBe(0)
+  })
+  it('accepts amount with reason', () => {
+    const r = waiveMdSchema.safeParse({ jumlah_waive_md: '5000', sebab_waive_md: 'MD waived caj lewat' })
+    expect(r.success).toBe(true)
+  })
+  it('rejects amount without reason', () => {
+    const r = waiveMdSchema.safeParse({ jumlah_waive_md: '5000', sebab_waive_md: '' })
+    expect(r.success).toBe(false)
+  })
+  it('rejects negative amount', () => {
+    const r = waiveMdSchema.safeParse({ jumlah_waive_md: '-5', sebab_waive_md: 'x' })
+    expect(r.success).toBe(false)
+  })
+  it('rejects reason over 500 chars', () => {
+    const r = waiveMdSchema.safeParse({ jumlah_waive_md: '100', sebab_waive_md: 'x'.repeat(501) })
+    expect(r.success).toBe(false)
+  })
+})
+
+describe('perbelanjaanSchema', () => {
+  const valid = {
+    tarikh: '2024-05-01',
+    perkara: 'Baiki bumbung',
+    jumlah_keluar: '10000',
+    jumlah_bayar: '3000',
+    catatan: null,
+  }
+  it('accepts valid input', () => {
+    expect(perbelanjaanSchema.safeParse(valid).success).toBe(true)
+  })
+  it('accepts zero bayar (belum dibayar langsung)', () => {
+    const r = perbelanjaanSchema.safeParse({ ...valid, jumlah_bayar: '' })
+    expect(r.success).toBe(true)
+  })
+  it('rejects bayar melebihi keluar', () => {
+    const r = perbelanjaanSchema.safeParse({ ...valid, jumlah_keluar: '1000', jumlah_bayar: '1500' })
+    expect(r.success).toBe(false)
+  })
+  it('rejects zero keluar', () => {
+    const r = perbelanjaanSchema.safeParse({ ...valid, jumlah_keluar: '0' })
+    expect(r.success).toBe(false)
+  })
+  it('rejects future date', () => {
+    const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10)
+    const r = perbelanjaanSchema.safeParse({ ...valid, tarikh: tomorrow })
+    expect(r.success).toBe(false)
+  })
+  it('rejects empty perkara', () => {
+    const r = perbelanjaanSchema.safeParse({ ...valid, perkara: '  ' })
+    expect(r.success).toBe(false)
   })
 })
 

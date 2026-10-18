@@ -6,6 +6,7 @@ import { ArrowUpRight } from 'lucide-react'
 import { dash, formatRM, STATUS_CONFIG } from '../_helpers'
 import { FormulaTooltip, ToggleColumnsButton, StatusBadge } from '../_components'
 import { TableSearch, TableSelect, matchesQuery } from '@/components/table/TableSearch'
+import { effectiveArrears } from '@/lib/arrears'
 import type { Fasiliti } from '@/types'
 
 export function JV2Table({ rows }: { rows: Partial<Fasiliti>[] }) {
@@ -41,7 +42,7 @@ export function JV2Table({ rows }: { rows: Partial<Fasiliti>[] }) {
   const totalPerkongsian = visibleRows.reduce((s, f) => s + (f.perkongsian_keuntungan ?? 0), 0)
   const totalTunggakanPkgs = visibleRows.reduce((s, f) => s + (f.tunggakan_dividen ?? 0), 0)
   const totalBayaranTambahan = visibleRows.reduce((s, f) => s + (f.bayaran_tambahan ?? 0), 0)
-  const totalTunggakan = visibleRows.reduce((s, f) => s + (f.jumlah_tunggakan_semasa ?? 0), 0)
+  const totalTunggakan = visibleRows.reduce((s, f) => s + effectiveArrears(f), 0)
 
   return (
     <div className="space-y-3">

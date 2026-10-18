@@ -61,6 +61,14 @@ export function SusulanApprovalButtons({
   const router = useRouter()
   const [busy, setBusy] = useState(false)
 
+  // Keputusan adalah muktamad: sebaik sahaja diluluskan/ditolak,
+  // kedua-dua butang disorok. Ini menghalang flip approved -> rejected
+  // (dan sebaliknya) di peringkat UI; penguatkuasaan sebenar dibuat
+  // dalam traceo_lulus_susulan (hanya menunggu boleh diputuskan).
+  if (status === 'diluluskan' || status === 'ditolak') {
+    return null
+  }
+
   async function handle(keputusan: 'diluluskan' | 'ditolak') {
     setBusy(true)
     try {
@@ -80,28 +88,24 @@ export function SusulanApprovalButtons({
 
   return (
     <div className="flex items-center gap-1 flex-shrink-0">
-      {status !== 'diluluskan' && (
-        <button
-          onClick={() => handle('diluluskan')}
-          disabled={busy}
-          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-semibold hover:bg-emerald-700 transition-colors disabled:opacity-50"
-          title="Approve follow-up"
-        >
-          <CheckCircle2 size={12} />
-          Approve
-        </button>
-      )}
-      {status !== 'ditolak' && (
-        <button
-          onClick={() => handle('ditolak')}
-          disabled={busy}
-          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-semibold hover:bg-rose-700 transition-colors disabled:opacity-50"
-          title="Reject follow-up"
-        >
-          <XCircle size={12} />
-          Reject
-        </button>
-      )}
+      <button
+        onClick={() => handle('diluluskan')}
+        disabled={busy}
+        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-semibold hover:bg-emerald-700 transition-colors disabled:opacity-50"
+        title="Approve follow-up"
+      >
+        <CheckCircle2 size={12} />
+        Approve
+      </button>
+      <button
+        onClick={() => handle('ditolak')}
+        disabled={busy}
+        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-semibold hover:bg-rose-700 transition-colors disabled:opacity-50"
+        title="Reject follow-up"
+      >
+        <XCircle size={12} />
+        Reject
+      </button>
     </div>
   )
 }

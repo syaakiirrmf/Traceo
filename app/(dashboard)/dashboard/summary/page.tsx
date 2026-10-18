@@ -3,11 +3,13 @@ import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import { ArrowRight } from 'lucide-react'
 import { formatCurrency } from '@/lib/utils'
+import { effectiveArrears } from '@/lib/arrears'
 import { PageAccessGuard } from '@/components/ui/PageAccessGuard'
 import type { Metadata } from 'next'
 import type { UserRole } from '@/types'
 
 export const metadata: Metadata = { title: 'Summary — JV' }
+export const dynamic = 'force-dynamic'
 
 export default async function SummaryIndexPage() {
   const supabase = await createClient()
@@ -29,15 +31,15 @@ export default async function SummaryIndexPage() {
     await Promise.all([
       supabase
         .from('fasiliti')
-        .select('id, jumlah_pembiayaan, jumlah_tunggakan_semasa')
+        .select('id, jumlah_pembiayaan, jumlah_tunggakan_semasa, jumlah_waive_md, status_fasiliti')
         .eq('kategori', 'jv_syarikat'),
       supabase
         .from('fasiliti')
-        .select('id, jumlah_pembiayaan, jumlah_tunggakan_semasa')
+        .select('id, jumlah_pembiayaan, jumlah_tunggakan_semasa, jumlah_waive_md, status_fasiliti')
         .eq('kategori', 'jv_tanah'),
       supabase
         .from('fasiliti')
-        .select('id, jumlah_pembiayaan, jumlah_tunggakan_semasa')
+        .select('id, jumlah_pembiayaan, jumlah_tunggakan_semasa, jumlah_waive_md, status_fasiliti')
         .eq('kategori', 'pinjaman_individu'),
       supabase.from('tanah_jv').select('id, anggaran_nilaian, luas_meter_persegi'),
     ])
@@ -49,6 +51,10 @@ export default async function SummaryIndexPage() {
 
   const sum = (arr: Array<Record<string, unknown>>, key: string) =>
     arr.reduce((s, r) => s + (Number(r[key]) || 0), 0)
+  // Jumlah tunggakan auto-tolak kes selesai dan potongan waiver MD.
+  const sumArrears = (
+    arr: Array<{ status_fasiliti?: string | null; jumlah_tunggakan_semasa?: number | null; jumlah_waive_md?: number | null }>
+  ) => arr.reduce((s, r) => s + effectiveArrears(r), 0)
 
   const cards = [
     {
@@ -57,13 +63,13 @@ export default async function SummaryIndexPage() {
       category: 'Company Joint Venture',
       description: 'Capital financing, profit dividends, arrears & company asset collateral',
       count: jv1.length,
-      hasArrears: sum(jv1, 'jumlah_tunggakan_semasa') > 0,
+      hasArrears: sumArrears(jv1) > 0,
       stats: [
         { label: 'Total Financing', value: formatCurrency(sum(jv1, 'jumlah_pembiayaan')) },
         {
           label: 'Total Arrears',
-          value: formatCurrency(sum(jv1, 'jumlah_tunggakan_semasa')),
-          isArrears: sum(jv1, 'jumlah_tunggakan_semasa') > 0,
+          value: formatCurrency(sumArrears(jv1)),
+          isArrears: sumArrears(jv1) > 0,
         },
       ],
     },
@@ -73,29 +79,13 @@ export default async function SummaryIndexPage() {
       category: 'Land Joint Venture',
       description: 'Contractor capital financing, profit sharing & property information',
       count: jv2.length,
-      hasArrears: sum(jv2, 'jumlah_tunggakan_semasa') > 0,
+      hasArrears: sumArrears(jv2) > 0,
       stats: [
         { label: 'Total Financing', value: formatCurrency(sum(jv2, 'jumlah_pembiayaan')) },
         {
           label: 'Total Arrears',
-          value: formatCurrency(sum(jv2, 'jumlah_tunggakan_semasa')),
-          isArrears: sum(jv2, 'jumlah_tunggakan_semasa') > 0,
-        },
-      ],
-    },
-    {
-      href: '/dashboard/summary/jv3',
-      title: 'Personal Loan',
-      category: 'Individual Loan',
-      description: 'Individual financing, profit sharing & collateral (A + B = C)',
-      count: jv3.length,
-      hasArrears: sum(jv3, 'jumlah_tunggakan_semasa') > 0,
-      stats: [
-        { label: 'Total Financing', value: formatCurrency(sum(jv3, 'jumlah_pembiayaan')) },
-        {
-          label: 'Total Arrears',
-          value: formatCurrency(sum(jv3, 'jumlah_tunggakan_semasa')),
-          isArrears: sum(jv3, 'jumlah_tunggakan_semasa') > 0,
+          value: formatCurrency(sumArrears(jv2)),
+          isArrears: sumArrears(jv2) > 0,
         },
       ],
     },
@@ -111,12 +101,25 @@ export default async function SummaryIndexPage() {
         { label: 'Total Collateral Value', value: formatCurrency(sum(tanah, 'anggaran_nilaian')) },
       ],
     },
+    {
+      href: '/dashboard/summary/jv3',
+      title: 'Personal Loan',
+      category: 'Individual Loan',
+      description: 'Individual financing, profit sharing & collateral (A + B = C)',
+      count: jv3.length,
+      hasArrears: sumArrears(jv3) > 0,
+      stats: [
+        { label: 'Total Financing', value: formatCurrency(sum(jv3, 'jumlah_pembiayaan')) },
+        {
+          label: 'Total Arrears',
+          value: formatCurrency(sumArrears(jv3)),
+          isArrears: sumArrears(jv3) > 0,
+        },
+      ],
+    },
   ]
 
-  const totalTunggakanKeseluruhan =
-    sum(jv1, 'jumlah_tunggakan_semasa') +
-    sum(jv2, 'jumlah_tunggakan_semasa') +
-    sum(jv3, 'jumlah_tunggakan_semasa')
+  const totalTunggakanKeseluruhan = sumArrears(jv1) + sumArrears(jv2) + sumArrears(jv3)
 
   return (
     <PageAccessGuard
@@ -131,7 +134,9 @@ export default async function SummaryIndexPage() {
           <h1 className="text-2xl font-fustat font-black tracking-tight text-slate-900">
             JV &amp; Land Financing Summary
           </h1>
-          <p className="text-xs text-slate-500 mt-1">Select a table category to view full details.</p>
+          <p className="text-xs text-slate-500 mt-1">
+            Select a table category to view full details.
+          </p>
         </div>
 
         {/* Modern Typography-First Cards Grid */}

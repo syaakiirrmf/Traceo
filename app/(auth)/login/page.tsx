@@ -1,8 +1,39 @@
 'use client'
 
-import { useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { Suspense, useState } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { LogoBrand } from '@/components/ui/logo-brand'
+
+function IdleNotice() {
+  const params = useSearchParams()
+  const reason = params.get('reason')
+  if (reason !== 'idle' && reason !== 'tab') return null
+  return (
+    <div
+      role="alert"
+      className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50/80 px-3.5 py-3 text-sm text-amber-700 font-medium"
+    >
+      <svg
+        width="16"
+        height="16"
+        viewBox="0 0 16 16"
+        fill="none"
+        className="flex-shrink-0 mt-[1px]"
+      >
+        <circle cx="8" cy="8" r="7" stroke="currentColor" strokeWidth="1.5" />
+        <path
+          d="M8 5v3.5M8 11h.01"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+        />
+      </svg>
+      {reason === 'tab'
+        ? 'You were logged out because the browser tab was closed. Please sign in again.'
+        : 'You were logged out after 2 hours of inactivity. Please sign in again.'}
+    </div>
+  )
+}
 
 export default function LoginPage() {
   const router = useRouter()
@@ -54,6 +85,11 @@ export default function LoginPage() {
         <h2 className="text-2xl font-fustat font-black tracking-tight text-slate-900">Sign in</h2>
         <p className="text-sm text-slate-500 font-dm">Enter your credentials to continue</p>
       </div>
+
+      {/* Idle logout notice */}
+      <Suspense fallback={null}>
+        <IdleNotice />
+      </Suspense>
 
       {/* Form */}
       <form onSubmit={handleSubmit} className="space-y-4 font-dm">

@@ -28,7 +28,7 @@ export function ExportButton({
       className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)] text-xs font-semibold text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-surface-raised)] transition-colors whitespace-nowrap min-h-[44px] ${pending ? 'opacity-60 pointer-events-none' : ''} ${className}`}
     >
       {pending ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
-      {pending ? 'Menjana...' : label}
+      {pending ? 'Generating...' : label}
     </a>
   )
 }

@@ -107,16 +107,28 @@ export async function generateKronologiDocx(fasilitiId: string): Promise<Buffer>
     if (!assignment) throw new Error('Access denied')
   }
 
-  const [{ data: fasiliti }, { data: susulan }] = await Promise.all([
+  const [{ data: fasiliti }, { data: susulan }, { data: belanjaRows }] = await Promise.all([
     supabase.from('fasiliti').select('*').eq('id', fasilitiId).single(),
+    // Kronologi rasmi hanya sertakan rekod yang bukan-ditolak
+    // (diluluskan + menunggu). Rekod ditolak kekal dalam timeline
+    // untuk audit tetapi tidak dicetak dalam dokumen rasmi.
     supabase
       .from('susulan')
       .select('*, dicatat_oleh_user:users(nama), lampiran(*)')
       .eq('fasiliti_id', fasilitiId)
+      .neq('status_kelulusan', 'ditolak')
       .order('tarikh_susulan', { ascending: true }),
+    // Ringkasan belanja projek untuk rekod rasmi (keluar/bayar/baki).
+    supabase
+      .from('perbelanjaan')
+      .select('jumlah_keluar, jumlah_bayar')
+      .eq('fasiliti_id', fasilitiId),
   ])
 
   if (!fasiliti) throw new Error('Facility not found')
+
+  const belanjaKeluar = (belanjaRows ?? []).reduce((s, b) => s + (Number(b.jumlah_keluar) || 0), 0)
+  const belanjaBayar = (belanjaRows ?? []).reduce((s, b) => s + (Number(b.jumlah_bayar) || 0), 0)
 
   const today = format(new Date(), 'dd/MM/yyyy')
 
@@ -212,6 +224,23 @@ export async function generateKronologiDocx(fasilitiId: string): Promise<Buffer>
         isJV3 ? 'Total Arrears (RM) — C (A + B)' : 'Total Arrears (RM) — E',
         fmtCurrency(fasiliti.jumlah_tunggakan_semasa)
       ),
+      // ─── Perbelanjaan projek (ringkasan untuk rekod rasmi) ────────────
+      ...((belanjaRows ?? []).length > 0
+        ? [
+            makeInfoRow('Project Expenses Out (RM)', fmtCurrency(belanjaKeluar)),
+            makeInfoRow('JV Paid Back (RM)', fmtCurrency(belanjaBayar)),
+            makeInfoRow('Balance to Claim from JV (RM)', fmtCurrency(belanjaKeluar - belanjaBayar)),
+          ]
+        : []),
+      // ─── Waived by MD (rekod sahaja) ────────────────────────────────────
+      ...((fasiliti.jumlah_waive_md ?? 0) > 0
+        ? [
+            makeInfoRow('Waived by MD (RM)', fmtCurrency(fasiliti.jumlah_waive_md)),
+            ...(fasiliti.sebab_waive_md
+              ? [makeInfoRow('Waiver Reason', fasiliti.sebab_waive_md)]
+              : []),
+          ]
+        : []),
       // ─── Collateral / Hartanah ────────────────────────────────────────────
       ...(fasiliti.ringkasan_cagaran
         ? [

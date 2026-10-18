@@ -30,7 +30,7 @@ export async function FeatureGate({
         <UnderDevelopmentPage
           minimal
           featureName={featureName || feature}
-          description="Ciri ini dihadkan oleh polisi akses pentadbiran."
+          description="This feature is restricted by the admin access policy."
         />
       )
     }

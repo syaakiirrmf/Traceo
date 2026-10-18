@@ -7,6 +7,7 @@ import { revalidatePath } from 'next/cache'
 import { hasPermission } from '@/lib/auth/permissions'
 import { rateLimitAction } from '@/lib/ratelimit'
 import { ciptaPenggunaSchema, fd, parseOrThrow } from '@/lib/validation'
+import { buildPerubahan, USER_DIFF_FIELDS } from '@/lib/audit-describe'
 
 const PASSWORD_MIN_LENGTH = 8
 
@@ -139,13 +140,26 @@ export async function kemaskiniUser(userId: string, formData: FormData) {
   const kataLaluan = fd(formData, 'kata_laluan') || ''
   const sahkan = fd(formData, 'sahkan_kata_laluan') || ''
 
-  // Fetch target user row (auth_id + current emel) for auth-side sync
+  // Fetch target user row (auth_id + current emel, nama, peranan) for auth-side sync & audit diff
   const { data: target } = await supabase
     .from('users')
-    .select('auth_id, emel')
+    .select('auth_id, emel, nama, peranan')
     .eq('id', userId)
     .single()
   if (!target) throw new Error('User not found')
+
+  const perubahan = buildPerubahan(
+    { nama: target.nama, emel: target.emel, peranan: target.peranan },
+    { nama: nama.trim(), emel: emel.trim(), peranan },
+    USER_DIFF_FIELDS
+  )
+  const auditButiran = {
+    nama: nama.trim(),
+    emel_lama: target.emel,
+    emel_baharu: emel.trim(),
+    peranan,
+    perubahan,
+  }
 
   const adminClient = createAdminClient()
   let emelDiubah = false
@@ -170,6 +184,7 @@ export async function kemaskiniUser(userId: string, formData: FormData) {
       p_nama: nama.trim(),
       p_emel: emel.trim(),
       p_peranan: peranan,
+      p_butiran: auditButiran,
     })
     if (error) throw new Error(`Failed to update user: ${error.message}`)
 
@@ -221,6 +236,7 @@ export async function kemaskiniUser(userId: string, formData: FormData) {
     p_nama: nama.trim(),
     p_emel: emel.trim(),
     p_peranan: peranan,
+    p_butiran: auditButiran,
   })
 
   if (error) {

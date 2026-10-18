@@ -7,6 +7,10 @@ import { FasilitiFilter } from './FasilitiFilter'
 import { FasilitiPagination } from './FasilitiPagination'
 import { ExportButton } from '@/components/ExportButton'
 import { formatCurrency } from '@/lib/utils'
+import { effectiveArrears } from '@/lib/arrears'
+
+export const dynamic = 'force-dynamic'
+
 import { hasPermission } from '@/lib/auth/permissions'
 import { assertPageAccess, checkPageAccess } from '@/lib/auth/access-control'
 import { PageAccessGuard } from '@/components/ui/PageAccessGuard'
@@ -37,7 +41,7 @@ const KATEGORI_LABELS = {
   jv_syarikat: 'Company JV',
   jv_tanah: 'Land JV',
   pinjaman_individu: 'Individual Loan',
-  tanah_lot: 'Tanah Lot',
+  tanah_lot: 'Land Lot',
 } as const
 
 const FASILITI_KATEGORI = ['jv_syarikat', 'jv_tanah', 'pinjaman_individu'] as const
@@ -72,8 +76,36 @@ interface TanahRow {
 }
 
 type UnifiedRow =
-  | { kind: 'fasiliti'; ref: string; name: string; financier: string; value: number; statusKey: string; dicipta_pada: string; fasiliti: FasilitiRow }
-  | { kind: 'tanah'; ref: string; name: string; financier: string; value: number; statusKey: string; dicipta_pada: string; tanah: TanahRow }
+  | {
+      kind: 'fasiliti'
+      ref: string
+      name: string
+      financier: string
+      value: number
+      statusKey: string
+      dicipta_pada: string
+      fasiliti: FasilitiRow
+    }
+  | {
+      kind: 'tanah'
+      ref: string
+      name: string
+      financier: string
+      value: number
+      statusKey: string
+      dicipta_pada: string
+      tanah: TanahRow
+    }
+
+function getCategoryPriority(row: UnifiedRow): number {
+  if (row.kind === 'fasiliti') {
+    if (row.fasiliti.kategori === 'jv_syarikat') return 1 // Facility / Corporate JV
+    if (row.fasiliti.kategori === 'jv_tanah') return 2 // Land JV
+    if (row.fasiliti.kategori === 'pinjaman_individu') return 4 // Personal Loan
+    return 3
+  }
+  return 3 // Tanah Lot (Land)
+}
 
 interface SearchParams {
   q?: string
@@ -100,14 +132,8 @@ const SORTABLE_COLUMNS = new Map([
   ['status_fasiliti', 'status_fasiliti'],
 ])
 
-function buildSortHref(
-  params: SearchParams,
-  col: string,
-  currentCol: string,
-  currentDir: string
-) {
-  const nextDir =
-    currentCol === col ? (currentDir === 'asc' ? 'desc' : 'asc') : 'asc'
+function buildSortHref(params: SearchParams, col: string, currentCol: string, currentDir: string) {
+  const nextDir = currentCol === col ? (currentDir === 'asc' ? 'desc' : 'asc') : 'asc'
   const sp = new URLSearchParams()
   if (params.q) sp.set('q', params.q)
   if (params.status) sp.set('status', params.status)
@@ -146,9 +172,7 @@ function SortableTh({
         className={`inline-flex items-center gap-1 ${right ? 'flex-row-reverse' : ''}`}
       >
         {label}
-        <span className={active ? 'text-[var(--color-brand)]' : 'opacity-40'}>
-          {arrow}
-        </span>
+        <span className={active ? 'text-[var(--color-brand)]' : 'opacity-40'}>{arrow}</span>
       </Link>
     </th>
   )
@@ -205,15 +229,19 @@ export default async function FasilitiPage({
   // Lot tanah tiada pembiaya_modal dan tiada status — sembunyikan bila drill-down
   // financier atau tapisan status aktif (jika tidak senarai "Overdue" penuh dengan
   // lot tanpa status dan tapisan nampak macam tidak berfungsi).
-  const canSeeTanah = await checkPageAccess(userProfile.id, userProfile.peranan as UserRole, '/dashboard/tanah-jv')
+  const canSeeTanah = await checkPageAccess(
+    userProfile.id,
+    userProfile.peranan as UserRole,
+    '/dashboard/tanah-jv'
+  )
   const showTanah =
     canSeeTanah && !financierFilter && !statusFilter && (!kategoriFilter || isTanahOnly)
   const isMerged = showFasiliti && showTanah
 
-  // Server-side sorting (dalam mod gabungan, sortCol dipetakan ke row unify; default ikut tarikh daftar)
+  // Server-side sorting (lalai: susunan kategori Facility -> Land -> Personal Loan)
   const requestedSort = SORTABLE_COLUMNS.get(params.sort ?? '')
-  const sortCol = requestedSort ?? (isMerged ? 'dicipta_pada' : 'kod_rujukan')
-  const sortDir = params.dir === 'asc' ? 'asc' : 'desc'
+  const sortCol = requestedSort ?? ''
+  const sortDir = params.dir === 'desc' ? 'desc' : 'asc'
 
   const fasilitiOr = q
     ? `nama_peminjam.ilike.%${q}%,pembiaya_modal.ilike.%${q}%,kod_rujukan.ilike.%${q}%`
@@ -251,7 +279,7 @@ export default async function FasilitiPage({
   }
 
   const FASILITI_COLS =
-    'id, kod_rujukan, kategori, nama_peminjam, pembiaya_modal, jumlah_pembiayaan, status_fasiliti, tarikh_mula, jumlah_tunggakan_semasa, dicipta_pada'
+    'id, kod_rujukan, kategori, nama_peminjam, pembiaya_modal, jumlah_pembiayaan, status_fasiliti, tarikh_mula, jumlah_tunggakan_semasa, jumlah_waive_md, dicipta_pada'
   const TANAH_COLS =
     'id, no_lot, tempat, bandar_mukim, daerah, negeri, no_hak_milik, luas_meter_persegi, anggaran_nilaian, dicipta_pada'
 
@@ -301,14 +329,18 @@ export default async function FasilitiPage({
     const fList = (fData ?? []) as FasilitiRow[]
     const tList = (tData ?? []) as TanahRow[]
     sumPembiayaan = fList.reduce((s, f) => s + (Number(f.jumlah_pembiayaan) || 0), 0)
-    sumTunggakan = fList.reduce((s, f) => s + (Number(f.jumlah_tunggakan_semasa) || 0), 0)
+    sumTunggakan = fList.reduce((s, f) => s + effectiveArrears(f), 0)
     sumNilaiTanah = tList.reduce((s, t) => s + (Number(t.anggaran_nilaian) || 0), 0)
-    const merged: UnifiedRow[] = [
-      ...fList.map(toFasilitiRow),
-      ...tList.map(toTanahRow),
-    ]
+    const merged: UnifiedRow[] = [...fList.map(toFasilitiRow), ...tList.map(toTanahRow)]
     const dirMul = sortDir === 'asc' ? 1 : -1
     merged.sort((a, b) => {
+      if (!requestedSort) {
+        // Susunan lalai: Kategori dulu (Facility [jv_syarikat] -> Land [jv_tanah/tanah] -> Personal Loan [pinjaman_individu]), kemudian kod rujukan asc
+        const prioA = getCategoryPriority(a)
+        const prioB = getCategoryPriority(b)
+        if (prioA !== prioB) return prioA - prioB
+        return a.ref.localeCompare(b.ref, 'ms', { numeric: true })
+      }
       switch (sortCol) {
         case 'pembiaya_modal':
           return a.financier.localeCompare(b.financier, 'ms') * dirMul
@@ -324,7 +356,7 @@ export default async function FasilitiPage({
         case 'status_fasiliti':
           return a.statusKey.localeCompare(b.statusKey) * dirMul
         case 'kod_rujukan':
-          return a.ref.localeCompare(b.ref, 'ms') * dirMul
+          return a.ref.localeCompare(b.ref, 'ms', { numeric: true }) * dirMul
         default:
           return (new Date(a.dicipta_pada).getTime() - new Date(b.dicipta_pada).getTime()) * dirMul
       }
@@ -364,12 +396,15 @@ export default async function FasilitiPage({
         : countJvSyarikat + countJvTanah + countPinjaman
     const totalPages = Math.max(1, Math.ceil(totalItems / PAGE_SIZE))
     const page = Math.min(Math.max(1, Number(params.page) || 1), totalPages)
-    const dq = supabase
-      .from('fasiliti')
-      .select(FASILITI_COLS)
-      .order(SORTABLE_COLUMNS.get(params.sort ?? '') ?? 'kod_rujukan', {
-        ascending: sortDir === 'asc',
-      })
+    let dq = supabase.from('fasiliti').select(FASILITI_COLS)
+    if (!requestedSort) {
+      if (!kategoriFilter) {
+        dq = dq.order('kategori', { ascending: true })
+      }
+      dq = dq.order('kod_rujukan', { ascending: true })
+    } else {
+      dq = dq.order(requestedSort, { ascending: sortDir === 'asc' })
+    }
     // Scope query to assigned facilities for pegawai
     if (assignedIds !== null) dq.in('id', assignedIds)
     if (statusFilter) dq.eq('status_fasiliti', statusFilter)
@@ -378,7 +413,7 @@ export default async function FasilitiPage({
     if (fasilitiOr) dq.or(fasilitiOr)
     const sumQ = supabase
       .from('fasiliti')
-      .select('jumlah_pembiayaan, jumlah_tunggakan_semasa')
+      .select('jumlah_pembiayaan, jumlah_tunggakan_semasa, jumlah_waive_md, status_fasiliti')
       .limit(UNIFIED_FETCH_LIMIT)
     if (assignedIds !== null) sumQ.in('id', assignedIds)
     if (statusFilter) sumQ.eq('status_fasiliti', statusFilter)
@@ -393,9 +428,11 @@ export default async function FasilitiPage({
     const sumList = (sumData ?? []) as {
       jumlah_pembiayaan: number
       jumlah_tunggakan_semasa: number
+      jumlah_waive_md: number | null
+      status_fasiliti: string
     }[]
     sumPembiayaan = sumList.reduce((s, f) => s + (Number(f.jumlah_pembiayaan) || 0), 0)
-    sumTunggakan = sumList.reduce((s, f) => s + (Number(f.jumlah_tunggakan_semasa) || 0), 0)
+    sumTunggakan = sumList.reduce((s, f) => s + effectiveArrears(f), 0)
   }
 
   const totalPages = Math.max(1, Math.ceil(totalItems / PAGE_SIZE))
@@ -408,10 +445,16 @@ export default async function FasilitiPage({
   // Baki = E − jumlah bayaran (satu query agregat untuk row fasiliti dalam halaman ini)
   const ids = rows.flatMap((r) => (r.kind === 'fasiliti' ? [r.fasiliti.id] : []))
   const { data: bakiRows } = ids.length
-    ? await supabase.from('fasiliti_baki').select('fasiliti_id, total_bayar, baki').in('fasiliti_id', ids)
+    ? await supabase
+        .from('fasiliti_baki')
+        .select('fasiliti_id, total_bayar, baki')
+        .in('fasiliti_id', ids)
     : { data: [] as { fasiliti_id: string; total_bayar: number; baki: number }[] | null }
   const bakiMap = new Map(
-    (bakiRows ?? []).map((r) => [r.fasiliti_id as string, { totalBayar: Number(r.total_bayar) || 0, baki: Number(r.baki) || 0 }])
+    (bakiRows ?? []).map((r) => [
+      r.fasiliti_id as string,
+      { totalBayar: Number(r.total_bayar) || 0, baki: Number(r.baki) || 0 },
+    ])
   )
 
   const exportParams = new URLSearchParams()
@@ -553,7 +596,7 @@ export default async function FasilitiPage({
               <span className="font-mono font-bold text-[var(--color-text-primary)] tabular-nums">
                 {totalItems}
               </span>{' '}
-              facilities — sama seperti angka Top Financiers di dashboard.
+              facilities — same as the Top Financiers figure on the dashboard.
             </span>
             <Link
               href={clearFinancierHref}
@@ -585,104 +628,178 @@ export default async function FasilitiPage({
             </div>
           ) : (
             <>
-            <div className="hidden md:block overflow-x-auto" role="region" aria-label="Facility records table" tabIndex={0}>              <table className="w-full text-xs text-left border-collapse">
-                <thead>
-                  <tr className="border-b border-[var(--color-border)] text-[var(--color-text-tertiary)] uppercase tracking-wider bg-[var(--color-surface-raised)] font-medium">
-                    <SortableTh
-                      label="Reference Code"
-                      col="kod_rujukan"
-                      sortCol={sortCol}
-                      sortDir={sortDir}
-                      params={params}
-                    />
-                    <SortableTh
-                      label="Capital Financier"
-                      col="pembiaya_modal"
-                      sortCol={sortCol}
-                      sortDir={sortDir}
-                      params={params}
-                    />
-                    <SortableTh
-                      label="Borrower / Contractor"
-                      col="nama_peminjam"
-                      sortCol={sortCol}
-                      sortDir={sortDir}
-                      params={params}
-                    />
-                    <th className="px-4 py-3">Category</th>
-                    <SortableTh
-                      label="Financing / Value"
-                      col="jumlah_pembiayaan"
-                      sortCol={sortCol}
-                      sortDir={sortDir}
-                      params={params}
-                      right
-                    />
-                    <SortableTh
-                      label="Baki"
-                      col="jumlah_tunggakan_semasa"
-                      sortCol={sortCol}
-                      sortDir={sortDir}
-                      params={params}
-                      right
-                    />
-                    <SortableTh
-                      label="Status"
-                      col="status_fasiliti"
-                      sortCol={sortCol}
-                      sortDir={sortDir}
-                      params={params}
-                    />
-                    <th className="px-4 py-3 text-center" />
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[var(--color-border)] bg-[var(--color-surface)]">
-                  {rows.map((r) => {
-                    if (r.kind === 'tanah') {
-                      const t = r.tanah
+              <div
+                className="hidden md:block overflow-x-auto"
+                role="region"
+                aria-label="Facility records table"
+                tabIndex={0}
+              >
+                {' '}
+                <table className="w-full text-xs text-left border-collapse">
+                  <thead>
+                    <tr className="border-b border-[var(--color-border)] text-[var(--color-text-tertiary)] uppercase tracking-wider bg-[var(--color-surface-raised)] font-medium">
+                      <SortableTh
+                        label="Reference Code"
+                        col="kod_rujukan"
+                        sortCol={sortCol}
+                        sortDir={sortDir}
+                        params={params}
+                      />
+                      <SortableTh
+                        label="Capital Financier"
+                        col="pembiaya_modal"
+                        sortCol={sortCol}
+                        sortDir={sortDir}
+                        params={params}
+                      />
+                      <SortableTh
+                        label="Borrower / Contractor"
+                        col="nama_peminjam"
+                        sortCol={sortCol}
+                        sortDir={sortDir}
+                        params={params}
+                      />
+                      <th className="px-4 py-3">Category</th>
+                      <SortableTh
+                        label="Financing / Value"
+                        col="jumlah_pembiayaan"
+                        sortCol={sortCol}
+                        sortDir={sortDir}
+                        params={params}
+                        right
+                      />
+                      <SortableTh
+                        label="Balance"
+                        col="jumlah_tunggakan_semasa"
+                        sortCol={sortCol}
+                        sortDir={sortDir}
+                        params={params}
+                        right
+                      />
+                      <SortableTh
+                        label="Status"
+                        col="status_fasiliti"
+                        sortCol={sortCol}
+                        sortDir={sortDir}
+                        params={params}
+                      />
+                      <th className="px-4 py-3 text-center" />
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--color-border)] bg-[var(--color-surface)]">
+                    {rows.map((r) => {
+                      if (r.kind === 'tanah') {
+                        const t = r.tanah
+                        return (
+                          <tr
+                            key={`tanah-${t.id}`}
+                            className="hover:bg-[var(--color-surface-raised)]/50 transition-colors group"
+                          >
+                            <td className="px-4 py-3">
+                              <span className="font-mono text-xs font-medium text-emerald-700 dark:text-emerald-300">
+                                {t.no_lot}
+                              </span>
+                            </td>
+                            <td className="px-4 py-3">
+                              <p className="font-medium text-[var(--color-text-secondary)] leading-snug">
+                                {r.financier || '—'}
+                              </p>
+                            </td>
+                            <td className="px-4 py-3">
+                              <p className="font-semibold text-[var(--color-text-primary)] leading-snug">
+                                {t.tempat}
+                              </p>
+                              <p className="text-[11px] text-[var(--color-text-tertiary)]">
+                                {[t.bandar_mukim, t.daerah, t.negeri].filter(Boolean).join(', ')}
+                                {t.no_hak_milik ? ` · ${t.no_hak_milik}` : ''}
+                              </p>
+                            </td>
+                            <td className="px-4 py-3">
+                              <span className="inline-flex px-2 py-0.5 rounded-full text-[11px] font-medium border bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30">
+                                Land Lot
+                              </span>
+                            </td>
+                            <td className="px-4 py-3 text-right font-mono font-semibold text-[var(--color-text-primary)] tabular-nums">
+                              {t.anggaran_nilaian != null
+                                ? formatCurrency(t.anggaran_nilaian)
+                                : '—'}
+                            </td>
+                            <td className="px-4 py-3 text-right font-mono tabular-nums text-[var(--color-text-tertiary)]">
+                              —
+                            </td>
+                            <td className="px-4 py-3">
+                              <span className="inline-flex px-2 py-0.5 rounded-full text-[11px] font-medium border bg-[var(--color-surface-raised)] text-[var(--color-text-tertiary)] border-[var(--color-border)]">
+                                —
+                              </span>
+                            </td>
+                            <td className="px-4 py-3 text-center">
+                              <Link
+                                href={`/dashboard/tanah-jv/${t.id}`}
+                                className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] hover:underline min-h-[44px] px-2"
+                              >
+                                Open
+                                <ArrowUpRight size={12} />
+                              </Link>
+                            </td>
+                          </tr>
+                        )
+                      }
+                      const f = r.fasiliti
+                      const paid = bakiMap.get(f.id)
+                      const totalBayar = paid?.totalBayar ?? 0
+                      const rawBaki = paid ? paid.baki : (f.jumlah_tunggakan_semasa ?? 0)
+                      // Row selesai (cth. settle via asset kosongkan tunggakan): baki
+                      // tidak boleh negatif walaupun rekod bayaran lama masih ada.
+                      const baki = f.status_fasiliti === 'selesai' ? Math.max(0, rawBaki) : rawBaki
+                      const hasArrears = baki > 0
                       return (
                         <tr
-                          key={`tanah-${t.id}`}
+                          key={f.id}
                           className="hover:bg-[var(--color-surface-raised)]/50 transition-colors group"
                         >
                           <td className="px-4 py-3">
-                            <span className="font-mono text-xs font-medium text-emerald-700 dark:text-emerald-300">
-                              {t.no_lot}
+                            <span className="font-mono text-xs font-medium text-[var(--color-brand)]">
+                              {f.kod_rujukan}
                             </span>
                           </td>
                           <td className="px-4 py-3">
                             <p className="font-medium text-[var(--color-text-secondary)] leading-snug">
-                              {r.financier || '—'}
+                              {f.pembiaya_modal}
                             </p>
                           </td>
                           <td className="px-4 py-3">
                             <p className="font-semibold text-[var(--color-text-primary)] leading-snug">
-                              {t.tempat}
-                            </p>
-                            <p className="text-[11px] text-[var(--color-text-tertiary)]">
-                              {[t.bandar_mukim, t.daerah, t.negeri].filter(Boolean).join(', ')}
-                              {t.no_hak_milik ? ` · ${t.no_hak_milik}` : ''}
+                              {f.nama_peminjam}
                             </p>
                           </td>
-                          <td className="px-4 py-3">
-                            <span className="inline-flex px-2 py-0.5 rounded-full text-[11px] font-medium border bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30">
-                              Tanah Lot
-                            </span>
+                          <td className="px-4 py-3 text-[var(--color-text-secondary)]">
+                            {KATEGORI_LABELS[f.kategori as keyof typeof KATEGORI_LABELS] ??
+                              f.kategori}
                           </td>
                           <td className="px-4 py-3 text-right font-mono font-semibold text-[var(--color-text-primary)] tabular-nums">
-                            {t.anggaran_nilaian != null ? formatCurrency(t.anggaran_nilaian) : '—'}
+                            {formatCurrency(f.jumlah_pembiayaan)}
                           </td>
-                          <td className="px-4 py-3 text-right font-mono tabular-nums text-[var(--color-text-tertiary)]">
-                            —
+                          <td
+                            className={`px-4 py-3 text-right font-mono tabular-nums ${hasArrears ? 'text-[var(--color-danger)] font-bold bg-[var(--color-danger-subtle)]/30' : 'text-[var(--color-text-tertiary)]'}`}
+                          >
+                            {formatCurrency(baki)}
+                            {totalBayar > 0 && (
+                              <span className="block text-[10px] font-sans font-normal text-emerald-600">
+                                paid {formatCurrency(totalBayar)}
+                              </span>
+                            )}
                           </td>
                           <td className="px-4 py-3">
-                            <span className="inline-flex px-2 py-0.5 rounded-full text-[11px] font-medium border bg-[var(--color-surface-raised)] text-[var(--color-text-tertiary)] border-[var(--color-border)]">
-                              —
+                            <span
+                              className={`inline-flex px-2 py-0.5 rounded-full text-[11px] font-medium border ${STATUS_STYLES[f.status_fasiliti as keyof typeof STATUS_STYLES] ?? ''}`}
+                            >
+                              {STATUS_LABELS[f.status_fasiliti as keyof typeof STATUS_LABELS] ??
+                                f.status_fasiliti}
                             </span>
                           </td>
                           <td className="px-4 py-3 text-center">
                             <Link
-                              href={`/dashboard/tanah-jv/${t.id}`}
+                              href={`/dashboard/fasiliti/${f.id}`}
                               className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] hover:underline min-h-[44px] px-2"
                             >
                               Open
@@ -691,108 +808,109 @@ export default async function FasilitiPage({
                           </td>
                         </tr>
                       )
-                    }
-                    const f = r.fasiliti
-                    const paid = bakiMap.get(f.id)
-                    const totalBayar = paid?.totalBayar ?? 0
-                    const rawBaki = paid ? paid.baki : (f.jumlah_tunggakan_semasa ?? 0)
-                    // Row selesai (cth. settle via asset kosongkan tunggakan): baki
-                    // tidak boleh negatif walaupun rekod bayaran lama masih ada.
-                    const baki =
-                      f.status_fasiliti === 'selesai' ? Math.max(0, rawBaki) : rawBaki
-                    const hasArrears = baki > 0
+                    })}
+                  </tbody>
+                </table>
+              </div>
+              {/* Mobile card list */}
+              <ul className="md:hidden divide-y divide-[var(--color-border)]">
+                {rows.map((r) => {
+                  if (r.kind === 'tanah') {
+                    const t = r.tanah
                     return (
-                      <tr
-                        key={f.id}
-                        className="hover:bg-[var(--color-surface-raised)]/50 transition-colors group"
-                      >
-                        <td className="px-4 py-3">
-                          <span className="font-mono text-xs font-medium text-[var(--color-brand)]">
-                            {f.kod_rujukan}
+                      <li key={`tanah-${t.id}`} className="p-4">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-mono text-xs font-medium text-emerald-700 dark:text-emerald-300 truncate">
+                            {t.no_lot}
                           </span>
-                        </td>
-                        <td className="px-4 py-3">
-                          <p className="font-medium text-[var(--color-text-secondary)] leading-snug">
-                            {f.pembiaya_modal}
-                          </p>
-                        </td>
-                        <td className="px-4 py-3">
-                          <p className="font-semibold text-[var(--color-text-primary)] leading-snug">
-                            {f.nama_peminjam}
-                          </p>
-                        </td>
-                        <td className="px-4 py-3 text-[var(--color-text-secondary)]">
-                          {KATEGORI_LABELS[f.kategori as keyof typeof KATEGORI_LABELS] ?? f.kategori}
-                        </td>
-                        <td className="px-4 py-3 text-right font-mono font-semibold text-[var(--color-text-primary)] tabular-nums">
-                          {formatCurrency(f.jumlah_pembiayaan)}
-                        </td>
-                        <td
-                          className={`px-4 py-3 text-right font-mono tabular-nums ${hasArrears ? 'text-[var(--color-danger)] font-bold bg-[var(--color-danger-subtle)]/30' : 'text-[var(--color-text-tertiary)]'}`}
+                          <span className="inline-flex shrink-0 px-2 py-0.5 rounded-full text-[11px] font-medium border bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30">
+                            Land Lot
+                          </span>
+                        </div>
+                        <p className="mt-1.5 text-sm font-semibold text-[var(--color-text-primary)] leading-snug break-words">
+                          {t.tempat}
+                        </p>
+                        <p className="text-xs text-[var(--color-text-secondary)] break-words mt-0.5">
+                          {[t.bandar_mukim, t.daerah, t.negeri].filter(Boolean).join(', ')}
+                          {t.no_hak_milik ? ` · ${t.no_hak_milik}` : ''}
+                        </p>
+                        <div className="mt-2.5 flex items-end justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--color-text-tertiary)]">
+                              Value
+                            </p>
+                            <p className="text-sm font-mono font-semibold text-[var(--color-text-primary)] tabular-nums break-words">
+                              {t.anggaran_nilaian != null
+                                ? formatCurrency(t.anggaran_nilaian)
+                                : '—'}
+                            </p>
+                          </div>
+                        </div>
+                        <Link
+                          href={`/dashboard/tanah-jv/${t.id}`}
+                          className="mt-2.5 inline-flex w-full min-h-[44px] items-center justify-center gap-1 rounded-lg border border-[var(--color-border)] text-xs font-semibold text-[var(--color-text-primary)]"
                         >
-                          {formatCurrency(baki)}
-                          {totalBayar > 0 && (
-                            <span className="block text-[10px] font-sans font-normal text-emerald-600">
-                              dibayar {formatCurrency(totalBayar)}
-                            </span>
-                          )}
-                        </td>
-                        <td className="px-4 py-3">
-                          <span
-                            className={`inline-flex px-2 py-0.5 rounded-full text-[11px] font-medium border ${STATUS_STYLES[f.status_fasiliti as keyof typeof STATUS_STYLES] ?? ''}`}
-                          >
-                            {STATUS_LABELS[f.status_fasiliti as keyof typeof STATUS_LABELS] ?? f.status_fasiliti}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3 text-center">
-                          <Link
-                            href={`/dashboard/fasiliti/${f.id}`}
-                            className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] hover:underline min-h-[44px] px-2"
-                          >
-                            Open
-                            <ArrowUpRight size={12} />
-                          </Link>
-                        </td>
-                      </tr>
+                          Open
+                          <ArrowUpRight size={12} />
+                        </Link>
+                      </li>
                     )
-                  })}
-                </tbody>
-              </table>
-            </div>
-            {/* Mobile card list */}
-            <ul className="md:hidden divide-y divide-[var(--color-border)]">
-              {rows.map((r) => {
-                if (r.kind === 'tanah') {
-                  const t = r.tanah
+                  }
+                  const f = r.fasiliti
+                  const paid = bakiMap.get(f.id)
+                  const totalBayar = paid?.totalBayar ?? 0
+                  const rawBaki = paid ? paid.baki : (f.jumlah_tunggakan_semasa ?? 0)
+                  const baki = f.status_fasiliti === 'selesai' ? Math.max(0, rawBaki) : rawBaki
+                  const hasArrears = baki > 0
                   return (
-                    <li key={`tanah-${t.id}`} className="p-4">
+                    <li key={f.id} className="p-4">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-mono text-xs font-medium text-emerald-700 dark:text-emerald-300 truncate">
-                          {t.no_lot}
+                        <span className="font-mono text-xs font-medium text-[var(--color-brand)] truncate">
+                          {f.kod_rujukan}
                         </span>
-                        <span className="inline-flex shrink-0 px-2 py-0.5 rounded-full text-[11px] font-medium border bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30">
-                          Tanah Lot
+                        <span
+                          className={`inline-flex shrink-0 px-2 py-0.5 rounded-full text-[11px] font-medium border ${STATUS_STYLES[f.status_fasiliti as keyof typeof STATUS_STYLES] ?? ''}`}
+                        >
+                          {STATUS_LABELS[f.status_fasiliti as keyof typeof STATUS_LABELS] ??
+                            f.status_fasiliti}
                         </span>
                       </div>
                       <p className="mt-1.5 text-sm font-semibold text-[var(--color-text-primary)] leading-snug break-words">
-                        {t.tempat}
+                        {f.pembiaya_modal}
                       </p>
                       <p className="text-xs text-[var(--color-text-secondary)] break-words mt-0.5">
-                        {[t.bandar_mukim, t.daerah, t.negeri].filter(Boolean).join(', ')}
-                        {t.no_hak_milik ? ` · ${t.no_hak_milik}` : ''}
+                        {f.nama_peminjam}
+                      </p>
+                      <p className="text-[11px] text-[var(--color-text-tertiary)] truncate mt-0.5">
+                        {KATEGORI_LABELS[f.kategori as keyof typeof KATEGORI_LABELS] ?? f.kategori}
                       </p>
                       <div className="mt-2.5 flex items-end justify-between gap-2">
                         <div className="min-w-0">
                           <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--color-text-tertiary)]">
-                            Value
+                            Financing
                           </p>
                           <p className="text-sm font-mono font-semibold text-[var(--color-text-primary)] tabular-nums break-words">
-                            {t.anggaran_nilaian != null ? formatCurrency(t.anggaran_nilaian) : '—'}
+                            {formatCurrency(f.jumlah_pembiayaan)}
                           </p>
+                        </div>
+                        <div className="text-right shrink-0">
+                          <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--color-text-tertiary)]">
+                            Balance
+                          </p>
+                          <p
+                            className={`text-sm font-mono tabular-nums break-words ${hasArrears ? 'text-[var(--color-danger)] font-bold' : 'text-[var(--color-text-tertiary)]'}`}
+                          >
+                            {formatCurrency(baki)}
+                          </p>
+                          {totalBayar > 0 && (
+                            <p className="text-[10px] font-sans text-emerald-600">
+                              paid {formatCurrency(totalBayar)}
+                            </p>
+                          )}
                         </div>
                       </div>
                       <Link
-                        href={`/dashboard/tanah-jv/${t.id}`}
+                        href={`/dashboard/fasiliti/${f.id}`}
                         className="mt-2.5 inline-flex w-full min-h-[44px] items-center justify-center gap-1 rounded-lg border border-[var(--color-border)] text-xs font-semibold text-[var(--color-text-primary)]"
                       >
                         Open
@@ -800,69 +918,8 @@ export default async function FasilitiPage({
                       </Link>
                     </li>
                   )
-                }
-                const f = r.fasiliti
-                const paid = bakiMap.get(f.id)
-                const totalBayar = paid?.totalBayar ?? 0
-                const rawBaki = paid ? paid.baki : (f.jumlah_tunggakan_semasa ?? 0)
-                const baki =
-                  f.status_fasiliti === 'selesai' ? Math.max(0, rawBaki) : rawBaki
-                const hasArrears = baki > 0
-                return (
-                  <li key={f.id} className="p-4">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-xs font-medium text-[var(--color-brand)] truncate">
-                        {f.kod_rujukan}
-                      </span>
-                      <span
-                        className={`inline-flex shrink-0 px-2 py-0.5 rounded-full text-[11px] font-medium border ${STATUS_STYLES[f.status_fasiliti as keyof typeof STATUS_STYLES] ?? ''}`}
-                      >
-                        {STATUS_LABELS[f.status_fasiliti as keyof typeof STATUS_LABELS] ?? f.status_fasiliti}
-                      </span>
-                    </div>
-                    <p className="mt-1.5 text-sm font-semibold text-[var(--color-text-primary)] leading-snug break-words">
-                      {f.pembiaya_modal}
-                    </p>
-                    <p className="text-xs text-[var(--color-text-secondary)] break-words mt-0.5">
-                      {f.nama_peminjam}
-                    </p>
-                    <p className="text-[11px] text-[var(--color-text-tertiary)] truncate mt-0.5">
-                      {KATEGORI_LABELS[f.kategori as keyof typeof KATEGORI_LABELS] ?? f.kategori}
-                    </p>
-                    <div className="mt-2.5 flex items-end justify-between gap-2">
-                      <div className="min-w-0">
-                        <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--color-text-tertiary)]">
-                          Financing
-                        </p>
-                        <p className="text-sm font-mono font-semibold text-[var(--color-text-primary)] tabular-nums break-words">
-                          {formatCurrency(f.jumlah_pembiayaan)}
-                        </p>
-                      </div>
-                      <div className="text-right shrink-0">
-                        <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--color-text-tertiary)]">
-                          Baki
-                        </p>
-                        <p className={`text-sm font-mono tabular-nums break-words ${hasArrears ? 'text-[var(--color-danger)] font-bold' : 'text-[var(--color-text-tertiary)]'}`}>
-                          {formatCurrency(baki)}
-                        </p>
-                        {totalBayar > 0 && (
-                          <p className="text-[10px] font-sans text-emerald-600">
-                            dibayar {formatCurrency(totalBayar)}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                    <Link
-                      href={`/dashboard/fasiliti/${f.id}`}
-                      className="mt-2.5 inline-flex w-full min-h-[44px] items-center justify-center gap-1 rounded-lg border border-[var(--color-border)] text-xs font-semibold text-[var(--color-text-primary)]"
-                    >
-                      Open
-                      <ArrowUpRight size={12} />
-                    </Link>
-                  </li>
-                )
-              })}
-            </ul>
+                })}
+              </ul>
             </>
           )}
 

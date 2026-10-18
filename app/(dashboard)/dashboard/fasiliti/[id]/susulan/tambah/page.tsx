@@ -1,8 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import { tambahSusulan } from '@/lib/actions/susulan'
-import Link from 'next/link'
-import { ArrowLeft } from 'lucide-react'
+import { BackButton } from '@/components/ui/back-button'
 import { LampiranInput } from '@/components/susulan/LampiranInput'
 import { ActionForm } from '@/components/forms/ActionForm'
 import { SubmitButton } from '@/components/ui/SubmitButton'
@@ -53,12 +52,11 @@ export default async function TambahSusulanPage({ params }: { params: Promise<{ 
     <div className="max-w-xl">
       {/* Header */}
       <div className="flex items-center gap-3 mb-6">
-        <Link
-          href={`/dashboard/fasiliti/${id}`}
-          className="w-8 h-8 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] flex items-center justify-center text-[var(--color-text-tertiary)] hover:bg-[var(--color-surface-raised)] transition-colors"
-        >
-          <ArrowLeft size={15} />
-        </Link>
+        <BackButton
+          fallbackHref={`/dashboard/fasiliti/${id}`}
+          ariaLabel="Back to facility"
+          className="w-8 h-8 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] flex items-center justify-center text-[var(--color-text-tertiary)] hover:bg-[var(--color-surface-raised)] transition-colors cursor-pointer"
+        />
         <div>
           <h1 className="text-xl font-semibold tracking-tight text-[var(--color-text-primary)]">
             Add Follow-up
@@ -121,12 +119,13 @@ export default async function TambahSusulanPage({ params }: { params: Promise<{ 
         {/* Actions */}
         <div className="flex items-center gap-3">
           <SubmitButton>Save follow-up</SubmitButton>
-          <Link
-            href={`/dashboard/fasiliti/${id}`}
-            className="px-5 py-2.5 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] text-sm text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-raised)] transition-colors"
+          <BackButton
+            fallbackHref={`/dashboard/fasiliti/${id}`}
+            ariaLabel="Cancel"
+            className="px-5 py-2.5 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] text-sm text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-raised)] transition-colors cursor-pointer"
           >
             Cancel
-          </Link>
+          </BackButton>
         </div>
       </ActionForm>
     </div>

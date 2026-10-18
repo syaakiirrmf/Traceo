@@ -4,6 +4,8 @@ import React, { useState } from 'react'
 import { Sidebar } from '@/components/dashboard/Sidebar'
 import { TopBar } from '@/components/dashboard/TopBar'
 import { PageTransitionShell } from '@/components/dashboard/PageTransitionShell'
+import { IdleLogoutGuard } from '@/components/auth/IdleLogoutGuard'
+import { TabLogoutGuard } from '@/components/auth/TabLogoutGuard'
 import type { SusulanNotification } from '@/lib/notifications'
 import type { User } from '@/types'
 
@@ -53,6 +55,8 @@ export function DashboardShell({
           <PageTransitionShell>{children}</PageTransitionShell>
         </main>
       </div>
+      <IdleLogoutGuard />
+      <TabLogoutGuard />
     </div>
   )
 }

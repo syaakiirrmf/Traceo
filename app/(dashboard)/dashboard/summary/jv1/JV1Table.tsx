@@ -7,6 +7,7 @@ import { dash, formatRM, calculateLTV, STATUS_CONFIG } from '../_helpers'
 import { FormulaTooltip, ToggleColumnsButton, StatusBadge } from '../_components'
 import { TableSearch, TableSelect, matchesQuery } from '@/components/table/TableSearch'
 import { KadarDividen } from '@/components/table/KadarDividen'
+import { effectiveArrears } from '@/lib/arrears'
 import type { Fasiliti } from '@/types'
 
 function SortIcon({
@@ -20,11 +21,7 @@ function SortIcon({
 }) {
   if (sortKey !== colKey)
     return <span className="ml-1 text-[var(--color-text-tertiary)] opacity-40">⇅</span>
-  return (
-    <span className="ml-1 text-[var(--color-brand)]">
-      {sortDir === 'asc' ? '↑' : '↓'}
-    </span>
-  )
+  return <span className="ml-1 text-[var(--color-brand)]">{sortDir === 'asc' ? '↑' : '↓'}</span>
 }
 
 export function JV1Table({ rows }: { rows: Partial<Fasiliti>[] }) {
@@ -84,7 +81,7 @@ export function JV1Table({ rows }: { rows: Partial<Fasiliti>[] }) {
   const totalTunggakanDiv = visibleRows.reduce((s, f) => s + (f.tunggakan_dividen ?? 0), 0)
   const totalCajLewat = visibleRows.reduce((s, f) => s + (f.caj_lewat ?? 0), 0)
   const totalBayaranTambahan = visibleRows.reduce((s, f) => s + (f.bayaran_tambahan ?? 0), 0)
-  const totalTunggakan = visibleRows.reduce((s, f) => s + (f.jumlah_tunggakan_semasa ?? 0), 0)
+  const totalTunggakan = visibleRows.reduce((s, f) => s + effectiveArrears(f), 0)
 
   return (
     <div className="space-y-3">
@@ -137,7 +134,8 @@ export function JV1Table({ rows }: { rows: Partial<Fasiliti>[] }) {
                   onClick={() => handleSort('nama_peminjam')}
                 >
                   <span className="flex items-center">
-                    Borrower Name &amp; Code <SortIcon colKey="nama_peminjam" sortKey={sortKey} sortDir={sortDir} />
+                    Borrower Name &amp; Code{' '}
+                    <SortIcon colKey="nama_peminjam" sortKey={sortKey} sortDir={sortDir} />
                   </span>
                 </th>
                 <th
@@ -178,7 +176,8 @@ export function JV1Table({ rows }: { rows: Partial<Fasiliti>[] }) {
                   onClick={() => handleSort('jumlah_pembiayaan')}
                 >
                   <span className="flex items-center justify-end">
-                    Total Financing (RM) <span className="font-semibold text-[var(--color-text-primary)]">(A)</span>
+                    Total Financing (RM){' '}
+                    <span className="font-semibold text-[var(--color-text-primary)]">(A)</span>
                     <SortIcon colKey="jumlah_pembiayaan" sortKey={sortKey} sortDir={sortDir} />
                   </span>
                 </th>
@@ -222,7 +221,11 @@ export function JV1Table({ rows }: { rows: Partial<Fasiliti>[] }) {
                     <span>Total Arrears (RM)</span>
                     <span className="font-semibold text-[var(--color-text-primary)] ml-1">(E)</span>
                     <FormulaTooltip content="Total Arrears (E) includes the outstanding capital balance & approved current claims." />
-                    <SortIcon colKey="jumlah_tunggakan_semasa" sortKey={sortKey} sortDir={sortDir} />
+                    <SortIcon
+                      colKey="jumlah_tunggakan_semasa"
+                      sortKey={sortKey}
+                      sortDir={sortDir}
+                    />
                   </div>
                 </th>
 

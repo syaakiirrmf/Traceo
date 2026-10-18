@@ -1,7 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { redirect, notFound } from 'next/navigation'
-import Link from 'next/link'
-import { ArrowLeft, Download, FileText } from 'lucide-react'
+import { BackButton } from '@/components/ui/back-button'
+import { Download, FileText } from 'lucide-react'
 import { formatCurrency, formatDate } from '@/lib/utils'
 import { hasPermission } from '@/lib/auth/permissions'
 import type { Lampiran } from '@/types'
@@ -58,8 +58,11 @@ export default async function KronologiPage({ params }: { params: Promise<{ id: 
     supabase.from('fasiliti').select('*').eq('id', id).single(),
     supabase
       .from('susulan')
-      .select('*, dicatat_oleh_user:users!susulan_dicatat_oleh_fkey(nama), lampiran(*)', { count: 'exact' })
+      .select('*, dicatat_oleh_user:users!susulan_dicatat_oleh_fkey(nama), lampiran(*)', {
+        count: 'exact',
+      })
       .eq('fasiliti_id', id)
+      .neq('status_kelulusan', 'ditolak')
       .order('tarikh_susulan', { ascending: true })
       .limit(200),
   ])
@@ -70,12 +73,11 @@ export default async function KronologiPage({ params }: { params: Promise<{ id: 
     <div className="max-w-3xl">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-start gap-3 sm:gap-4 mb-6">
-        <Link
-          href={`/dashboard/fasiliti/${id}`}
-          className="mt-1 w-8 h-8 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] flex items-center justify-center text-[var(--color-text-tertiary)] hover:bg-[var(--color-surface-raised)] transition-colors flex-shrink-0"
-        >
-          <ArrowLeft size={15} />
-        </Link>
+        <BackButton
+          fallbackHref={`/dashboard/fasiliti/${id}`}
+          ariaLabel="Back to facility"
+          className="mt-1 w-8 h-8 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] flex items-center justify-center text-[var(--color-text-tertiary)] hover:bg-[var(--color-surface-raised)] transition-colors flex-shrink-0 cursor-pointer"
+        />
         <div className="flex-1">
           <h1 className="text-xl font-semibold tracking-tight text-[var(--color-text-primary)]">
             Chronology Preview
@@ -138,7 +140,9 @@ export default async function KronologiPage({ params }: { params: Promise<{ id: 
                   <td className="py-2 pr-4 font-medium text-[var(--color-text-secondary)] w-[40%]">
                     {label}
                   </td>
-                  <td className="py-2 text-[var(--color-text-primary)] break-words min-w-0">{value}</td>
+                  <td className="py-2 text-[var(--color-text-primary)] break-words min-w-0">
+                    {value}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -148,7 +152,8 @@ export default async function KronologiPage({ params }: { params: Promise<{ id: 
         {/* Susulan entries */}
         <div className="px-4 sm:px-8 py-6">
           <h3 className="text-sm font-semibold text-[var(--color-text-primary)] uppercase tracking-wider mb-5">
-            Follow-up Chronology ({susulan?.length ?? 0}{(susulanTotal ?? 0) > (susulan?.length ?? 0) ? ` of ${susulanTotal}` : ''} records)
+            Follow-up Chronology ({susulan?.length ?? 0}
+            {(susulanTotal ?? 0) > (susulan?.length ?? 0) ? ` of ${susulanTotal}` : ''} records)
           </h3>
 
           {!susulan || susulan.length === 0 ? (

@@ -4,11 +4,12 @@ import { z } from 'zod'
 
 // ─── Kongsi ──────────────────────────────────────────────────────────────────
 
-const uuid = z.uuid('ID tidak sah')
-const tarikh = z
-  .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/, 'Tarikh tidak sah (YYYY-MM-DD)')
-const wang = z.coerce.number().min(0, 'Nilai tidak boleh negatif').max(999_999_999_999, 'Nilai terlalu besar')
+const uuid = z.uuid('Invalid ID')
+const tarikh = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Invalid date (YYYY-MM-DD)')
+const wang = z.coerce
+  .number()
+  .min(0, 'Value cannot be negative')
+  .max(999_999_999_999, 'Value is too large')
 
 export const KATEGORI = ['jv_syarikat', 'jv_tanah', 'pinjaman_individu'] as const
 export const STATUS_FASILITI = ['aktif', 'tertunggak', 'tindakan_guaman', 'selesai'] as const
@@ -21,32 +22,36 @@ export const PERANAN = ['admin', 'pengurus', 'pegawai_susulan', 'viewer'] as con
 // ─── Fasiliti ────────────────────────────────────────────────────────────────
 
 const fasilitiBase = z.object({
-  kategori: z.enum(KATEGORI, 'Kategori tidak sah'),
-  pembiaya_modal: z.string().trim().min(1, 'Pembiaya modal diperlukan').max(200),
-  nama_peminjam: z.string().trim().min(1, 'Nama peminjam diperlukan').max(200),
+  kategori: z.enum(KATEGORI, 'Invalid category'),
+  pembiaya_modal: z.string().trim().min(1, 'Capital funder is required').max(200),
+  nama_peminjam: z.string().trim().min(1, 'Borrower name is required').max(200),
   jumlah_pembiayaan: wang,
   tarikh_mula: tarikh,
   tarikh_tamat: z.union([tarikh, z.literal(''), z.null()]).transform((v) => v || null),
   ringkasan_cagaran: z.string().trim().max(2000).default(''),
-  nilai_cagaran: z.union([z.coerce.number().min(0), z.literal(''), z.nan(), z.null()]).transform((v) =>
-    typeof v === 'number' && Number.isFinite(v) ? v : null
-  ),
+  nilai_cagaran: z
+    .union([z.coerce.number().min(0), z.literal(''), z.nan(), z.null()])
+    .transform((v) => (typeof v === 'number' && Number.isFinite(v) ? v : null)),
   // Kosong (''/null/undefined) → undefined supaya auto-compute dalam
   // buildFasilitiPayload jalan ("Leave blank to auto-compute"). Tanpa preprocess,
   // z.coerce.number() tukar '' → 0 dan auto-compute tidak pernah trigger.
   jumlah_tunggakan_semasa: z
     .preprocess(
       (v) => (v === '' || v === null || v === undefined ? undefined : v),
-      z.coerce.number().min(0, 'Nilai tidak boleh negatif').max(999_999_999_999, 'Nilai terlalu besar').optional()
+      z.coerce
+        .number()
+        .min(0, 'Value cannot be negative')
+        .max(999_999_999_999, 'Value is too large')
+        .optional()
     )
     .transform((v) => (typeof v === 'number' && Number.isFinite(v) ? v : undefined)),
-  status_fasiliti: z.enum(STATUS_FASILITI, 'Status tidak sah'),
+  status_fasiliti: z.enum(STATUS_FASILITI, 'Invalid status'),
   cara_selesai: z
     .union([z.enum(CARA_SELESAI), z.literal(''), z.null()])
     .optional()
     .transform((v) => (v ? (v as (typeof CARA_SELESAI)[number]) : null)),
   catatan_am: z.string().trim().max(5000).nullable().default(null),
-  kadar_dividen: z.string().trim().max(200).nullable().default(null),
+  kadar_dividen: z.string().trim().max(2000).nullable().default(null),
   perkongsian_keuntungan: wang.default(0),
   tunggakan_dividen: wang.default(0),
   caj_lewat: wang.default(0),
@@ -58,47 +63,110 @@ const fasilitiBase = z.object({
   tahun_projek: z
     .union([z.coerce.number().int().min(1900).max(2100), z.literal(''), z.nan(), z.null()])
     .transform((v) => (typeof v === 'number' && Number.isInteger(v) ? v : null)),
-  pegawai_ids: z.array(uuid).max(20, 'Maksimum 20 pegawai').default([]),
+  pegawai_ids: z.array(uuid).max(20, 'Maximum 20 officers').default([]),
 })
 
 export const fasilitiSchema = fasilitiBase.superRefine((v, ctx) => {
   if (v.tarikh_tamat && v.tarikh_tamat < v.tarikh_mula) {
-    ctx.addIssue({ code: 'custom', message: 'Tarikh tamat mesti selepas tarikh mula', path: ['tarikh_tamat'] })
+    ctx.addIssue({
+      code: 'custom',
+      message: 'End date must be after start date',
+      path: ['tarikh_tamat'],
+    })
   }
 })
 
 export type FasilitiInput = z.infer<typeof fasilitiSchema>
+
+// ─── Waived by MD ────────────────────────────────────────────────────────────
+// Pengecualian oleh MD: jumlah + sebab wajib bersama. Jumlah > 0 mesti ada
+// sebab (supaya setiap waiver boleh diaudit siapa/kenapa). Dihantar sebagai
+// medan berasingan dari fasilitiSchema supaya borang tambah tidak perlu
+// menyentuhnya — hanya edit yang guna.
+export const waiveMdSchema = z
+  .object({
+    jumlah_waive_md: wang.default(0),
+    sebab_waive_md: z.string().trim().max(500, 'Reason must be at most 500 characters').nullable().default(null),
+  })
+  .superRefine((v, ctx) => {
+    if (v.jumlah_waive_md > 0 && !v.sebab_waive_md) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Reason is required when a waiver amount is present',
+        path: ['sebab_waive_md'],
+      })
+    }
+  })
+
+export type WaiveMdInput = z.infer<typeof waiveMdSchema>
 
 // ─── Susulan ─────────────────────────────────────────────────────────────────
 
 const todayStr = () => new Date().toISOString().slice(0, 10)
 
 export const susulanSchema = z.object({
-  tarikh_susulan: tarikh.refine((v) => v <= todayStr(), 'Tarikh susulan tidak boleh pada masa depan'),
-  catatan: z.string().trim().min(1, 'Catatan diperlukan').max(5000, 'Catatan maksimum 5000 aksara'),
+  tarikh_susulan: tarikh.refine(
+    (v) => v <= todayStr(),
+    'Follow-up date cannot be in the future'
+  ),
+  catatan: z.string().trim().min(1, 'Note is required').max(5000, 'Note must be at most 5000 characters'),
 })
 
-export const BAYARAN_JENIS = ['modal', 'dividen', 'caj_lewat', 'lain'] as const
+export const BAYARAN_JENIS = ['modal', 'dividen', 'caj_lewat', 'lain', 'na'] as const
 
 export const bayaranSchema = z.object({
-  tarikh_bayar: tarikh.refine((v) => v <= todayStr(), 'Tarikh bayaran tidak boleh pada masa depan'),
-  jumlah: z.coerce.number().min(0.01, 'Jumlah mesti melebihi 0').max(999_999_999_999, 'Nilai terlalu besar'),
+  tarikh_bayar: tarikh.refine((v) => v <= todayStr(), 'Payment date cannot be in the future'),
+  jumlah: z.coerce
+    .number()
+    .min(0.01, 'Amount must be greater than 0')
+    .max(999_999_999_999, 'Value is too large'),
   jenis: z.enum(BAYARAN_JENIS),
-  catatan: z.string().trim().max(1000, 'Remark maksimum 1000 aksara').nullable().default(null),
+  catatan: z.string().trim().max(1000, 'Remark must be at most 1000 characters').nullable().default(null),
 })
 
 export type BayaranInput = z.infer<typeof bayaranSchema>
+
+// ─── Perbelanjaan projek ─────────────────────────────────────────────────────
+// Rekod duit keluar dulu untuk projek/JV. Baki nak suruh JV bayar =
+// jumlah_keluar − jumlah_bayar (dikira di app, tidak disimpan).
+// Bayar tidak boleh melebihi keluar — lebihan = data salah.
+export const perbelanjaanSchema = z
+  .object({
+    tarikh: tarikh.refine((v) => v <= todayStr(), 'Date cannot be in the future'),
+    perkara: z.string().trim().min(1, 'Item is required').max(500, 'Item must be at most 500 characters'),
+    jumlah_keluar: z.coerce
+      .number()
+      .min(0.01, 'Outgoing amount must be greater than 0')
+      .max(999_999_999_999, 'Value is too large'),
+    jumlah_bayar: z.coerce
+      .number()
+      .min(0, 'Paid amount cannot be negative')
+      .max(999_999_999_999, 'Value is too large')
+      .default(0),
+    catatan: z.string().trim().max(1000, 'Remark must be at most 1000 characters').nullable().default(null),
+  })
+  .superRefine((v, ctx) => {
+    if (v.jumlah_bayar > v.jumlah_keluar) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Paid amount cannot exceed outgoing amount',
+        path: ['jumlah_bayar'],
+      })
+    }
+  })
+
+export type PerbelanjaanInput = z.infer<typeof perbelanjaanSchema>
 
 export type SusulanInput = z.infer<typeof susulanSchema>
 
 // ─── Tanah JV ────────────────────────────────────────────────────────────────
 
 export const tanahSchema = z.object({
-  negeri: z.string().trim().min(1, 'Negeri diperlukan').max(100),
-  daerah: z.string().trim().min(1, 'Daerah diperlukan').max(100),
-  bandar_mukim: z.string().trim().min(1, 'Bandar/mukim diperlukan').max(100),
-  tempat: z.string().trim().min(1, 'Tempat diperlukan').max(200),
-  no_lot: z.string().trim().min(1, 'No. lot diperlukan').max(100),
+  negeri: z.string().trim().min(1, 'State is required').max(100),
+  daerah: z.string().trim().min(1, 'District is required').max(100),
+  bandar_mukim: z.string().trim().min(1, 'Town/mukim is required').max(100),
+  tempat: z.string().trim().min(1, 'Place is required').max(200),
+  no_lot: z.string().trim().min(1, 'Lot no. is required').max(100),
   tarikh_daftar: z.union([tarikh, z.literal(''), z.null()]).transform((v) => v || null),
   no_hak_milik: z.string().trim().max(100).nullable().default(null),
   luas_meter_persegi: z
@@ -115,14 +183,14 @@ export type TanahInput = z.infer<typeof tanahSchema>
 // ─── Pengguna ────────────────────────────────────────────────────────────────
 
 export const ciptaPenggunaSchema = z.object({
-  emel: z.email('Emel tidak sah').max(200),
-  nama: z.string().trim().min(3, 'Nama minimum 3 aksara').max(200),
-  peranan: z.enum(PERANAN, 'Peranan tidak sah'),
+  emel: z.email('Invalid email').max(200),
+  nama: z.string().trim().min(3, 'Name must be at least 3 characters').max(200),
+  peranan: z.enum(PERANAN, 'Invalid role'),
 })
 
 export const kemaskiniPenggunaSchema = ciptaPenggunaSchema.extend({ id: uuid })
 
-export const pegawaiIdsSchema = z.array(uuid).max(20, 'Maksimum 20 pegawai')
+export const pegawaiIdsSchema = z.array(uuid).max(20, 'Maximum 20 officers')
 
 // ─── Pembantu FormData ───────────────────────────────────────────────────────
 
@@ -138,5 +206,5 @@ export function parseOrThrow<T>(schema: z.ZodType<T>, data: unknown): T {
   const res = schema.safeParse(data)
   if (res.success) return res.data
   const first = res.error.issues[0]
-  throw new Error(first?.message ?? 'Input tidak sah')
+  throw new Error(first?.message ?? 'Invalid input')
 }

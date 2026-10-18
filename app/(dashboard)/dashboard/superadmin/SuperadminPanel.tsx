@@ -166,7 +166,7 @@ const FEATURE_REGISTRY: { key: FeatureKey; title: string; desc: string; category
   {
     key: 'urus_pengguna',
     title: 'Manage Accounts & User Roles',
-    desc: 'Create and update other users\' roles.',
+    desc: "Create and update other users' roles.",
     category: 'Administration',
   },
 ]
@@ -196,7 +196,10 @@ export function SuperadminPanel({
   const [featureOverrides, setFeatureOverrides] = useState<FeatureAccess[]>(initialFeatureOverrides)
   const [pageOverrides, setPageOverrides] = useState<PageAccess[]>(initialPageOverrides)
 
-  const [statusMessage, setStatusMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null)
+  const [statusMessage, setStatusMessage] = useState<{
+    text: string
+    type: 'success' | 'error'
+  } | null>(null)
 
   const selectedUser = users.find((u) => u.id === selectedUserId)
 
@@ -286,7 +289,9 @@ export function SuperadminPanel({
       })
 
       if (!res.ok) throw new Error('Failed to update page access')
-      showStatus(`Page access for ${pagePath} changed to ${newAllowed ? 'ALLOWED' : 'BLOCKED (Under Dev)'}`)
+      showStatus(
+        `Page access for ${pagePath} changed to ${newAllowed ? 'ALLOWED' : 'BLOCKED (Under Dev)'}`
+      )
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'An error occurred'
       showStatus(message, 'error')
@@ -403,14 +408,20 @@ export function SuperadminPanel({
     try {
       await Promise.all([
         ...PAGE_REGISTRY.map((p) =>
-          fetch(`/api/superadmin/page-access?user_id=${selectedUser.id}&page_path=${encodeURIComponent(p.path)}`, {
-            method: 'DELETE',
-          })
+          fetch(
+            `/api/superadmin/page-access?user_id=${selectedUser.id}&page_path=${encodeURIComponent(p.path)}`,
+            {
+              method: 'DELETE',
+            }
+          )
         ),
         ...FEATURE_REGISTRY.map((f) =>
-          fetch(`/api/superadmin/feature-access?user_id=${selectedUser.id}&feature_key=${encodeURIComponent(f.key)}`, {
-            method: 'DELETE',
-          })
+          fetch(
+            `/api/superadmin/feature-access?user_id=${selectedUser.id}&feature_key=${encodeURIComponent(f.key)}`,
+            {
+              method: 'DELETE',
+            }
+          )
         ),
       ])
       showStatus(`All custom controls for ${selectedUser.nama} have been reset to defaults.`)
@@ -439,8 +450,9 @@ export function SuperadminPanel({
               Access Control &amp; Development Center
             </h1>
             <p className="mt-1 text-xs sm:text-sm text-slate-300 max-w-2xl leading-relaxed">
-              Control access rights for each user individually. If a page or feature is blocked,
-              the user will see an elegant <strong>&quot;Module Under Development&quot;</strong> screen without raising any doubt.
+              Control access rights for each user individually. If a page or feature is blocked, the
+              user will see an elegant <strong>&quot;Module Under Development&quot;</strong> screen
+              without raising any doubt.
             </p>
           </div>
 
@@ -449,9 +461,7 @@ export function SuperadminPanel({
               <p className="text-[10px] uppercase font-bold tracking-wider text-slate-400">
                 System Users
               </p>
-              <p className="text-lg font-black font-fustat text-white">
-                {users.length} Accounts
-              </p>
+              <p className="text-lg font-black font-fustat text-white">{users.length} Accounts</p>
             </div>
           </div>
         </div>
@@ -534,7 +544,8 @@ export function SuperadminPanel({
                 const userFeatureOverridesCount = featureOverrides.filter(
                   (f) => f.user_id === u.id && !f.is_allowed
                 ).length
-                const hasRestrictedGates = userPageOverridesCount > 0 || userFeatureOverridesCount > 0
+                const hasRestrictedGates =
+                  userPageOverridesCount > 0 || userFeatureOverridesCount > 0
 
                 return (
                   <button
@@ -623,7 +634,10 @@ export function SuperadminPanel({
                       </span>
                     </div>
                     <p className="text-xs text-[var(--color-text-tertiary)] mt-0.5">
-                      {selectedUser.emel} &bull; ID: <code className="text-[10px] bg-[var(--color-bg)] px-1 rounded">{selectedUser.id.substring(0, 8)}...</code>
+                      {selectedUser.emel} &bull; ID:{' '}
+                      <code className="text-[10px] bg-[var(--color-bg)] px-1 rounded">
+                        {selectedUser.id.substring(0, 8)}...
+                      </code>
                     </p>
                   </div>
                 </div>
@@ -713,8 +727,8 @@ export function SuperadminPanel({
                               !isAllowed
                                 ? 'border-amber-500/30 bg-amber-500/[0.04]'
                                 : isOverridden
-                                ? 'border-[#0066FF]/30 bg-[#0066FF]/[0.03]'
-                                : 'border-[var(--color-border)] bg-[var(--color-bg)]'
+                                  ? 'border-[#0066FF]/30 bg-[#0066FF]/[0.03]'
+                                  : 'border-[var(--color-border)] bg-[var(--color-bg)]'
                             )}
                           >
                             <div className="flex items-start gap-3 min-w-0">
@@ -802,8 +816,8 @@ export function SuperadminPanel({
                               !isAllowed
                                 ? 'border-amber-500/30 bg-amber-500/[0.04]'
                                 : isOverridden
-                                ? 'border-[#0066FF]/30 bg-[#0066FF]/[0.03]'
-                                : 'border-[var(--color-border)] bg-[var(--color-bg)]'
+                                  ? 'border-[#0066FF]/30 bg-[#0066FF]/[0.03]'
+                                  : 'border-[var(--color-border)] bg-[var(--color-bg)]'
                             )}
                           >
                             <div className="min-w-0">
@@ -865,7 +879,9 @@ export function SuperadminPanel({
           ) : (
             <div className="rounded-2xl border border-dashed border-[var(--color-border)] p-12 text-center text-[var(--color-text-tertiary)]">
               <Users size={32} className="mx-auto mb-2 opacity-50" />
-              <p className="text-sm font-semibold">Please select a user from the list on the left</p>
+              <p className="text-sm font-semibold">
+                Please select a user from the list on the left
+              </p>
             </div>
           )}
         </div>

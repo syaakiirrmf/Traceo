@@ -31,9 +31,14 @@ export default async function EditFasilitiPage({ params }: { params: Promise<{ i
 
   // Tajuk + butang Save/Cancel disediakan oleh sticky bar dalam borang
   // (EditFasilitiForm) — tiada header pendua di sini.
+  // Seksyen waiver hanya boleh diubah superadmin/admin/pengurus (selaras RPC + action).
+  const canSetWaiver =
+    userProfile.peranan === 'superadmin' ||
+    userProfile.peranan === 'admin' ||
+    userProfile.peranan === 'pengurus'
   return (
     <div className="max-w-3xl">
-      <EditFasilitiForm fasilitiId={id} fasiliti={fasiliti} />
+      <EditFasilitiForm fasilitiId={id} fasiliti={fasiliti} canSetWaiver={canSetWaiver} />
     </div>
   )
 }

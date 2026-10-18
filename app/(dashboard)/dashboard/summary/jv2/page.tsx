@@ -3,11 +3,13 @@ import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import { ArrowLeft, Plus } from 'lucide-react'
 import { formatRM } from '../_helpers'
+import { effectiveArrears } from '@/lib/arrears'
 import { JV2Table } from './JV2Table'
 import { hasPermission } from '@/lib/auth/permissions'
 import type { Metadata } from 'next'
 
 export const metadata: Metadata = { title: 'Land JV — Land Joint Venture' }
+export const dynamic = 'force-dynamic'
 
 export default async function SummaryJV2Page() {
   const supabase = await createClient()
@@ -25,7 +27,7 @@ export default async function SummaryJV2Page() {
   const { data: fasiliti } = await supabase
     .from('fasiliti')
     .select(
-      'id, kod_rujukan, pembiaya_modal, nama_peminjam, jumlah_pembiayaan, perkongsian_keuntungan, tunggakan_dividen, bayaran_tambahan, jumlah_tunggakan_semasa, ringkasan_cagaran, penama_aset, status_pindahmilik, status_fasiliti, harga_jualan, catatan_am, dikemaskini_pada'
+      'id, kod_rujukan, pembiaya_modal, nama_peminjam, jumlah_pembiayaan, perkongsian_keuntungan, tunggakan_dividen, bayaran_tambahan, jumlah_tunggakan_semasa, jumlah_waive_md, ringkasan_cagaran, penama_aset, status_pindahmilik, status_fasiliti, harga_jualan, catatan_am, dikemaskini_pada'
     )
     .eq('kategori', 'jv_tanah')
     .order('dicipta_pada', { ascending: true })
@@ -33,7 +35,7 @@ export default async function SummaryJV2Page() {
   const rows = fasiliti ?? []
 
   const totalPembiayaan = rows.reduce((s, f) => s + (f.jumlah_pembiayaan ?? 0), 0)
-  const totalTunggakan = rows.reduce((s, f) => s + (f.jumlah_tunggakan_semasa ?? 0), 0)
+  const totalTunggakan = rows.reduce((s, f) => s + effectiveArrears(f), 0)
   const canAdd = hasPermission(userProfile.peranan, 'tambah_fasiliti')
 
   return (

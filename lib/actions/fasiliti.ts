@@ -5,7 +5,15 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { hasPermission } from '@/lib/auth/permissions'
 import { rateLimitAction } from '@/lib/ratelimit'
-import { fasilitiSchema, fd, parseOrThrow, pegawaiIdsSchema, type FasilitiInput } from '@/lib/validation'
+import {
+  fasilitiSchema,
+  fd,
+  parseOrThrow,
+  pegawaiIdsSchema,
+  waiveMdSchema,
+  type FasilitiInput,
+} from '@/lib/validation'
+import { buildPerubahan, FASILITI_DIFF_FIELDS } from '@/lib/audit-describe'
 import { sendOverdueEmail, getAdminEmails } from '@/lib/email'
 
 async function getCurrentUser() {
@@ -59,20 +67,28 @@ function buildFasilitiPayload(formData: FormData) {
 
   // ─── Category-aware arrears computation (manual override wins) ─────────────
   // JV3: C = A + B | JV Tanah: E = A+B+C+D | JV1: E = A+B+C+D
+  // Selesai = cleared: fasiliti yang ditanda selesai tidak boleh ada tunggakan
+  // (selaras settleViaAsset yang zero-kan tunggakan; komponen A/B/C/D dikekal
+  // untuk audit). Tanpa ini, kes selesai kekal menyumbang kepada jumlah
+  // tunggakan dashboard walaupun statusnya bukan tertunggak lagi.
   const jumlah_tunggakan_semasa =
-    v.jumlah_tunggakan_semasa ??
-    (v.kategori === 'pinjaman_individu'
-      ? v.jumlah_pembiayaan + v.bayaran_tambahan
-      : v.kategori === 'jv_tanah'
-        ? v.jumlah_pembiayaan + v.perkongsian_keuntungan + v.tunggakan_dividen + v.bayaran_tambahan
-        : v.jumlah_pembiayaan + v.tunggakan_dividen + v.caj_lewat + v.bayaran_tambahan)
+    v.status_fasiliti === 'selesai'
+      ? 0
+      : (v.jumlah_tunggakan_semasa ??
+        (v.kategori === 'pinjaman_individu'
+          ? v.jumlah_pembiayaan + v.bayaran_tambahan
+          : v.kategori === 'jv_tanah'
+            ? v.jumlah_pembiayaan +
+              v.perkongsian_keuntungan +
+              v.tunggakan_dividen +
+              v.bayaran_tambahan
+            : v.jumlah_pembiayaan + v.tunggakan_dividen + v.caj_lewat + v.bayaran_tambahan))
 
   const { pegawai_ids, ...rest } = v
   void pegawai_ids
   // Peraturan cara selesai (server-side, bukan bergantung pada form):
   // status selesai mesti ada cara (default bayaran_penuh); status lain mesti null.
-  const cara_selesai =
-    v.status_fasiliti === 'selesai' ? (v.cara_selesai ?? 'bayaran_penuh') : null
+  const cara_selesai = v.status_fasiliti === 'selesai' ? (v.cara_selesai ?? 'bayaran_penuh') : null
   return { payload: { ...rest, jumlah_tunggakan_semasa, cara_selesai }, pegawaiIds: v.pegawai_ids }
 }
 
@@ -113,9 +129,7 @@ export async function tambahFasiliti(formData: FormData) {
 
   const rl = await rateLimitAction('fasiliti_tambah', 20, 60, userProfile.id)
   if (!rl.ok) {
-    throw new Error(
-      `Too many requests. Please wait ${rl.retryAfterSeconds}s before trying again.`
-    )
+    throw new Error(`Too many requests. Please wait ${rl.retryAfterSeconds}s before trying again.`)
   }
 
   const { payload, pegawaiIds } = buildFasilitiPayload(formData)
@@ -123,11 +137,20 @@ export async function tambahFasiliti(formData: FormData) {
   const { data: id, error } = await supabase.rpc('traceo_tambah_fasiliti', {
     p_payload: payload,
     p_pegawai_ids: pegawaiIds.length > 0 ? pegawaiIds : null,
+    // Butiran audit: identiti + nilai utama (kod_rujukan digabung oleh RPC).
+    p_butiran: {
+      nama_peminjam: payload.nama_peminjam,
+      kategori: payload.kategori,
+      jumlah_pembiayaan: payload.jumlah_pembiayaan,
+      status_fasiliti: payload.status_fasiliti,
+    },
   })
 
   if (error) throw new Error(`Failed to save: ${error.message}`)
 
-  revalidatePath('/dashboard/fasiliti')
+  // Invalidate seluruh dashboard (layout) supaya KPI, summary, dan senarai
+  // semua terpapar data terbaru tanpa tunggu stale cache expire.
+  revalidatePath('/dashboard', 'layout')
   redirect(`/dashboard/fasiliti/${id}`)
 }
 
@@ -145,9 +168,64 @@ export async function editFasiliti(fasilitiId: string, formData: FormData) {
   // save. Rate-limit KEKAL untuk login/eksport (permukaan awam / berat).
   const { payload } = buildFasilitiPayload(formData)
 
+  // ─── Waived by MD — hanya superadmin/admin/pengurus boleh set (RPC turut
+  // menguatkuasakan benda sama di DB). Jumlah > 0 merekod siapa + bila;
+  // jumlah 0/kosong memadam waiver sedia ada (sebab/oleh/pada → NULL).
+  // Bukan approver: abaikan medan waiver sepenuhnya.
+  let waiver = {
+    jumlah_waive_md: 0,
+    sebab_waive_md: null as string | null,
+    waive_md_oleh: null as string | null,
+    waive_md_pada: null as string | null,
+  }
+  if (
+    userProfile.peranan === 'superadmin' ||
+    userProfile.peranan === 'admin' ||
+    userProfile.peranan === 'pengurus'
+  ) {
+    const w = parseOrThrow(waiveMdSchema, {
+      jumlah_waive_md: fd(formData, 'jumlah_waive_md') ?? '',
+      sebab_waive_md: fd(formData, 'sebab_waive_md'),
+    })
+    if (w.jumlah_waive_md > 0) {
+      waiver = {
+        jumlah_waive_md: w.jumlah_waive_md,
+        sebab_waive_md: w.sebab_waive_md,
+        waive_md_oleh: userProfile.id,
+        waive_md_pada: new Date().toISOString(),
+      }
+    }
+  }
+
+  // Snapshot sebelum tulis — untuk diff audit (apa sebenarnya berubah).
+  // Best-effort: kalau baca gagal, audit tulis tanpa diff (jangan gagalkan save).
+  let sebelum: Record<string, unknown> = {}
+  try {
+    const { data: semasa } = await supabase
+      .from('fasiliti')
+      .select(
+        'kod_rujukan, nama_peminjam, kategori, pembiaya_modal, jumlah_pembiayaan, tarikh_mula, tarikh_tamat, ringkasan_cagaran, nilai_cagaran, jumlah_tunggakan_semasa, status_fasiliti, cara_selesai, catatan_am, kadar_dividen, perkongsian_keuntungan, tunggakan_dividen, caj_lewat, bayaran_tambahan, penama_aset, status_pindahmilik, nama_kontraktor, harga_jualan, tahun_projek, jumlah_waive_md, sebab_waive_md'
+      )
+      .eq('id', fasilitiId)
+      .single()
+    if (semasa) sebelum = semasa as Record<string, unknown>
+  } catch {
+    /* abaikan — audit tanpa diff */
+  }
+
   const { error } = await supabase.rpc('traceo_edit_fasiliti', {
     p_id: fasilitiId,
-    p_payload: payload,
+    p_payload: { ...payload, ...waiver },
+    // Diff medan {dari → ke} supaya audit trail tunjuk tepat apa berubah.
+    p_butiran: {
+      kod_rujukan: (sebelum.kod_rujukan as string) ?? null,
+      nama_peminjam: (sebelum.nama_peminjam as string) ?? payload.nama_peminjam,
+      perubahan: buildPerubahan(
+        sebelum,
+        { ...payload, ...waiver } as Record<string, unknown>,
+        FASILITI_DIFF_FIELDS
+      ),
+    },
   })
 
   if (error) throw new Error(`Failed to update: ${error.message}`)
@@ -157,10 +235,8 @@ export async function editFasiliti(fasilitiId: string, formData: FormData) {
     notifyOverdue(supabase, fasilitiId)
   }
 
-  // NOTA prestasi (No.2): revalidate detail sahaja — redirect pergi ke sini.
-  // Senarai dibiarkan stale-while-revalidate (segar sendiri selewat 120s atau
-  // pada mutasi seterusnya yang menyentuhnya).
-  revalidatePath(`/dashboard/fasiliti/${fasilitiId}`)
+  // Revalidate seluruh dashboard — KPI + Action Required + Summary terpapar nilai terkini.
+  revalidatePath('/dashboard', 'layout')
   redirect(`/dashboard/fasiliti/${fasilitiId}`)
 }
 
@@ -175,15 +251,38 @@ export async function padamFasiliti(fasilitiId: string) {
 
   const rl = await rateLimitAction('fasiliti_padam', 20, 60, userProfile.id)
   if (!rl.ok) {
-    throw new Error(
-      `Too many requests. Please wait ${rl.retryAfterSeconds}s before trying again.`
-    )
+    throw new Error(`Too many requests. Please wait ${rl.retryAfterSeconds}s before trying again.`)
   }
 
-  const { error } = await supabase.rpc('traceo_padam_fasiliti', { p_id: fasilitiId })
+  // Snapshot identiti sebelum padam — selepas DELETE tiada lagi rekod dibaca.
+  let padamButiran: Record<string, unknown> = {}
+  try {
+    const { data: target } = await supabase
+      .from('fasiliti')
+      .select('kod_rujukan, nama_peminjam, kategori, status_fasiliti, jumlah_pembiayaan, jumlah_tunggakan_semasa')
+      .eq('id', fasilitiId)
+      .single()
+    if (target) {
+      padamButiran = {
+        kod_rujukan: target.kod_rujukan,
+        nama_peminjam: target.nama_peminjam,
+        kategori: target.kategori,
+        status_fasiliti: target.status_fasiliti,
+        jumlah_pembiayaan: Number(target.jumlah_pembiayaan) || 0,
+        jumlah_tunggakan_semasa: Number(target.jumlah_tunggakan_semasa) || 0,
+      }
+    }
+  } catch {
+    /* abaikan */
+  }
+
+  const { error } = await supabase.rpc('traceo_padam_fasiliti', {
+    p_id: fasilitiId,
+    p_butiran: padamButiran,
+  })
   if (error) throw new Error(`Failed to delete: ${error.message}`)
 
-  revalidatePath('/dashboard/fasiliti')
+  revalidatePath('/dashboard', 'layout')
   redirect('/dashboard/fasiliti')
 }
 
@@ -203,20 +302,18 @@ export async function settleViaAsset(fasilitiId: string, formData: FormData) {
 
   const rl = await rateLimitAction('fasiliti_settle', 20, 60, userProfile.id)
   if (!rl.ok) {
-    throw new Error(
-      `Too many requests. Please wait ${rl.retryAfterSeconds}s before trying again.`
-    )
+    throw new Error(`Too many requests. Please wait ${rl.retryAfterSeconds}s before trying again.`)
   }
 
   const penama_aset = (fd(formData, 'penama_aset') ?? '').trim()
-  if (!penama_aset) throw new Error('Penama aset diperlukan untuk settle melalui aset')
-  if (penama_aset.length > 200) throw new Error('Penama aset maksimum 200 aksara')
+  if (!penama_aset) throw new Error('Asset nominee is required to settle via asset')
+  if (penama_aset.length > 200) throw new Error('Asset nominee must be at most 200 characters')
   const status_pindahmilik = (fd(formData, 'status_pindahmilik') ?? '').trim().slice(0, 200)
 
   const { data: current, error: fetchError } = await supabase
     .from('fasiliti')
     .select(
-      'kategori, pembiaya_modal, nama_peminjam, jumlah_pembiayaan, tarikh_mula, tarikh_tamat, ringkasan_cagaran, nilai_cagaran, status_fasiliti, status_pindahmilik, catatan_am, kadar_dividen, perkongsian_keuntungan, tunggakan_dividen, caj_lewat, bayaran_tambahan, nama_kontraktor, harga_jualan, tahun_projek'
+      'kod_rujukan, kategori, pembiaya_modal, nama_peminjam, jumlah_pembiayaan, tarikh_mula, tarikh_tamat, ringkasan_cagaran, nilai_cagaran, status_fasiliti, status_pindahmilik, catatan_am, kadar_dividen, perkongsian_keuntungan, tunggakan_dividen, caj_lewat, bayaran_tambahan, nama_kontraktor, harga_jualan, tahun_projek'
     )
     .eq('id', fasilitiId)
     .single()
@@ -233,11 +330,19 @@ export async function settleViaAsset(fasilitiId: string, formData: FormData) {
       cara_selesai: 'melalui_aset',
       jumlah_tunggakan_semasa: 0,
     },
+    p_butiran: {
+      kod_rujukan: (current as Record<string, unknown>).kod_rujukan ?? null,
+      nama_peminjam: current.nama_peminjam,
+      perubahan: {
+        status_fasiliti: { dari: current.status_fasiliti, ke: 'selesai' },
+        cara_selesai: { dari: null, ke: 'melalui_aset' },
+        penama_aset: { dari: null, ke: penama_aset },
+      },
+    },
   })
   if (error) throw new Error(`Failed to settle: ${error.message}`)
 
-  revalidatePath(`/dashboard/fasiliti/${fasilitiId}`)
-  revalidatePath('/dashboard/fasiliti')
+  revalidatePath('/dashboard', 'layout')
   redirect(`/dashboard/fasiliti/${fasilitiId}`)
 }
 
@@ -252,16 +357,33 @@ export async function kemaskiniPegawaiFasiliti(fasilitiId: string, pegawaiIds: s
 
   const rl = await rateLimitAction('fasiliti_pegawai', 20, 60, userProfile.id)
   if (!rl.ok) {
-    throw new Error(
-      `Too many requests. Please wait ${rl.retryAfterSeconds}s before trying again.`
-    )
+    throw new Error(`Too many requests. Please wait ${rl.retryAfterSeconds}s before trying again.`)
   }
 
   const validatedIds = parseOrThrow(pegawaiIdsSchema, pegawaiIds)
 
+  // Nama pegawai + kod fasiliti untuk audit (id sahaja tidak bermakna).
+  let pegawaiButiran: Record<string, unknown> = {}
+  try {
+    const [{ data: f }, { data: users }] = await Promise.all([
+      supabase.from('fasiliti').select('kod_rujukan, nama_peminjam').eq('id', fasilitiId).single(),
+      validatedIds.length > 0
+        ? supabase.from('users').select('nama').in('id', validatedIds)
+        : Promise.resolve({ data: [] as { nama: string }[] | null }),
+    ])
+    pegawaiButiran = {
+      kod_rujukan: (f as { kod_rujukan?: string } | null)?.kod_rujukan ?? null,
+      nama_peminjam: (f as { nama_peminjam?: string } | null)?.nama_peminjam ?? null,
+      pegawai: ((users ?? []) as { nama: string }[]).map((u) => u.nama),
+    }
+  } catch {
+    /* abaikan */
+  }
+
   const { error } = await supabase.rpc('traceo_kemaskini_pegawai', {
     p_fasiliti_id: fasilitiId,
     p_pegawai_ids: validatedIds.length > 0 ? validatedIds : null,
+    p_butiran: pegawaiButiran,
   })
   if (error) throw new Error(`Failed to assign officer: ${error.message}`)
 

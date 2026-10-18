@@ -104,7 +104,7 @@ export default async function SusulanCalendarPage({
         </h1>
         <p className="text-xs text-[var(--color-text-tertiary)] mt-1">
           {isPegawai ? 'Your assigned facilities' : 'All follow-ups across facilities'} •{' '}
-          {events.length} events{skop === 'semua' ? ' (semua)' : ' (3 bulan)'}
+          {events.length} events{skop === 'semua' ? ' (all)' : ' (3 months)'}
         </p>
       </div>
 

@@ -14,6 +14,8 @@ import {
   Calendar,
 } from 'lucide-react'
 import { formatCurrency } from '@/lib/utils'
+import { effectiveArrears } from '@/lib/arrears'
+import { DashboardTypeTabs } from '@/components/dashboard/DashboardTypeTabs'
 import type { User } from '@/types'
 
 export interface OfficerDashboardViewProps {
@@ -23,9 +25,13 @@ export interface OfficerDashboardViewProps {
     kod_rujukan: string
     nama_peminjam: string
     kategori: string
+    pembiaya_modal?: string
     jumlah_pembiayaan: number
     jumlah_tunggakan_semasa: number
+    jumlah_waive_md?: number | null
     status_fasiliti: string
+    dicipta_pada?: string
+    dikemaskini_pada?: string | null
   }>
   recentSusulan: Array<{
     id: string
@@ -45,9 +51,9 @@ const APPROVAL_STYLES = {
 } as const
 
 const APPROVAL_LABELS = {
-  menunggu: 'Menunggu',
-  diluluskan: 'Diluluskan',
-  ditolak: 'Ditolak',
+  menunggu: 'Pending',
+  diluluskan: 'Approved',
+  ditolak: 'Rejected',
 } as const
 
 const STATUS_STYLES = {
@@ -72,10 +78,7 @@ export function OfficerDashboardView({
   const overdueCount = assignedFasiliti.filter(
     (f) => f.status_fasiliti === 'tertunggak' || f.status_fasiliti === 'tindakan_guaman'
   ).length
-  const totalArrears = assignedFasiliti.reduce(
-    (s, f) => s + (Number(f.jumlah_tunggakan_semasa) || 0),
-    0
-  )
+  const totalArrears = assignedFasiliti.reduce((s, f) => s + effectiveArrears(f), 0)
 
   return (
     <div className="min-w-0 space-y-5 sm:space-y-6 max-w-[1600px] font-dm">
@@ -92,8 +95,8 @@ export function OfficerDashboardView({
             Officer Workspace
           </h1>
           <p className="text-xs text-slate-500 mt-1">
-            Welcome, <span className="font-semibold text-slate-800">{user.nama}</span>.
-            Here are your list of facilities and follow-up assignments.
+            Welcome, <span className="font-semibold text-slate-800">{user.nama}</span>. Here are
+            your list of facilities and follow-up assignments.
           </p>
         </div>
 
@@ -116,10 +119,12 @@ export function OfficerDashboardView({
         </div>
       </div>
 
+      <DashboardTypeTabs />
+
       {/* Officer Personal KPI Cards */}
       <div className="grid grid-cols-1 min-[420px]:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
         {/* Assigned Facilities */}
-        <div className="p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs relative overflow-hidden">
+        <div className="p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs relative overflow-hidden text-left w-full">
           <div className="flex items-center justify-between mb-3">
             <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
               Assigned Facilities
@@ -131,11 +136,13 @@ export function OfficerDashboardView({
           <p className="text-[clamp(1.4rem,1.1rem+2.5vw,1.875rem)] font-fustat font-black tabular-nums leading-none break-words min-w-0 text-slate-900 tracking-tight">
             {assignedFasiliti.length}
           </p>
-          <p className="text-xs text-slate-500 mt-1">Facilities under your supervision</p>
+          <p className="text-xs text-slate-500 mt-1">
+            Facilities under your supervision
+          </p>
         </div>
 
         {/* Needing Follow-up */}
-        <div className="p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs relative overflow-hidden">
+        <div className="p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs relative overflow-hidden text-left w-full">
           <div className="flex items-center justify-between mb-3">
             <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
               Overdue / Attention Needing
@@ -154,7 +161,7 @@ export function OfficerDashboardView({
         </div>
 
         {/* My Recent Entries */}
-        <div className="p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs relative overflow-hidden">
+        <div className="p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs relative overflow-hidden text-left w-full">
           <div className="flex items-center justify-between mb-3">
             <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
               Follow-ups Logged
@@ -229,9 +236,9 @@ export function OfficerDashboardView({
                       </span>
                     </p>
 
-                    {Number(f.jumlah_tunggakan_semasa) > 0 && (
+                    {effectiveArrears(f) > 0 && (
                       <p className="text-xs font-bold text-rose-600 mt-2 bg-rose-50 px-2.5 py-1 rounded-lg inline-block">
-                        Arrears: {formatCurrency(f.jumlah_tunggakan_semasa)}
+                        Arrears: {formatCurrency(effectiveArrears(f))}
                       </p>
                     )}
                   </div>
