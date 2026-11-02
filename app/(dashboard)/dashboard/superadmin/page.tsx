@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import { SuperadminPanel } from './SuperadminPanel'
+import { getSessionUser } from '@/lib/auth/get-user'
 import type { User, FeatureAccess, PageAccess } from '@/types'
 import type { Metadata } from 'next'
 
@@ -11,17 +12,9 @@ export const metadata: Metadata = {
 
 export default async function SuperadminPage() {
   const supabase = await createClient()
-
-  const {
-    data: { user: authUser },
-  } = await supabase.auth.getUser()
-  if (!authUser) redirect('/login')
-
-  const { data: userProfile } = await supabase
-    .from('users')
-    .select('id, nama, emel, peranan')
-    .eq('auth_id', authUser.id)
-    .single()
+  const session = await getSessionUser()
+  if (!session) redirect('/login')
+  const userProfile = session.userProfile
 
   // STRICT CHECK: ONLY SUPERADMIN IS ALLOWED HERE
   if (!userProfile || userProfile.peranan !== 'superadmin') {

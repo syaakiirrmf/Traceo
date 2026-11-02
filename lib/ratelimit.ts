@@ -1,8 +1,15 @@
 import 'server-only'
 
-import * as Sentry from '@sentry/nextjs'
 import { headers } from 'next/headers'
 import { getRedis } from '@/lib/redis'
+
+// Lazy: elak @sentry/nextjs masuk graph compile setiap server action.
+function reportWarning(message: string, extra?: Record<string, unknown>) {
+  if (process.env.NODE_ENV !== 'production') return
+  void import('@sentry/nextjs').then((Sentry) =>
+    Sentry.captureMessage(message, { level: 'warning', extra })
+  )
+}
 
 // ─── Rate limiter (Upstash Redis) ────────────────────────────────────────────
 // Atomic via Lua (INCR + EXPIRE sekali gus — tiada race burst seperti
@@ -44,9 +51,9 @@ export async function rateLimit(
     count = Number(res[0])
     pttl = Number(res[1])
   } catch (err) {
-    Sentry.captureMessage('ratelimit_redis_error', {
-      level: 'warning',
-      extra: { key, message: err instanceof Error ? err.message : String(err) },
+    reportWarning('ratelimit_redis_error', {
+      key,
+      message: err instanceof Error ? err.message : String(err),
     })
     throw new RedisUnavailableError()
   }
@@ -88,7 +95,7 @@ export async function rateLimitFailOpen(
     return await rateLimit(key, limit, windowSeconds)
   } catch (err) {
     if (err instanceof RedisUnavailableError) {
-      Sentry.captureMessage(`${scope}_ratelimit_fail_open`, { level: 'warning' })
+      reportWarning(`${scope}_ratelimit_fail_open`)
       return { ok: true, remaining: limit, retryAfterSeconds: 0 }
     }
     throw err

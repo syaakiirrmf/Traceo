@@ -7,18 +7,18 @@ import { hasPermission } from '@/lib/auth/permissions'
 import { rateLimitAction } from '@/lib/ratelimit'
 import { tanahSchema, fd, parseOrThrow } from '@/lib/validation'
 import { buildPerubahan, TANAH_DIFF_FIELDS } from '@/lib/audit-describe'
+import { invalidateDashboardMetricsCache } from '@/lib/dashboard/metrics'
 
 async function getCurrentUser() {
   const supabase = await createClient()
-  const {
-    data: { user: authUser },
-  } = await supabase.auth.getUser()
-  if (!authUser) throw new Error('Not authenticated')
+  const { data: claimsData } = await supabase.auth.getClaims()
+  const authUserId = claimsData?.claims?.sub
+  if (!authUserId) throw new Error('Not authenticated')
 
   const { data: userProfile } = await supabase
     .from('users')
     .select('id, peranan, status')
-    .eq('auth_id', authUser.id)
+    .eq('auth_id', authUserId)
     .single()
 
   if (!userProfile) throw new Error('User profile not found')
@@ -72,6 +72,7 @@ export async function tambahTanahJV(formData: FormData) {
 
   if (error) throw new Error(`Failed to save: ${error.message}`)
 
+  await invalidateDashboardMetricsCache()
   revalidatePath('/dashboard/tanah-jv')
   redirect(`/dashboard/tanah-jv/${id}`)
 }
@@ -136,6 +137,7 @@ export async function editTanahJV(tanahId: string, formData: FormData) {
 
   if (error) throw new Error(`Failed to update: ${error.message}`)
 
+  await invalidateDashboardMetricsCache()
   revalidatePath(`/dashboard/tanah-jv/${tanahId}`)
   revalidatePath('/dashboard/tanah-jv')
   redirect(`/dashboard/tanah-jv/${tanahId}`)
@@ -184,6 +186,7 @@ export async function padamTanahJV(tanahId: string) {
   })
   if (error) throw new Error(`Failed to delete: ${error.message}`)
 
+  await invalidateDashboardMetricsCache()
   revalidatePath('/dashboard/tanah-jv')
   redirect('/dashboard/tanah-jv')
 }

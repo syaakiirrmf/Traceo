@@ -69,7 +69,7 @@ describe('GET /api/export/ringkasan', () => {
 
   it('returns 401 when unauthenticated', async () => {
     const supabase = {
-      auth: { getUser: vi.fn(async () => ({ data: { user: null } })) },
+      auth: { getClaims: vi.fn(async () => ({ data: { claims: null } })) },
     }
     ;(createClient as Mock).mockResolvedValue(supabase)
     const res = await ringkasanGet()
@@ -79,7 +79,7 @@ describe('GET /api/export/ringkasan', () => {
 
   it('returns 403 for pegawai_susulan with no assigned facilities', async () => {
     const supabase = {
-      auth: { getUser: vi.fn(async () => ({ data: { user: { id: 'u1' } } })) },
+      auth: { getClaims: vi.fn(async () => ({ data: { claims: { sub: 'u1' } } })) },
       from: vi.fn((table: string) => {
         if (table === 'users') {
           return {
@@ -139,7 +139,7 @@ describe('GET /api/export/ringkasan', () => {
 
     const rpc = vi.fn(async () => ({ error: null }))
     const supabase = {
-      auth: { getUser: vi.fn(async () => ({ data: { user: { id: 'u1' } } })) },
+      auth: { getClaims: vi.fn(async () => ({ data: { claims: { sub: 'u1' } } })) },
       from: fromFn,
       rpc,
     }
@@ -174,7 +174,7 @@ describe('GET /api/export/ringkasan', () => {
       maybeSingle: vi.fn().mockReturnThis(),
     }
     const supabase = {
-      auth: { getUser: vi.fn(async () => ({ data: { user: { id: 'u1' } } })) },
+      auth: { getClaims: vi.fn(async () => ({ data: { claims: { sub: 'u1' } } })) },
       from: fromFn,
       rpc: vi.fn(async () => ({ error: null })),
     }

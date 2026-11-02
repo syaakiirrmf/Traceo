@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { redirect, notFound } from 'next/navigation'
 import { assertPageAccess } from '@/lib/auth/access-control'
+import { getSessionUser } from '@/lib/auth/get-user'
 import { editSusulanTanah } from '@/lib/actions/tanah_jv_susulan'
 import { tambahLampiranSusulan, padamLampiran } from '@/lib/actions/susulan'
 import { hasPermission } from '@/lib/auth/permissions'
@@ -22,17 +23,9 @@ export default async function EditSusulanTanahPage({
   const { id, susulanId } = await params
   const supabase = await createClient()
 
-  const {
-    data: { user: authUser },
-  } = await supabase.auth.getUser()
-  if (!authUser) redirect('/login')
-
-  const { data: userProfile } = await supabase
-    .from('users')
-    .select('id, peranan')
-    .eq('auth_id', authUser.id)
-    .single()
-  if (!userProfile) redirect('/login')
+  const session = await getSessionUser()
+  if (!session) redirect('/login')
+  const userProfile = session.userProfile
 
   await assertPageAccess(userProfile.id, userProfile.peranan as UserRole, '/dashboard/tanah-jv')
 

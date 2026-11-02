@@ -1,6 +1,6 @@
-import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import { assertPageAccess } from '@/lib/auth/access-control'
+import { getSessionUser } from '@/lib/auth/get-user'
 import { ChatBox } from '@/components/ChatBox'
 import type { Metadata } from 'next'
 import type { UserRole } from '@/types'
@@ -8,20 +8,9 @@ import type { UserRole } from '@/types'
 export const metadata: Metadata = { title: '@syaakiirr' }
 
 export default async function AssistantPage() {
-  const supabase = await createClient()
-
-  const {
-    data: { user: authUser },
-  } = await supabase.auth.getUser()
-  if (!authUser) redirect('/login')
-
-  const { data: profile } = await supabase
-    .from('users')
-    .select('id, nama, peranan')
-    .eq('auth_id', authUser.id)
-    .single()
-
-  if (!profile) redirect('/login')
+  const session = await getSessionUser()
+  if (!session) redirect('/login')
+  const profile = session.userProfile
 
   await assertPageAccess(profile.id, profile.peranan as UserRole, '/dashboard/assistant')
 

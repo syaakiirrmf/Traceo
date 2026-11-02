@@ -28,16 +28,15 @@ export async function requireApiUser(
   | { supabase?: never; profile?: never; authId?: never; error: NextResponse }
 > {
   const supabase = await createClient()
-  const {
-    data: { user: authUser },
-  } = await supabase.auth.getUser()
-  if (!authUser) {
+  const { data: claimsData } = await supabase.auth.getClaims()
+  const authUserId = claimsData?.claims?.sub
+  if (!authUserId) {
     return { error: NextResponse.json({ error: 'Unauthorized' }, { status: 401 }) }
   }
   const { data: profile } = await supabase
     .from('users')
     .select('id, peranan, status')
-    .eq('auth_id', authUser.id)
+    .eq('auth_id', authUserId)
     .single()
   if (!profile) {
     return { error: NextResponse.json({ error: 'Profile not found' }, { status: 401 }) }
@@ -49,5 +48,5 @@ export async function requireApiUser(
   if (permission && !hasPermission(profile.peranan, permission)) {
     return { error: NextResponse.json({ error: 'Forbidden' }, { status: 403 }) }
   }
-  return { supabase, profile: profile as ApiProfile, authId: authUser.id }
+  return { supabase, profile: profile as ApiProfile, authId: authUserId }
 }

@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowUpRight, Landmark, MapPin, Search } from 'lucide-react'
 import { formatCurrency } from '@/lib/utils'
 import { formatArea } from '../summary/_helpers'
 import { assertPageAccess } from '@/lib/auth/access-control'
+import { getSessionUser } from '@/lib/auth/get-user'
 import { PageAccessGuard } from '@/components/ui/PageAccessGuard'
 import type { Metadata } from 'next'
 import type { UserRole } from '@/types'
@@ -31,17 +32,9 @@ export default async function AsetPage({ searchParams }: { searchParams: Promise
   const supabase = await createClient()
   const params = await searchParams
 
-  const {
-    data: { user: authUser },
-  } = await supabase.auth.getUser()
-  if (!authUser) redirect('/login')
-
-  const { data: userProfile } = await supabase
-    .from('users')
-    .select('id, peranan')
-    .eq('auth_id', authUser.id)
-    .single()
-  if (!userProfile) redirect('/login')
+  const session = await getSessionUser()
+  if (!session) redirect('/login')
+  const userProfile = session.userProfile
 
   await assertPageAccess(userProfile.id, userProfile.peranan as UserRole, '/dashboard/aset')
 

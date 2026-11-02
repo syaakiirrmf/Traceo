@@ -5,7 +5,7 @@ follow-up chronology, and Word/PDF report generation. Replaces manual Excel/Word
 
 Stack: **Next.js 16** (App Router) + **Supabase** (Postgres, Auth, RLS) + **Upstash Redis**
 (rate limiting) + **Cloudinary** (attachments) + **Resend** (email) + **Gemini** (AI assistant).
-Deployed on **Netlify** (`netlify.toml`).
+Deployed on **Vercel** (security headers + CSP via `proxy.ts`).
 
 ## Quick start
 

@@ -6,23 +6,17 @@ import { formatRM } from '../_helpers'
 import { effectiveArrears } from '@/lib/arrears'
 import { JV2Table } from './JV2Table'
 import { hasPermission } from '@/lib/auth/permissions'
+import { getSessionUser } from '@/lib/auth/get-user'
 import type { Metadata } from 'next'
 
 export const metadata: Metadata = { title: 'Land JV — Land Joint Venture' }
-export const dynamic = 'force-dynamic'
+export const revalidate = 30
 
 export default async function SummaryJV2Page() {
   const supabase = await createClient()
-  const {
-    data: { user: authUser },
-  } = await supabase.auth.getUser()
-  if (!authUser) redirect('/login')
-  const { data: userProfile } = await supabase
-    .from('users')
-    .select('id, peranan')
-    .eq('auth_id', authUser.id)
-    .single()
-  if (!userProfile) redirect('/login')
+  const session = await getSessionUser()
+  if (!session) redirect('/login')
+  const userProfile = session.userProfile
 
   const { data: fasiliti } = await supabase
     .from('fasiliti')

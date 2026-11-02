@@ -1,76 +1,64 @@
-# Traceo — Design Context
+# Traceo — Unified System Design ("Dokumen Registry" World)
 
-## Color System (OKLCH)
-- **Brand**: `oklch(0.45 0.16 255)` — slate-blue, authoritative, precise
-- **Brand hover**: `oklch(0.40 0.18 255)`
-- **Brand subtle**: `oklch(0.94 0.04 255)` — for backgrounds, badges
-- **Background**: `oklch(0.98 0.005 240)` — near-white with cool tint
-- **Surface**: `oklch(1 0 0)` — pure white for cards/panels
-- **Text primary**: `oklch(0.15 0.02 240)` — near-black
-- **Text secondary**: `oklch(0.45 0.015 240)` — muted labels
-- **Success**: `oklch(0.55 0.18 155)` — for "Aktif" status
-- **Warning**: `oklch(0.68 0.18 70)` — for "Tertunggak" status
-- **Danger**: `oklch(0.55 0.22 25)` — for "Tindakan Guaman" status
+> The entire Traceo platform shares a single authoritative pedigree: the **"Dokumen Registry"** (cadastral geran / official archival record).
+> Following user feedback on 2026-10-27, the internal application (**selepas login**) adopts a **clean, professional white canvas** (`#FFFFFF`) with crisp neutral borders (`#E5E7EB`) while preserving the prestigious Cinzel / Archivo typography, sharp 2px folio geometry, and authoritative Seal Red (`#B3261E`) interactive branding.
 
-## Typography
-- **Font**: Inter (Google Fonts) — clean, highly legible for data-heavy screens
-- **Scale**: 12px (xs/labels) → 14px (body/sm) → 16px (default) → 20px (page titles)
-- **Weight**: 400 (body), 500 (labels/secondary), 600 (headings/emphasis)
-- **Tracking**: `-tight` on headings, normal on body
-- **Tabular nums**: Always use `tabular-nums` on currency and number columns
+---
 
-## Spacing & Layout
-- **Page max-width**: 5xl (64rem) for content, 6xl for wide tables
-- **Card padding**: 16–20px
-- **Section gaps**: 20–24px
-- **Border radius**: 6px (sm), 10px (md/inputs), 14px (lg/cards), 18px (xl)
+## 1. Color System (Registry Tokens — Post-Login App Layer)
 
-## Components
+- **Canvas Ground**: `#FFFFFF` — clean professional white background for all internal pages.
+- **Folio Surface**: `#FFFFFF` — pure white for cards, panels, modals, and tables.
+- **Folio Surface Raised**: `#F8F9FA` — subtle neutral contrast for table headers, sub-ledgers, and input cores.
+- **Primary Ink**: `#18181B` — crisp, authoritative dark for major titles, primary buttons, and headings.
+- **Secondary Ink**: `#52525B` — descriptive copy, folio subtexts, and secondary labels.
+- **Tertiary Ink / Muted**: `#71717A` — ledger column headers, timestamps, and subtle hints.
+- **Seal Red (Brand Accent)**: `#B3261E` — authoritative wax seal red; reserved for active navigation states, stamps, arrears totals, legal emphasis, and warning badges.
+- **Seal Red Subtle**: `rgba(179, 38, 30, 0.06)` / `border: rgba(179, 38, 30, 0.18)` — soft highlights and status badges.
+- **Dividers & Rules**: `#E5E7EB` clean neutral hairline borders.
+- **Semantic Green (Aktif)**: `#16A34A` — professional green for active/settled status.
+- **Semantic Amber (Tunggakan)**: `#D97706` — warm amber for pending/remedial actions.
 
-### Status badges
-- Pill shape, 2 colors (bg + text from same hue family)
-- Never use generic red/green — use OKLCH status tokens
-- Size: text-xs, px-2 py-0.5, rounded-full
+---
 
-### Tables
-- Header: `text-xs uppercase tracking-wider` muted
-- Rows: `hover:bg-surface-raised` with `transition-colors duration-100`
-- Dividers: subtle `border-[var(--color-border)]`
-- Currency columns: always `tabular-nums`
+## 2. Typography
 
-### Forms / Inputs
-- Height: 40px (h-10)
-- Border: `border-[var(--color-border)]` → focus: brand color + subtle ring
-- No floating labels — use above-input labels
-- Error state: red border + error message below with icon
+- **Display**: Cinzel (`font-cinzel`, `--font-cinzel`)
+  - Used in ALL-CAPS or Small-Caps for page mastheads, card headings, section titles, and logo branding.
+  - Tracking: `tracking-[0.14em]` on branding, `tracking-wide` on titles.
+- **Body & Figures**: Archivo (`font-archivo`, `--font-archivo`)
+  - Grotesk with high legibility on high-density financial data.
+  - **Tabular nums**: Must use `tabular-nums` on all currency values, counts, codes, and ledger rows.
+  - Reference codes: 10–11px, uppercase, `letter-spacing: 0.08em`.
 
-### Buttons
-- Primary: brand bg + white text + shadow-sm
-- Secondary: border + surface bg + primary text
-- Destructive: danger color
-- All: rounded-md, h-10 full forms, h-9 inline
-- Disabled: opacity-60
+---
 
-### Timeline (Susulan)
-- Left-side vertical line with numbered dots
-- Each entry is a surface card with shadow-sm
-- Date in brand color, bold
+## 3. Geometry & Layout (Sharp Folio Corners)
 
-## Forbidden anti-patterns
-- ❌ Purple/violet gradients (use brand slate-blue instead)
-- ❌ Warm beige backgrounds (use cool near-white oklch 0.98 0.005 240)
-- ❌ Nested cards (max 1 level deep)
-- ❌ Decorative status dots without meaning
-- ❌ Generic button labels ("Submit", "Save", "OK")
-- ❌ Excessive shadows or depth
+- **Border Radius**: Sharp 2px corners (`rounded-[2px]`) throughout all folio cards, buttons, badges, tables, and modal dialogs.
+- **Borders**: 1px to 1.5px clean neutral hairline rules (`#E5E7EB`).
+- **Layout Depth**: Crisp, professional planes with minimal noise or diffuse shadows.
 
-## Motion
-- Transitions: 150ms duration, ease-in-out
-- Hover: subtle bg change, no scale transforms on form elements
-- Loading states: spinner with opacity, no full-page overlays
-- Page transitions: rely on Next.js defaults
+---
 
-## Responsive
-- Desktop first (this is primarily a desktop admin tool)
-- Mobile: sidebar collapses, tables become scrollable, cards stack vertically
-- Min touch target: 44px for interactive elements
+## 4. Components
+
+### Status Badges & Stamps
+- Sharp 2px corners, uppercase `text-[10px]` or `text-xs`, tracking `0.1em`.
+- "DIREKOD" / "Aktif": Green or dark ink.
+- "Tunggakan" / "Guaman": Seal red `#B3261E` badge or stamp ring.
+
+### Tables & Ledgers
+- Header: `bg-[#F8F9FA]`, `text-[10px]` uppercase tracking-wider in neutral tertiary `#71717A`.
+- Dividers: `border-[#E5E7EB]` hairline borders.
+- Rows: `hover:bg-[#F8F9FA] transition-colors`.
+- Currency & IDs: strictly `tabular-nums font-medium`.
+
+### Primary Actions & Buttons
+- **Primary**: Solid dark `#18181B`, white text, sharp 2px corners (`rounded-[2px]`), hover warms to seal red `#B3261E`.
+- **Secondary**: Pure white surface, `#E5E7EB` border, dark text.
+- **Destructive**: Seal red `#B3261E` solid or subtle border.
+
+### Sidebar & TopBar
+- **Sidebar**: Pure white `#FFFFFF` ground, `#E5E7EB` dividers, seal red active indicator strip (`border-l-2 border-[#B3261E]`), Cinzel logo stamp.
+- **TopBar**: Pure white `#FFFFFF` ground, Cinzel welcome greetings, solid dark role badge, seal red notification bell dot.

@@ -1,4 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Fustat:wght@400;600;700;800;900&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&display=swap');
 @import 'tailwindcss';
 
 html {
@@ -6,10 +5,7 @@ html {
 }
 
 @layer base {
-  /* Cursor kebolehklikan: Tailwind v4 tetapkan butang ke cursor biasa
-     (default), jadi butang nampak seperti teks mati walaupun boleh ditekan.
-     Kembalikan tangan penunjuk untuk semua kawalan boleh-klik — sekali gus
-     untuk seluruh aplikasi tanpa perlu sentuh setiap butang. */
+  /* Cursor kebolehklikan */
   button:not(:disabled),
   [role='button']:not([aria-disabled='true']) {
     cursor: pointer;
@@ -19,69 +15,79 @@ html {
   }
 
   :root {
-    /* ── Traceo Design Tokens ── */
+    
 
-    /* Neutral */
-    --color-bg: #fafafc;
-    --color-background: #fafafc; /* alias */
-    --color-surface: #ffffff;
-    --color-surface-raised: #f4f6fb;
-    --color-border: rgba(15, 23, 42, 0.08);
-    --color-border-strong: rgba(15, 23, 42, 0.16);
+    /* Canvas — Clean Professional White */
+    --color-bg: #FFFFFF;
+    --color-background: #FFFFFF; /* alias */
+    --color-surface: #FFFFFF;
+    --color-surface-raised: #F8F9FA;
 
-    /* Text */
-    --color-text-primary: #0d0e14;
-    --color-text-secondary: #475569;
-    --color-text-tertiary: #64748b;
-    --color-text-inverse: #ffffff;
+    /* Borders — clean neutral rules */
+    --color-border: #E5E7EB;
+    --color-border-strong: #D1D5DB;
 
-    /* Brand — Electric Blue (#0066FF) */
-    --color-brand: #0066ff;
-    --color-brand-hover: #0048cc;
-    --color-brand-subtle: #ebf2ff;
-    --color-brand-muted: #d6e4ff;
+    /* Text — crisp dark hierarchy */
+    --color-text-primary: #18181B;
+    --color-text-secondary: #52525B;
+    --color-text-tertiary: #71717A;
+    --color-text-inverse: #FFFFFF;
 
-    /* Status colors */
-    --color-success: #10b981;
-    --color-success-subtle: #ecfdf5;
-    --color-warning: #f59e0b;
-    --color-warning-subtle: #fffbeb;
-    --color-danger: #ef4444;
-    --color-danger-subtle: #fef2f2;
-    --color-info: #0066ff;
-    --color-info-subtle: #ebf2ff;
+    /* Brand — Seal Red (primary interactive) */
+    --color-brand: #B3261E;
+    --color-brand-hover: #8C211A;
+    --color-brand-subtle: rgba(179, 38, 30, 0.06);
+    --color-brand-muted: rgba(179, 38, 30, 0.14);
 
-    /* Shadows */
-    --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
-    --shadow-md: 0 4px 14px rgba(15, 23, 42, 0.05), 0 1px 3px rgba(15, 23, 42, 0.03);
-    --shadow-lg: 0 10px 30px rgba(0, 102, 255, 0.06), 0 2px 8px rgba(15, 23, 42, 0.04);
+    /* Ink accent — dark charcoal */
+    --color-ink: #18181B;
+    --color-ink-hover: #27272A;
+    --color-ink-subtle: rgba(24, 24, 27, 0.05);
 
-    /* Radius */
-    --radius-sm: 6px;
-    --radius-md: 10px;
-    --radius-lg: 14px;
-    --radius-xl: 18px;
+    /* Status colors — professional */
+    --color-success: #16A34A;
+    --color-success-subtle: #F0FDF4;
+    --color-warning: #D97706;
+    --color-warning-subtle: #FFFBEB;
+    --color-danger: #B3261E;
+    --color-danger-subtle: #FEF2F2;
+    --color-info: #0284C7;
+    --color-info-subtle: #F0F9FF;
 
-    /* shadcn/ui compatibility */
-    --background: 220 20% 98%;
-    --foreground: 222 47% 11%;
-    --card: 0 0% 100%;
-    --card-foreground: 222 47% 11%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 222 47% 11%;
-    --primary: 216 100% 50%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 216 30% 96%;
-    --secondary-foreground: 222 47% 11%;
-    --muted: 216 30% 96%;
-    --muted-foreground: 215.4 16.3% 46.9%;
-    --accent: 216 100% 50%;
-    --accent-foreground: 0 0% 100%;
-    --destructive: 0 84.2% 60.2%;
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 216 100% 50%;
-    --radius: 0.625rem;
+    /* Rule color (ledger lines) */
+    --color-rule: #E5E7EB;
+
+    /* Shadows — ink-tinted */
+    --shadow-sm: 0 1px 2px rgba(33, 30, 23, 0.06);
+    --shadow-md: 0 4px 14px rgba(33, 30, 23, 0.07), 0 1px 3px rgba(33, 30, 23, 0.05);
+    --shadow-lg: 0 10px 30px rgba(33, 30, 23, 0.08), 0 2px 8px rgba(33, 30, 23, 0.05);
+
+    /* Radius — folio-style (sharp, document-like) */
+    --radius-sm: 2px;
+    --radius-md: 3px;
+    --radius-lg: 4px;
+    --radius-xl: 6px;
+
+    /* shadcn/ui compatibility — updated for registry world */
+    --background: 40 30% 97%;
+    --foreground: 35 20% 11%;
+    --card: 45 30% 99%;
+    --card-foreground: 35 20% 11%;
+    --popover: 45 30% 99%;
+    --popover-foreground: 35 20% 11%;
+    --primary: 3 75% 41%;
+    --primary-foreground: 40 30% 97%;
+    --secondary: 40 20% 92%;
+    --secondary-foreground: 35 20% 11%;
+    --muted: 40 20% 92%;
+    --muted-foreground: 35 15% 40%;
+    --accent: 3 75% 41%;
+    --accent-foreground: 40 30% 97%;
+    --destructive: 3 75% 41%;
+    --border: 38 25% 83%;
+    --input: 38 25% 83%;
+    --ring: 3 75% 41%;
+    --radius: 0.25rem;
   }
 
   * {
@@ -93,7 +99,7 @@ html {
     background-color: var(--color-bg);
     color: var(--color-text-primary);
     font-family:
-      'DM Sans',
+      var(--font-archivo),
       system-ui,
       -apple-system,
       sans-serif;
@@ -101,14 +107,20 @@ html {
     -moz-osx-font-smoothing: grayscale;
   }
 
-  /* Focus ring — keyboard accessible */
-  :focus-visible {
-    outline: 2px solid var(--color-brand);
-    outline-offset: 2px;
-    border-radius: 4px;
+  /* Selection — registry world */
+  ::selection {
+    background: rgba(179, 38, 30, 0.18);
+    color: #211E17;
   }
 
-  /* Scrollbar styling */
+  /* Focus ring — archival ink */
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+
+  /* Scrollbar styling — ink/seal palette */
   ::-webkit-scrollbar {
     width: 6px;
     height: 6px;
@@ -117,34 +129,45 @@ html {
     background: transparent;
   }
   ::-webkit-scrollbar-thumb {
-    background: rgba(0, 102, 255, 0.2);
-    border-radius: 99px;
+    background: rgba(33, 30, 23, 0.20);
+    border-radius: 0;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: rgba(0, 102, 255, 0.4);
+    background: rgba(179, 38, 30, 0.40);
   }
 }
 
 @layer utilities {
+  .font-cinzel {
+    font-family:
+      var(--font-cinzel),
+      Georgia,
+      serif;
+  }
+  .font-archivo {
+    font-family:
+      var(--font-archivo),
+      system-ui,
+      sans-serif;
+  }
+  /* Keep legacy aliases for backward compat */
   .font-fustat {
     font-family:
-      'Fustat',
+      var(--font-archivo),
       system-ui,
-      -apple-system,
       sans-serif;
   }
   .font-dm {
     font-family:
-      'DM Sans',
+      var(--font-archivo),
       system-ui,
-      -apple-system,
       sans-serif;
   }
   .glass-panel {
-    background: rgba(255, 255, 255, 0.75);
+    background: rgba(255, 254, 250, 0.82);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
-    border: 1px solid rgba(0, 102, 255, 0.08);
+    border: 1px solid rgba(33, 30, 23, 0.10);
   }
 }
 
@@ -286,16 +309,9 @@ p span[style*='color'] {
 }
 
 /* ════════════════════════════════════════════════════════
-   VITA TRAVEL SCROLL REVEAL SYSTEM
-   ════════════════════════════════════════════════════════
+   SCROLL REVEAL SYSTEM
+   ════════════════════════════════════════════════════════ */
 
-   Usage:
-     <div data-animate style={{ '--stagger': '80ms' }}>…</div>
-
-   Add .in-view via IntersectionObserver (useScrollReveal hook).
-   ═══════════════════════════════════════════════════════════════ */
-
-/* Base hidden state */
 [data-animate] {
   opacity: 0;
   transform: translateY(22px);
@@ -305,13 +321,11 @@ p span[style*='color'] {
   transition-delay: var(--stagger, 0ms);
 }
 
-/* Visible state — fires when IntersectionObserver adds .in-view */
 [data-animate].in-view {
   opacity: 1;
   transform: none;
 }
 
-/* Respect reduced-motion for scroll reveals too */
 @media (prefers-reduced-motion: reduce) {
   [data-animate] {
     transition-duration: 0s !important;
@@ -319,7 +333,7 @@ p span[style*='color'] {
   }
 }
 
-/* ── Image zoom on hover (Vita Travel card pattern) ── */
+/* ── Image zoom on hover ── */
 .vita-img-zoom {
   overflow: hidden;
 }
@@ -330,7 +344,7 @@ p span[style*='color'] {
   transform: scale(1.05);
 }
 
-/* ── Button arrow shift on hover (Vita Travel CTA) ── */
+/* ── Button arrow shift on hover ── */
 .vita-btn .vita-arrow {
   display: inline-flex;
   transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
@@ -339,7 +353,7 @@ p span[style*='color'] {
   transform: translateX(5px);
 }
 
-/* ── Vita Travel dark surface tokens ── */
+/* ── Legacy dark surface tokens (for landing page dark sections) ── */
 :root {
   --vt-dark-bg: #0d1a14;
   --vt-dark-bg-alt: #0f2035;
@@ -348,56 +362,31 @@ p span[style*='color'] {
   --vt-dark-border-strong: rgba(255, 255, 255, 0.14);
   --vt-dark-text: #ffffff;
   --vt-dark-muted: rgba(255, 255, 255, 0.52);
-  --vt-dark-accent: #4ade80; /* Alethia green on dark */
+  --vt-dark-accent: #4ade80;
 }
 
-/* ── Alethia hero scroll-to-discover bounce ── */
+/* ── Landing page keyframes ── */
 @keyframes alethia-bounce {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(6px);
-  }
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(6px); }
 }
 
-/* ── Liquid Glass landing page keyframes ── */
 @keyframes ping {
-  75%,
-  100% {
-    transform: scale(2);
-    opacity: 0;
-  }
+  75%, 100% { transform: scale(2); opacity: 0; }
 }
 @keyframes lp-fade-up {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: none; }
 }
 @keyframes lp-shimmer {
-  0% {
-    background-position: 200% center;
-  }
-  100% {
-    background-position: -200% center;
-  }
+  0% { background-position: 200% center; }
+  100% { background-position: -200% center; }
 }
 @keyframes spin-slow {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
 }
 
-/* ── Alethia CTA button hover: fills white, flips text dark ── */
 .alethia-cta-btn {
   position: relative;
   overflow: hidden;
@@ -412,16 +401,88 @@ p span[style*='color'] {
   color: #0d1a14 !important;
 }
 
-/* ── Alethia floating badge subtle pulse ── */
 @keyframes alethia-badge-pulse {
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 rgba(74, 222, 128, 0);
-  }
-  50% {
-    box-shadow: 0 0 0 6px rgba(74, 222, 128, 0.06);
-  }
+  0%, 100% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0); }
+  50% { box-shadow: 0 0 0 6px rgba(74, 222, 128, 0.06); }
 }
 .alethia-badge {
   animation: alethia-badge-pulse 4s ease-in-out infinite;
 }
+
+/* ════════════════════════════════════════════════════════
+   LANDING LAYER — "Dokumen Registry" (cadastral geran world)
+   ════════════════════════════════════════════════════════ */
+
+.registry-scope ::selection {
+  background: rgba(179, 38, 30, 0.18);
+  color: #211e17;
+}
+.registry-scope ::-webkit-scrollbar {
+  width: 8px;
+}
+.registry-scope ::-webkit-scrollbar-thumb {
+  background: rgba(33, 30, 23, 0.25);
+  border-radius: 0;
+}
+.registry-scope ::-webkit-scrollbar-thumb:hover {
+  background: rgba(179, 38, 30, 0.5);
+}
+
+@keyframes registry-rotate {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+.registry-rotate {
+  animation: registry-rotate 160s linear infinite;
+}
+
+@keyframes registry-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+.registry-pulse {
+  animation: registry-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes registry-stamp {
+  from {
+    opacity: 0;
+    transform: rotate(-10deg) scale(1.9);
+    filter: blur(5px);
+  }
+  to {
+    opacity: 0.88;
+    transform: rotate(-10deg) scale(1);
+    filter: blur(0);
+  }
+}
+.registry-stamp {
+  animation: registry-stamp 0.4s 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .registry-stamp { animation: none; opacity: 0.88; }
+  .registry-rotate, .registry-pulse { animation: none; }
+}
+
+.registry-use-traceo {
+  display: inline-flex;
+  min-height: 50px;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 12px 20px;
+  border: 3px double #B3261E;
+  border-radius: 2px;
+  background: #FAF7F1;
+  color: #B3261E;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition: background-color 150ms, color 150ms;
+}
+.registry-use-traceo:hover { background: #B3261E; color: #FAF7F1; }
+.registry-use-traceo:focus-visible { outline: 2px solid #211E17; outline-offset: 4px; }
+.registry-use-traceo:active { background: #8C211A; color: #FAF7F1; }

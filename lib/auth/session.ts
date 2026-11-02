@@ -8,15 +8,14 @@ import { createClient } from '@/lib/supabase/server'
  */
 export async function requireActiveUser() {
   const supabase = await createClient()
-  const {
-    data: { user: authUser },
-  } = await supabase.auth.getUser()
-  if (!authUser) throw new Error('Not logged in')
+  const { data: claimsData } = await supabase.auth.getClaims()
+  const authUserId = claimsData?.claims?.sub
+  if (!authUserId) throw new Error('Not logged in')
 
   const { data: userProfile } = await supabase
     .from('users')
     .select('id, peranan, status')
-    .eq('auth_id', authUser.id)
+    .eq('auth_id', authUserId)
     .single()
 
   if (!userProfile) throw new Error('User not found')
@@ -24,5 +23,5 @@ export async function requireActiveUser() {
     await supabase.auth.signOut()
     throw new Error('Account is disabled.')
   }
-  return { supabase, userProfile, authUser }
+  return { supabase, userProfile, authUserId }
 }

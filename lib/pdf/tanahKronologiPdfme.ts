@@ -1,5 +1,3 @@
-import { generate } from '@pdfme/generator'
-import { text, table } from '@pdfme/schemas'
 import type { Schema } from '@pdfme/common'
 import { format, parseISO } from 'date-fns'
 
@@ -56,6 +54,11 @@ const BASE_STYLES = {
 } as const
 
 export async function generateTanahKronologiPdf(tanah: TanahData, susulan: SusulanItem[]) {
+  // Lazy: pdfme hanya dimuat bila PDF dijana.
+  const [{ generate }, { text, table }] = await Promise.all([
+    import('@pdfme/generator'),
+    import('@pdfme/schemas'),
+  ])
   const today = format(new Date(), 'dd/MM/yyyy')
 
   const infoRows: Array<[string, string]> = [

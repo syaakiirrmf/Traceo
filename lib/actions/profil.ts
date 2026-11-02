@@ -9,22 +9,21 @@ import { tulisAudit } from '@/lib/audit'
 
 export async function kemaskiniProfil(formData: FormData) {
   const supabase = await createClient()
-  const {
-    data: { user: authUser },
-  } = await supabase.auth.getUser()
-  if (!authUser) throw new Error('Not logged in')
+  const { data: claimsData } = await supabase.auth.getClaims()
+  const authUserId = claimsData?.claims?.sub
+  if (!authUserId) throw new Error('Not logged in')
 
   const { data: statusRow } = await supabase
     .from('users')
     .select('status')
-    .eq('auth_id', authUser.id)
+    .eq('auth_id', authUserId)
     .maybeSingle()
   if (statusRow?.status === 'tidak_aktif') {
     await supabase.auth.signOut()
     throw new Error('Account is disabled.')
   }
 
-  const rl = await rateLimitAction('profil_kemaskini', 10, 60, authUser.id)
+  const rl = await rateLimitAction('profil_kemaskini', 10, 60, authUserId)
   if (!rl.ok) {
     throw new Error(
       `Too many requests. Please wait ${rl.retryAfterSeconds}s before trying again.`
@@ -40,7 +39,7 @@ export async function kemaskiniProfil(formData: FormData) {
   const { data: userLama } = await supabase
     .from('users')
     .select('id, nama, emel')
-    .eq('auth_id', authUser.id)
+    .eq('auth_id', authUserId)
     .maybeSingle()
 
   // Route through SECURITY DEFINER function scoped to auth.uid().
@@ -75,22 +74,21 @@ export async function kemaskiniProfil(formData: FormData) {
 
 export async function tukarKataLaluan(formData: FormData) {
   const supabase = await createClient()
-  const {
-    data: { user: authUser },
-  } = await supabase.auth.getUser()
-  if (!authUser) throw new Error('Not logged in')
+  const { data: claimsData } = await supabase.auth.getClaims()
+  const authUserId = claimsData?.claims?.sub
+  if (!authUserId) throw new Error('Not logged in')
 
   const { data: statusRow } = await supabase
     .from('users')
     .select('emel, status')
-    .eq('auth_id', authUser.id)
+    .eq('auth_id', authUserId)
     .maybeSingle()
   if (statusRow?.status === 'tidak_aktif') {
     await supabase.auth.signOut()
     throw new Error('Account is disabled.')
   }
 
-  const rl = await rateLimitAction('profil_kata_laluan', 5, 60, authUser.id)
+  const rl = await rateLimitAction('profil_kata_laluan', 5, 60, authUserId)
   if (!rl.ok) {
     throw new Error(
       `Too many requests. Please wait ${rl.retryAfterSeconds}s before trying again.`
@@ -122,7 +120,7 @@ export async function tukarKataLaluan(formData: FormData) {
   }
 
   const adminClient = createAdminClient()
-  const { error } = await adminClient.auth.admin.updateUserById(authUser.id, {
+  const { error } = await adminClient.auth.admin.updateUserById(authUserId, {
     password: kataLalauan,
   })
 
@@ -133,7 +131,7 @@ export async function tukarKataLaluan(formData: FormData) {
     const { data: me } = await supabase
       .from('users')
       .select('id, emel')
-      .eq('auth_id', authUser.id)
+      .eq('auth_id', authUserId)
       .maybeSingle()
     if (me) {
       await tulisAudit(supabase, 'tukar_kata_laluan', 'user', me.id, {

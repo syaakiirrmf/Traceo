@@ -15,7 +15,7 @@ import {
 } from '@/lib/auth/tabs'
 
 const CSP_BASE =
-  "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://res.cloudinary.com; font-src 'self'; connect-src 'self' https://ncexqufycjbzhxwbatqx.supabase.co wss://ncexqufycjbzhxwbatqx.supabase.co https://*.ingest.sentry.io https://*.ingest.us.sentry.io https://*.upstash.io https://generativelanguage.googleapis.com https://api.resend.com https://va.vercel-scripts.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+  "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://res.cloudinary.com https://cdn.simpleicons.org; media-src 'self' https://future.co; font-src 'self'; connect-src 'self' ws: wss: https://*.trycloudflare.com wss://*.trycloudflare.com https://ncexqufycjbzhxwbatqx.supabase.co wss://ncexqufycjbzhxwbatqx.supabase.co https://*.ingest.sentry.io https://*.ingest.us.sentry.io https://*.upstash.io https://generativelanguage.googleapis.com https://api.resend.com https://va.vercel-scripts.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
 
 // React dev (Turbopack) memerlukan eval() untuk debugging stacks — benarkan
 // 'unsafe-eval' ketika development sahaja. Production build React tidak
@@ -34,9 +34,9 @@ const SECURITY_HEADERS: Record<string, string> = {
   'Cross-Origin-Resource-Policy': 'same-origin',
   'X-DNS-Prefetch-Control': 'off',
   'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
-  // CSP asas untuk app shell; Netlify edge menambah yang lebih ketat di prod.
-  // Sentry/Upstash/Gemini/Cloudinary dibenarkan (sebelum ini connect-src 'self'
-  // sahaja menyekat event client + imej Cloudinary).
+  // CSP penuh untuk app shell (Vercel). Sentry/Upstash/Gemini/Cloudinary
+  // dibenarkan (sebelum ini connect-src 'self' sahaja menyekat event client +
+  // imej Cloudinary).
   'Content-Security-Policy': `${CSP_SCRIPT_SRC}; ${CSP_BASE}`,
 }
 
@@ -135,20 +135,22 @@ export async function proxy(request: NextRequest) {
     }
   )
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  // getClaims() mengesahkan JWT secara lokal (JWKS ES256 di-cache) — TIDAK
+  // memanggil rangkaian ke Supabase Auth pada setiap request seperti getUser().
+  // Token refresh tetap berlaku bila access token hampir luput (getSession).
+  const { data: claimsData } = await supabase.auth.getClaims()
+  const authUserId = claimsData?.claims?.sub ?? null
 
   const { pathname } = request.nextUrl
 
   if (PUBLIC_ROUTES.includes(pathname)) {
-    if (user && !pathname.startsWith('/api/')) {
+    if (authUserId && !pathname.startsWith('/api/')) {
       return applySecurityHeaders(NextResponse.redirect(new URL('/dashboard', request.url)))
     }
     return supabaseResponse
   }
 
-  if (!user) {
+  if (!authUserId) {
     // API: 401 JSON (bukan redirect HTML). Halaman: redirect login.
     if (pathname.startsWith('/api/')) {
       return applySecurityHeaders(NextResponse.json({ error: 'Unauthorized' }, { status: 401 }))
@@ -190,7 +192,7 @@ export async function proxy(request: NextRequest) {
     !Number.isFinite(lastTabCheck) || Date.now() - lastTabCheck > TAB_CHECK_THROTTLE_MS
   let tabStatus: 0 | 1 | 2 | null = null
   if (!isPrefetch && tabCheckDue) {
-    tabStatus = await checkTabSession(user.id)
+    tabStatus = await checkTabSession(authUserId)
     if (tabStatus !== null) {
       supabaseResponse.cookies.set(TAB_CHECK_COOKIE, String(Date.now()), {
         path: '/',
@@ -237,7 +239,7 @@ export async function proxy(request: NextRequest) {
     const { data: profile } = await supabase
       .from('users')
       .select('peranan')
-      .eq('auth_id', user.id)
+      .eq('auth_id', authUserId)
       .maybeSingle()
     if (!profile || (profile.peranan as string) !== 'superadmin') {
       return applySecurityHeaders(NextResponse.json({ error: 'Forbidden' }, { status: 403 }))

@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useState } from 'react'
+import { usePathname } from 'next/navigation'
 import { Sidebar } from '@/components/dashboard/Sidebar'
 import { TopBar } from '@/components/dashboard/TopBar'
 import { PageTransitionShell } from '@/components/dashboard/PageTransitionShell'
@@ -21,24 +22,28 @@ export function DashboardShell({
   notificationsPromise = Promise.resolve([]),
 }: DashboardShellProps) {
   const [mobileOpen, setMobileOpen] = useState(false)
+  void usePathname()
 
   return (
-    <div className="flex h-dvh min-h-[100dvh] overflow-hidden bg-[var(--color-bg)]">
-      {/* Desktop Sidebar (hidden on mobile, fixed w-[240px] on lg:) */}
-      <div className="hidden lg:block h-full" style={{ viewTransitionName: 'traceo-sidebar' }}>
+    <div className="flex h-dvh min-h-[100dvh] overflow-hidden bg-[#F9FAFB]">
+      {/* Desktop Sidebar — slim (210px) & flush to the left */}
+      <div
+        className="hidden lg:block h-full flex-shrink-0 w-[210px]"
+        style={{
+          viewTransitionName: 'traceo-sidebar',
+        }}
+      >
         <Sidebar user={user} />
       </div>
 
-      {/* Mobile & Small Screen Drawer Sidebar Overlay */}
+      {/* Mobile Drawer Sidebar Overlay */}
       {mobileOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
-          {/* Backdrop */}
           <div
-            className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs transition-opacity"
+            className="fixed inset-0 bg-black/40 backdrop-blur-xs transition-opacity"
             onClick={() => setMobileOpen(false)}
           />
-          {/* Slide-over Drawer */}
-          <div className="relative flex-1 max-w-xs w-full bg-[#fcfbf9] h-full shadow-2xl z-10">
+          <div className="relative flex-1 max-w-[240px] w-full h-full shadow-2xl z-10 bg-white">
             <Sidebar user={user} onClose={() => setMobileOpen(false)} />
           </div>
         </div>
@@ -51,8 +56,10 @@ export function DashboardShell({
           notificationsPromise={notificationsPromise}
           onMenuToggle={() => setMobileOpen(true)}
         />
-        <main className="flex-1 overflow-y-auto p-4 sm:p-6">
-          <PageTransitionShell>{children}</PageTransitionShell>
+        <main className="flex-1 overflow-y-auto bg-[#F9FAFB]">
+          <div className="w-full max-w-[1520px] mx-auto px-4 py-3.5 sm:px-6 sm:py-4">
+            <PageTransitionShell>{children}</PageTransitionShell>
+          </div>
         </main>
       </div>
       <IdleLogoutGuard />

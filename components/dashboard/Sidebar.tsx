@@ -1,122 +1,163 @@
 'use client'
 
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import {
   LayoutDashboard,
   Building2,
   Landmark,
   Users,
-  ClipboardList,
   ClipboardCheck,
   LogOut,
-  ChevronRight,
-  UserCircle2,
   Sparkles,
   Crown,
   CalendarDays,
+  FileCheck2,
+  Stamp,
+  History,
 } from 'lucide-react'
-import { createClient } from '@/lib/supabase/client'
-import { useRouter } from 'next/navigation'
 import { cn, getInitials } from '@/lib/utils'
+import { getRoleLabel } from '@/lib/auth/permissions'
+import { createClient } from '@/lib/supabase/client'
 import type { User } from '@/types'
-import { hasPermission, getRoleLabel } from '@/lib/auth/permissions'
-import { LogoBrand } from '@/components/ui/logo-brand'
 
 interface NavItem {
-  href: string
   label: string
-  icon: React.ElementType
-  permission?: Parameters<typeof hasPermission>[1]
-  superadminOnly?: boolean
+  href: string
+  icon: React.ComponentType<{ size?: number; className?: string; strokeWidth?: number }>
+  badge?: number
+  roles: string[]
+  group: string
 }
 
-const navItems: NavItem[] = [
-  { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+const NAV_ITEMS: NavItem[] = [
   {
-    href: '/dashboard/superadmin',
-    label: 'Superadmin Panel',
-    icon: Crown,
-    superadminOnly: true,
+    label: 'Overview',
+    href: '/dashboard',
+    icon: LayoutDashboard,
+    roles: ['superadmin', 'admin', 'pengurus', 'pegawai_susulan', 'viewer'],
+    group: 'Portfolio',
   },
-  // Semua financing + lot tanah dicari dalam satu page Facilities (filter kategori).
-  // Route summary/* dan tanah-jv kekal hidup untuk deep-link, tapi tidak dipapar di nav.
-  { href: '/dashboard/fasiliti', label: 'Facilities', icon: Building2 },
-  { href: '/dashboard/aset', label: 'Assets', icon: Landmark },
   {
+    label: 'Facilities',
+    href: '/dashboard/fasiliti',
+    icon: Building2,
+    roles: ['superadmin', 'admin', 'pengurus', 'pegawai_susulan', 'viewer'],
+    group: 'Portfolio',
+  },
+  {
+    label: 'Collateral Assets',
+    href: '/dashboard/aset',
+    icon: Landmark,
+    roles: ['superadmin', 'admin', 'pengurus', 'pegawai_susulan', 'viewer'],
+    group: 'Portfolio',
+  },
+  {
+    label: 'Summary — JV',
+    href: '/dashboard/summary',
+    icon: FileCheck2,
+    roles: ['superadmin', 'admin', 'pengurus', 'viewer'],
+    group: 'Portfolio',
+  },
+  {
+    label: 'Follow Up Calendar',
     href: '/dashboard/susulan',
-    label: 'Follow-Up Calendar',
     icon: CalendarDays,
-    permission: 'lihat_susulan',
+    roles: ['superadmin', 'admin', 'pengurus', 'pegawai_susulan'],
+    group: 'Operations',
   },
   {
+    label: 'Approval',
     href: '/dashboard/approvals',
-    label: 'Approvals',
     icon: ClipboardCheck,
-    permission: 'edit_susulan_orang_lain',
+    roles: ['superadmin', 'admin', 'pengurus'],
+    group: 'Operations',
   },
   {
-    href: '/dashboard/assistant',
-    label: '@syaakiirr',
-    icon: Sparkles,
-    permission: 'lihat_assistant',
-  },
-  { href: '/dashboard/users', label: 'Users', icon: Users, permission: 'urus_pengguna' },
-  {
+    label: 'Audit Trail',
     href: '/dashboard/audit',
-    label: 'Audit Log',
-    icon: ClipboardList,
-    permission: 'lihat_audit_log',
+    icon: History,
+    roles: ['superadmin', 'admin'],
+    group: 'Administration',
+  },
+  {
+    label: 'Users',
+    href: '/dashboard/users',
+    icon: Users,
+    roles: ['superadmin', 'admin'],
+    group: 'Administration',
   },
 ]
 
-interface SidebarProps {
+export function Sidebar({
+  user,
+  onClose,
+  className,
+}: {
   user: User
   onClose?: () => void
   className?: string
-}
-
-export function Sidebar({ user, onClose, className }: SidebarProps) {
+}) {
   const pathname = usePathname()
   const router = useRouter()
   const supabase = createClient()
 
-  async function handleSignOut() {
+  const handleSignOut = async () => {
     if (onClose) onClose()
     await supabase.auth.signOut()
     router.push('/login')
     router.refresh()
   }
 
-  const visibleNav = navItems
-    .filter((item) => {
-      if (item.superadminOnly && user.peranan !== 'superadmin') return false
-      return !item.permission || hasPermission(user.peranan, item.permission)
-    })
-    .map((item) => {
-      // Rename 'Facilities (All)' to 'My Facilities' for Pegawai Susulan
-      if (item.href === '/dashboard/fasiliti' && user.peranan === 'pegawai_susulan') {
-        return { ...item, label: 'My Facilities' }
-      }
-      return item
-    })
+  const role = user.peranan
+  const navItems = NAV_ITEMS.filter((item) => item.roles.includes(role)).map((item) => {
+    if (role === 'pegawai_susulan' && item.href === '/dashboard/fasiliti') {
+      return { ...item, label: 'My Facilities' }
+    }
+    return item
+  })
+
+  // Group navItems
+  const groups: Record<string, typeof navItems> = {}
+  const groupOrder: string[] = []
+  navItems.forEach((item) => {
+    if (!groups[item.group]) {
+      groups[item.group] = []
+      groupOrder.push(item.group)
+    }
+    groups[item.group].push(item)
+  })
 
   return (
     <aside
       className={cn(
-        'w-[240px] flex-shrink-0 flex flex-col border-r border-slate-200/70 bg-white/90 backdrop-blur-md h-full font-dm',
+        'flex flex-col h-full w-[210px] overflow-hidden',
+        'border-r border-[#E5E7EB] bg-white',
         className
       )}
     >
-      {/* Logo */}
-      <div className="flex items-center justify-between px-5 h-[68px] border-b border-slate-200/70 bg-white">
-        <Link href="/" className="hover:opacity-90 transition-opacity">
-          <LogoBrand size="md" variant="dark" />
+      {/* Brand Header */}
+      <div className="flex items-center justify-between h-[54px] px-3.5 border-b border-[#E5E7EB] bg-white flex-shrink-0">
+        <Link
+          href="/"
+          className="inline-flex items-center gap-2.5 text-[#18181B] hover:opacity-85 transition-opacity"
+          aria-label="Traceo home"
+        >
+          <span className="flex items-center justify-center w-7 h-7 rounded-[2px] bg-[#18181B] text-white shadow-xs">
+            <Stamp size={14} strokeWidth={1.6} aria-hidden />
+          </span>
+          <span
+            className="text-[14px] font-black tracking-[0.14em] uppercase"
+            style={{ fontFamily: 'var(--font-cinzel), Georgia, serif' }}
+          >
+            TRACEO
+          </span>
         </Link>
+
         {onClose && (
           <button
             onClick={onClose}
-            className="lg:hidden min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
+            className="lg:hidden min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-[2px] text-[#52525B] hover:text-[#18181B] hover:bg-[#F4F4F5] transition-colors"
             aria-label="Close sidebar"
           >
             &times;
@@ -124,103 +165,154 @@ export function Sidebar({ user, onClose, className }: SidebarProps) {
         )}
       </div>
 
-      {/* Navigation */}
-      <nav className="flex-1 px-3 py-4 space-y-1.5 overflow-y-auto">
-        {visibleNav.map((item) => {
-          const Icon = item.icon
-          const isSuperadminItem = item.superadminOnly
-          const isActive =
-            item.href === '/dashboard' ? pathname === '/dashboard' : pathname.startsWith(item.href)
+      {/* Superadmin command center shortcut */}
+      {role === 'superadmin' && (
+        <div className="pt-2.5 pb-1 px-2.5 flex-shrink-0">
+          <Link
+            href="/dashboard/superadmin"
+            className={cn(
+              'flex items-center gap-2 px-2.5 py-1.5 rounded-[2px] text-[11px] font-bold uppercase tracking-wider transition-all',
+              pathname === '/dashboard/superadmin'
+                ? 'bg-[#18181B] text-white border-l-2 border-[#B3261E]'
+                : 'text-amber-800 bg-amber-500/10 border border-amber-500/20 hover:bg-amber-500/15'
+            )}
+          >
+            <Crown size={13} className="text-amber-600 flex-shrink-0" />
+            <span className="truncate">Command Center</span>
+          </Link>
+        </div>
+      )}
 
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              onClick={() => onClose && onClose()}
+      {/* Main navigation — grouped sections */}
+      <nav className="flex-1 px-2.5 py-2.5 overflow-y-auto" aria-label="Main navigation">
+        {groupOrder.map((groupName, gi) => (
+          <div key={groupName} className={gi > 0 ? 'mt-3.5' : ''}>
+            <p className="px-2 mb-1 text-[9px] font-bold uppercase tracking-[0.12em] text-[#A1A1AA]">
+              {groupName}
+            </p>
+            <div className="space-y-0.5">
+              {groups[groupName].map((item) => {
+                const Icon = item.icon
+                const isActive =
+                  item.href === '/dashboard'
+                    ? pathname === '/dashboard'
+                    : pathname.startsWith(item.href)
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={cn(
+                      'flex items-center gap-2.5 px-2.5 py-1.5 text-[12px] font-medium transition-all duration-150 rounded-[2px]',
+                      isActive
+                        ? 'bg-[#F8F9FA] text-[#18181B] font-semibold border-l-2 border-[#B3261E]'
+                        : 'text-[#52525B] hover:text-[#18181B] hover:bg-[#F8F9FA]'
+                    )}
+                  >
+                    <Icon
+                      size={15}
+                      strokeWidth={isActive ? 2 : 1.6}
+                      className={cn(
+                        'flex-shrink-0',
+                        isActive ? 'text-[#B3261E]' : 'text-[#71717A]'
+                      )}
+                    />
+                    <span className="truncate flex-1 tracking-tight">{item.label}</span>
+                    {isActive && (
+                      <span
+                        className="w-1.5 h-1.5 rounded-full bg-[#B3261E] flex-shrink-0"
+                        aria-hidden
+                      />
+                    )}
+                  </Link>
+                )
+              })}
+            </div>
+          </div>
+        ))}
+
+        {/* AI Assistant */}
+        <div className="mt-3.5">
+          <p className="px-2 mb-1 text-[9px] font-bold uppercase tracking-[0.12em] text-[#A1A1AA]">
+            Tools
+          </p>
+          <Link
+            href="/dashboard/assistant"
+            className={cn(
+              'flex items-center gap-2.5 px-2.5 py-1.5 text-[12px] font-medium transition-all duration-150 rounded-[2px]',
+              pathname === '/dashboard/assistant'
+                ? 'bg-[#F8F9FA] text-[#18181B] font-semibold border-l-2 border-[#B3261E]'
+                : 'text-[#52525B] hover:text-[#18181B] hover:bg-[#F8F9FA]'
+            )}
+          >
+            <Sparkles
+              size={15}
+              strokeWidth={pathname === '/dashboard/assistant' ? 2 : 1.6}
               className={cn(
-                'group flex items-center gap-2.5 px-3.5 py-3 rounded-xl text-[13.5px] font-medium transition-all duration-200 min-h-[44px]',
-                isSuperadminItem
-                  ? isActive
-                    ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400 font-bold border border-amber-500/30 shadow-xs'
-                    : 'text-amber-700 dark:text-amber-300 bg-amber-500/[0.06] hover:bg-amber-500/12 border border-amber-500/20'
-                  : isActive
-                    ? 'bg-[#0066FF]/10 text-[#0066FF] font-semibold border border-[#0066FF]/20 shadow-xs'
-                    : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900'
+                'flex-shrink-0',
+                pathname === '/dashboard/assistant' ? 'text-[#B3261E]' : 'text-[#71717A]'
               )}
-            >
-              <Icon
-                size={17}
-                className={cn(
-                  'flex-shrink-0 transition-colors',
-                  isSuperadminItem
-                    ? 'text-amber-500'
-                    : isActive
-                      ? 'text-[#0066FF]'
-                      : 'text-slate-400 group-hover:text-slate-600'
-                )}
+            />
+            <span className="truncate flex-1 tracking-tight">AI Assistant</span>
+            {pathname === '/dashboard/assistant' && (
+              <span
+                className="w-1.5 h-1.5 rounded-full bg-[#B3261E] flex-shrink-0"
+                aria-hidden
               />
-              <span className="flex-1">{item.label}</span>
-              {isActive && (
-                <ChevronRight
-                  size={13}
-                  className={cn(
-                    'opacity-80',
-                    isSuperadminItem ? 'text-amber-500' : 'text-[#0066FF]'
-                  )}
-                />
-              )}
-            </Link>
-          )
-        })}
+            )}
+          </Link>
+        </div>
       </nav>
 
       {/* User section */}
-      <div className="px-3 pb-3 border-t border-slate-200/70 pt-3">
+      <div className="border-t border-[#E5E7EB] bg-white flex-shrink-0 px-2.5 pb-2.5 pt-2">
         <Link
           href="/dashboard/profil"
-          className="flex items-center gap-2.5 px-2.5 py-2 rounded-xl hover:bg-slate-100/70 transition-colors group"
+          className="flex items-center gap-2 px-2 py-1.5 rounded-[2px] hover:bg-[#F8F9FA] transition-colors group"
         >
-          {/* Avatar */}
           <div
             className={cn(
-              'w-8 h-8 rounded-full border flex items-center justify-center flex-shrink-0',
+              'w-7 h-7 rounded-[2px] flex items-center justify-center flex-shrink-0 border',
               user.peranan === 'superadmin'
-                ? 'bg-amber-500/20 text-amber-600 border-amber-500/40'
-                : 'bg-[#EBF2FF] text-[#0066FF] border-[#0066FF]/20'
+                ? 'bg-amber-50 text-amber-700 border-amber-300/60'
+                : 'bg-[#18181B] text-white border-[#18181B]'
             )}
           >
             {user.peranan === 'superadmin' ? (
-              <Crown size={14} className="text-amber-500" />
+              <Crown size={12} className="text-amber-600" />
             ) : (
-              <span className="text-[11px] font-bold">{getInitials(user.nama)}</span>
+              <span className="text-[9px] font-bold tracking-tight">{getInitials(user.nama)}</span>
             )}
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-semibold text-slate-900 truncate leading-tight">
+            <p className="text-[12px] font-semibold text-[#18181B] truncate leading-tight">
               {user.nama}
             </p>
-            <p className="text-[11px] text-slate-500 truncate leading-tight">
+            <p className="text-[9px] text-[#71717A] truncate leading-tight tracking-[0.03em] uppercase">
               {getRoleLabel(user.peranan)}
             </p>
           </div>
-          <UserCircle2
-            size={14}
-            className="text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity"
-          />
         </Link>
 
         <button
           onClick={handleSignOut}
-          className="mt-1.5 w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-red-50 hover:text-red-600 transition-all duration-150"
+          className="mt-0.5 w-full flex items-center gap-2 px-2 py-1 rounded-[2px] text-[12px] font-medium text-[#52525B] hover:bg-[#FEF2F2] hover:text-[#B3261E] transition-all duration-150"
         >
-          <LogOut size={15} className="flex-shrink-0" />
+          <LogOut size={13} className="flex-shrink-0" />
           Sign out
         </button>
 
         {/* Creator Branding */}
-        <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400 px-1">
-          <span>System Architect</span>
-          <span className="font-bold text-[#0066FF] tracking-tight">@syaakiirr</span>
+        <div
+          className="mt-2 pt-1.5 border-t border-[#E5E7EB] flex items-center justify-between px-1"
+          style={{ fontSize: '8.5px', letterSpacing: '0.06em' }}
+        >
+          <span className="text-[#71717A] uppercase">System Architect</span>
+          <span
+            className="font-bold text-[#B3261E] tracking-tight"
+            style={{ fontFamily: 'var(--font-cinzel), Georgia, serif', fontSize: '9.5px' }}
+          >
+            @syaakiirr
+          </span>
         </div>
       </div>
     </aside>

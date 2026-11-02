@@ -22,7 +22,7 @@ function makeChain(): Chain {
 
 function mockAuthedClient(chain: Chain) {
   return {
-    auth: { getUser: vi.fn(async () => ({ data: { user: { id: 'u1' } } })) },
+    auth: { getClaims: vi.fn(async () => ({ data: { claims: { sub: 'u1' } } })) },
     from: vi.fn().mockReturnValue(chain),
   }
 }
@@ -34,7 +34,7 @@ describe('GET /api/health', () => {
 
   it('returns 401 when unauthenticated', async () => {
     ;(createClient as Mock).mockResolvedValue({
-      auth: { getUser: vi.fn(async () => ({ data: { user: null } })) },
+      auth: { getClaims: vi.fn(async () => ({ data: { claims: null } })) },
     })
     const res = await healthGet()
     expect(res.status).toBe(401)

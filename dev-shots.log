@@ -1,0 +1,28 @@
+npm notice run traceo@0.1.0 npx
+npm notice run next dev -p 3000
+▲ Next.js 16.3.8 (Turbopack)
+- Local:         http://localhost:3000
+- Network:       http://192.168.56.1:3000
+- Environments: .env.local
+✓ Ready in 3.2s
+✓ Running next.config.ts took 150ms
+- Experiments (use with caution):
+  · staleTimes
+
+ GET / 200 in 5.4s (next.js: 773ms, proxy.ts: 1285ms, application-code: 3.3s)
+ GET / 200 in 969ms (next.js: 329ms, proxy.ts: 111ms, application-code: 529ms)
+ GET / 200 in 244ms (next.js: 29ms, proxy.ts: 29ms, application-code: 186ms)
+✓ Compiled in 4s
+ GET / 200 in 308ms (next.js: 88ms, proxy.ts: 46ms, application-code: 173ms)
+✓ Compiled in 4.5s
+ GET / 200 in 274ms (next.js: 53ms, proxy.ts: 35ms, application-code: 187ms)
+ GET / 200 in 2.0s (next.js: 668ms, proxy.ts: 303ms, application-code: 1052ms)
+ GET / 200 in 636ms (next.js: 67ms, proxy.ts: 42ms, application-code: 526ms)
+ GET / 200 in 640ms (next.js: 102ms, proxy.ts: 33ms, application-code: 505ms)
+ GET /login 200 in 7.1s (next.js: 2.2s, proxy.ts: 481ms, application-code: 4.4s)
+✓ Compiled in 10.1s
+ GET / 200 in 982ms (next.js: 116ms, proxy.ts: 49ms, application-code: 818ms)
+ GET / 200 in 628ms (next.js: 100ms, proxy.ts: 119ms, application-code: 410ms)
+ GET /login 200 in 566ms (next.js: 170ms, proxy.ts: 36ms, application-code: 361ms)
+ GET / 200 in 532ms (next.js: 13ms, proxy.ts: 27ms, application-code: 491ms)
+[?25h

@@ -15,6 +15,8 @@ function dashboardExcludedSampler(samplingContext: {
 
 Sentry.init({
   dsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
+  // Dev: replay + tracing dimatikan sepenuhnya.
+  enabled: process.env.NODE_ENV === 'production',
   tracesSampler: dashboardExcludedSampler,
   debug: false,
   // Prestasi: session replay dimatikan (sebelum ini 10% session direkod —

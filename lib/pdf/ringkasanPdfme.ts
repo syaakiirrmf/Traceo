@@ -1,5 +1,3 @@
-import { generate } from '@pdfme/generator'
-import { text, table } from '@pdfme/schemas'
 import { format } from 'date-fns'
 
 export const RINGKASAN_KATEGORI: Record<string, string> = {
@@ -36,6 +34,11 @@ function fmtCurrency(n: number) {
 }
 
 export async function generateRingkasanPdf(data: RingkasanData): Promise<Uint8Array> {
+  // Lazy: pdfme hanya dimuat bila laporan PDF diminta.
+  const [{ generate }, { text, table }] = await Promise.all([
+    import('@pdfme/generator'),
+    import('@pdfme/schemas'),
+  ])
   const today = format(new Date(), 'dd/MM/yyyy')
 
   const kategoriRows = Object.entries(data.kategori)

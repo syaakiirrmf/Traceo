@@ -19,14 +19,14 @@ export function UnderDevelopmentPage({
 }: UnderDevelopmentPageProps) {
   if (minimal) {
     return (
-      <div className="relative overflow-hidden rounded-2xl border border-amber-500/20 bg-gradient-to-b from-amber-500/[0.04] to-transparent p-6 text-center">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400">
-          <Hammer size={22} className="animate-pulse" />
+      <div className="relative overflow-hidden rounded-[2px] border border-[rgba(33,30,23,0.18)] bg-[#FFFEFA] p-6 text-center">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-[2px] bg-[#B3261E]/10 text-[#B3261E] border border-[#B3261E]/20">
+          <Hammer size={20} className="animate-pulse" />
         </div>
-        <h3 className="mt-3 text-sm font-bold text-slate-800 dark:text-slate-100 font-fustat">
+        <h3 className="mt-3 text-sm font-cinzel font-bold uppercase tracking-wider text-[#211E17]">
           {featureName ? `Feature "${featureName}" Not Yet Available` : title}
         </h3>
-        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto">
+        <p className="mt-1 text-xs text-[#5C564A] max-w-sm mx-auto leading-relaxed">
           {description}
         </p>
       </div>
@@ -34,71 +34,62 @@ export function UnderDevelopmentPage({
   }
 
   return (
-    <div className="relative flex min-h-[520px] w-full flex-col items-center justify-center rounded-2xl border border-slate-200/80 bg-white/60 p-8 text-center shadow-xs backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/60 font-dm">
-      {/* Background ambient gradient glow */}
-      <div
-        className="pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-2xl"
-        aria-hidden="true"
-      >
-        <div className="absolute top-1/4 left-1/2 -translate-x-1/2 h-64 w-96 rounded-full bg-[#0066FF]/10 blur-3xl" />
-        <div className="absolute bottom-10 right-1/4 h-48 w-48 rounded-full bg-amber-500/10 blur-2xl" />
-      </div>
-
-      {/* Badge */}
-      <div className="inline-flex items-center gap-2 rounded-full border border-amber-500/30 bg-amber-500/10 px-3.5 py-1 text-[11px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300">
+    <div className="relative flex min-h-[520px] w-full flex-col items-center justify-center rounded-[2px] border border-[rgba(33,30,23,0.18)] bg-[#FFFEFA] p-8 text-center shadow-xs">
+      {/* Background watermark badge */}
+      <div className="inline-flex items-center gap-2 rounded-[2px] border border-[#B3261E]/30 bg-[#B3261E]/8 px-3.5 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-[#B3261E]">
         <span className="relative flex h-2 w-2">
-          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-400 opacity-75" />
-          <span className="relative inline-flex h-2 w-2 rounded-full bg-amber-500" />
+          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#B3261E] opacity-75" />
+          <span className="relative inline-flex h-2 w-2 rounded-full bg-[#B3261E]" />
         </span>
         <Hammer size={13} />
-        <span>Exclusive Development Phase</span>
+        <span>Official Registry Gate &bull; Restricted</span>
       </div>
 
-      {/* Main Icon */}
+      {/* Main Registry Seal Box */}
       <div className="relative mt-6 mb-2">
-        <div className="flex h-20 w-20 items-center justify-center rounded-2xl bg-gradient-to-tr from-[#0066FF] to-[#60B1FF] text-white shadow-lg shadow-[#0066FF]/25">
-          <Lock size={36} />
+        <div className="flex h-20 w-20 items-center justify-center rounded-[2px] bg-[#211E17] text-[#FAF7F1] border border-[#211E17] shadow-sm">
+          <Lock size={32} />
         </div>
-        <div className="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full bg-amber-500 text-white shadow-md">
+        <div className="absolute -bottom-1.5 -right-1.5 flex h-7 w-7 items-center justify-center rounded-[2px] bg-[#B3261E] text-white shadow-xs">
           <Sparkles size={14} />
         </div>
       </div>
 
       {/* Content */}
-      <h2 className="mt-4 text-2xl font-black tracking-tight text-slate-900 dark:text-white font-fustat sm:text-3xl">
+      <h2 className="mt-4 text-xl sm:text-2xl font-cinzel font-bold tracking-wider uppercase text-[#211E17]">
         {featureName ? `Module ${featureName}` : title}
       </h2>
-      <p className="mt-2.5 max-w-md text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
+      <p className="mt-2.5 max-w-md text-xs sm:text-sm text-[#5C564A] leading-relaxed">
         {description}
       </p>
 
       {/* Status meta box */}
-      <div className="mt-6 flex flex-wrap items-center justify-center gap-3 rounded-xl border border-slate-200/80 bg-slate-50/80 px-4 py-2.5 text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-950/50 dark:text-slate-400">
+      <div className="mt-6 flex flex-wrap items-center justify-center gap-3 rounded-[2px] border border-[rgba(33,30,23,0.14)] bg-[#FAF7F1] px-4 py-2.5 text-xs text-[#5C564A]">
         <span className="flex items-center gap-1.5 font-medium">
-          <ShieldAlert size={14} className="text-[#0066FF]" />
-          Access Status: <strong className="text-slate-800 dark:text-slate-200">Restricted (Role Policy)</strong>
+          <ShieldAlert size={14} className="text-[#B3261E]" />
+          Access Status: <strong className="text-[#211E17]">Restricted (Role Policy)</strong>
         </span>
-        <span className="hidden sm:inline text-slate-300 dark:text-slate-700">•</span>
+        <span className="hidden sm:inline text-[#8C8474]">•</span>
         <span className="flex items-center gap-1.5 font-medium">
-          <Compass size={14} className="text-amber-500" />
-          Version: <strong>Beta / Staging Tier</strong>
+          <Compass size={14} className="text-[#211E17]" />
+          Record Status: <strong>Archival Preparation</strong>
         </span>
       </div>
 
       {/* Action Buttons */}
-      <div className="mt-8 flex flex-wrap items-center justify-center gap-3 font-fustat">
+      <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
         <Link
           href="/dashboard"
-          className="inline-flex items-center gap-2 rounded-xl bg-[#0066FF] px-5 py-2.5 text-sm font-bold text-white shadow-md transition-all duration-200 hover:bg-[#0048CC] hover:shadow-lg hover:shadow-[#0066FF]/20 active:scale-95"
+          className="inline-flex items-center gap-2 rounded-[2px] bg-[#211E17] px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-[#FAF7F1] transition-all duration-200 hover:bg-[#B3261E] active:scale-95"
         >
-          <ArrowLeft size={16} />
-          Back to Dashboard
+          <ArrowLeft size={15} />
+          Return to Registry
         </Link>
         <Link
           href="/dashboard/fasiliti"
-          className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-bold text-slate-700 transition-all duration-200 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 active:scale-95"
+          className="inline-flex items-center gap-2 rounded-[2px] border border-[rgba(33,30,23,0.2)] bg-[#FAF7F1] px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-[#211E17] transition-all duration-200 hover:bg-[#ECE4DA] active:scale-95"
         >
-          View Facilities
+          View Registered Facilities
         </Link>
       </div>
     </div>

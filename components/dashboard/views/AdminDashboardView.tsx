@@ -10,6 +10,7 @@ import {
   Users,
   FileText,
   AlertTriangle,
+  ArrowUpRight,
 } from 'lucide-react'
 import { formatCurrency } from '@/lib/utils'
 import { DashboardTypeTabs } from '@/components/dashboard/DashboardTypeTabs'
@@ -18,6 +19,7 @@ import {
   MonthlyTrendChartLazy,
 } from '@/components/dashboard/DashboardChartsLazy'
 import { type MonthlyTrendPoint } from '@/components/dashboard/DashboardCharts'
+import type { StatusCounts } from '@/lib/dashboard/types'
 
 export interface AdminDashboardViewProps {
   totalPembiayaan: number
@@ -25,27 +27,8 @@ export interface AdminDashboardViewProps {
   totalCagaran: number
   usersCount: number
   auditCount: number
-  fasilitiList: Array<{
-    id: string
-    kod_rujukan: string
-    kategori: string
-    nama_peminjam: string
-    pembiaya_modal: string
-    jumlah_pembiayaan: number
-    jumlah_tunggakan_semasa: number
-    jumlah_waive_md?: number | null
-    status_fasiliti: string
-    dicipta_pada?: string
-    dikemaskini_pada?: string | null
-  }>
-  tanahList: Array<{
-    id: string
-    no_lot: string
-    tempat?: string | null
-    daerah?: string | null
-    negeri?: string | null
-    anggaran_nilaian: number | null
-  }>
+  facilityCount: number
+  statusCountsByKategori: Record<string, StatusCounts>
   categoryData: Array<{
     name: string
     key: string
@@ -95,8 +78,8 @@ export function AdminDashboardView({
   totalCagaran,
   usersCount,
   auditCount,
-  fasilitiList,
-  tanahList,
+  facilityCount,
+  statusCountsByKategori,
   categoryData,
   statusData,
   overdueList,
@@ -105,259 +88,71 @@ export function AdminDashboardView({
   maxFinancierExposure,
   monthlyTrend,
 }: AdminDashboardViewProps) {
+  const metrics = [
+    { label: 'Financed capital', value: formatCurrency(totalPembiayaan), note: facilityCount + ' facilities registered', icon: Building2 },
+    { label: 'Outstanding arrears', value: formatCurrency(totalTunggakan), note: 'Current balance across all facilities', icon: AlertTriangle, attention: true },
+    { label: 'Land collateral', value: formatCurrency(totalCagaran), note: 'Registered property value', icon: Landmark },
+    { label: 'System access', value: usersCount + ' users', note: auditCount + ' audit records', icon: Users },
+  ]
+
   return (
-    <div className="min-w-0 space-y-5 sm:space-y-6 max-w-[1600px] font-dm">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200/70 pb-5">
+    <div className="registry-dashboard">
+      <header className="registry-heading">
         <div>
-          <div className="flex items-center gap-2 mb-1.5">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11.5px] font-bold border border-[#0066FF]/20 bg-[#EBF2FF] text-[#0066FF]">
-              <ShieldCheck size={12} />
-              Executive Management &bull; Admin Access
-            </span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-fustat font-black tracking-tight text-slate-900">
-            Executive Dashboard
-          </h1>
-          <p className="text-xs text-slate-500 mt-1">
-            Full control of the database, user management, system audit logs, and JV finances.
-          </p>
+          <h1>Executive Dashboard</h1>
+          <p>Facility financing, account status and follow-up priorities.</p>
         </div>
-
-        {/* Quick Admin Actions */}
-        <div className="flex items-center gap-2.5 flex-wrap">
-          <Link
-            href="/dashboard/users"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200/80 bg-white text-xs font-bold text-slate-700 hover:text-[#0066FF] hover:border-[#0066FF]/30 transition-all duration-200 shadow-xs"
-          >
-            <Users size={14} className="text-[#0066FF]" />
-            Manage Users ({usersCount})
-          </Link>
-          <Link
-            href="/dashboard/audit"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200/80 bg-white text-xs font-bold text-slate-700 hover:text-[#0066FF] hover:border-[#0066FF]/30 transition-all duration-200 shadow-xs"
-          >
-            <FileText size={14} className="text-[#0066FF]" />
-            Audit Log
-          </Link>
-          <Link
-            href="/dashboard/fasiliti/tambah"
-            className="inline-flex items-center gap-4 py-2 rounded-xl bg-[#0066FF] text-white text-xs font-bold hover:bg-[#0048CC] transition-all duration-200 shadow-xs font-fustat px-4"
-          >
-            <Plus size={14} /> Add Facility
-          </Link>
+        <div className="registry-actions">
+          <Link href="/dashboard/users" className="registry-action"><Users size={15} aria-hidden /> Users ({usersCount})</Link>
+          <Link href="/dashboard/audit" className="registry-action"><FileText size={15} aria-hidden /> Audit log</Link>
+          <Link href="/dashboard/fasiliti/tambah" className="registry-action registry-action-primary"><Plus size={16} aria-hidden /> Add facility</Link>
         </div>
-      </div>
-
+      </header>
       <DashboardTypeTabs />
-
-      {/* Admin Executive KPI Grid (4 Cards) */}
-      <div className="grid grid-cols-1 min-[420px]:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        {/* Total Capital */}
-        <div className="min-w-0 overflow-hidden p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs">
-          <div className="flex items-center justify-between mb-3">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
-              Total Financed Capital
-            </span>
-            <div className="w-9 h-9 rounded-xl bg-[#0066FF]/10 text-[#0066FF] flex items-center justify-center">
-              <Building2 size={18} />
-            </div>
+      <section aria-label="Portfolio summary" className="registry-kpi-grid">
+        {metrics.map(({ label, value, note, icon: Icon, attention }) => (
+          <div key={label} className={attention ? 'registry-kpi-cell registry-kpi-attention' : 'registry-kpi-cell'}>
+            <div className="registry-metric-label"><span>{label}</span><Icon size={19} strokeWidth={1.5} aria-hidden /></div>
+            <p className="registry-metric-value" title={value}>{value}</p>
+            <p className="registry-metric-note">{note}</p>
           </div>
-          <p
-            className="min-w-0 text-[clamp(1.4rem,1.1rem+2.5vw,1.875rem)] font-fustat font-black text-slate-900 tracking-tight tabular-nums leading-none break-words"
-            title={formatCurrency(totalPembiayaan)}
-          >
-            {formatCurrency(totalPembiayaan)}
-          </p>
-          <p className="text-xs text-slate-500 mt-1">
-            {fasilitiList.length} facilities registered
-          </p>
+        ))}
+      </section>
+      <dl className="registry-ratio-band">
+        <div><dt>Arrears ratio</dt><dd>{kpi.arrearsRatio.toFixed(1)}<small>%</small></dd><span>Arrears versus financing</span></div>
+        <div><dt>Collection rate</dt><dd>{kpi.collectionRate.toFixed(1)}<small>%</small></dd><span>Portion of financing collected</span></div>
+        <div><dt>At-risk accounts</dt><dd className="registry-seal">{kpi.overdueCount + kpi.legalCount}</dd><span>{kpi.overdueCount} overdue · {kpi.legalCount} legal action</span></div>
+        <div><dt>Average financing</dt><dd className="registry-ratio-money" title={formatCurrency(kpi.avgFinancing)}>{formatCurrency(kpi.avgFinancing)}</dd><span>Per facility</span></div>
+      </dl>
+      <div className="registry-section-title"><h2>Portfolio &amp; follow-up</h2><span><ShieldCheck size={14} aria-hidden /> Admin access</span></div>
+      <DashboardChartsLazy categories={categoryData} statuses={statusData} totalCagaran={totalCagaran} overdueList={overdueList} statusCountsByKategori={statusCountsByKategori} />
+      <div className="registry-bottom-grid">
+        <div className="min-w-0">
+          {monthlyTrend.length > 0 ? <MonthlyTrendChartLazy data={monthlyTrend} /> : (
+            <section className="registry-panel registry-empty"><h2>Financing by registration month</h2><p>No monthly financing records available for this selection.</p></section>
+          )}
         </div>
-
-        {/* Total Arrears */}
-        <div className="min-w-0 overflow-hidden p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs">
-          <div className="flex items-center justify-between mb-3">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
-              Total Arrears Balance
-            </span>
-            <div className="w-9 h-9 rounded-xl bg-rose-500/10 text-rose-600 flex items-center justify-center">
-              <AlertTriangle size={18} />
-            </div>
-          </div>
-          <p
-            className="min-w-0 text-[clamp(1.4rem,1.1rem+2.5vw,1.875rem)] font-fustat font-black text-rose-600 tracking-tight tabular-nums leading-none break-words"
-            title={formatCurrency(totalTunggakan)}
-          >
-            {formatCurrency(totalTunggakan)}
-          </p>
-          <p className="text-xs text-slate-500 mt-1">
-            Total current arrears
-          </p>
-        </div>
-
-        {/* Land Collateral */}
-        <div className="min-w-0 overflow-hidden p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs">
-          <div className="flex items-center justify-between mb-3">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
-              Land Collateral Value
-            </span>
-            <div className="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center">
-              <Landmark size={18} />
-            </div>
-          </div>
-          <p
-            className="min-w-0 text-[clamp(1.4rem,1.1rem+2.5vw,1.875rem)] font-fustat font-black text-slate-900 tracking-tight tabular-nums leading-none break-words"
-            title={formatCurrency(totalCagaran)}
-          >
-            {formatCurrency(totalCagaran)}
-          </p>
-          <p className="text-xs text-slate-500 mt-1">
-            Registered property collateral value
-          </p>
-        </div>
-
-        {/* System & Users Status */}
-        <div className="min-w-0 overflow-hidden p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs">
-          <div className="flex items-center justify-between mb-3">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
-              System &amp; Users Status
-            </span>
-            <div className="w-9 h-9 rounded-xl bg-purple-500/10 text-purple-600 flex items-center justify-center">
-              <Users size={18} />
-            </div>
-          </div>
-          <p className="min-w-0 text-[clamp(1.4rem,1.1rem+2.5vw,1.875rem)] font-fustat font-black text-slate-900 tracking-tight tabular-nums leading-none break-words">
-            {usersCount} Users
-          </p>
-          <p className="text-xs text-slate-500 mt-1">
-            Audit logs: <span className="font-bold text-slate-700">{auditCount} records</span>
-          </p>
-        </div>
+        <section className="registry-panel registry-financiers">
+          <div className="registry-panel-heading"><div><h2>Financier exposure</h2><p>Capital committed across facilities</p></div><Landmark size={20} strokeWidth={1.5} aria-hidden /></div>
+          {topFinanciers.length === 0 ? <p className="registry-empty-note">No financier data for this selection.</p> : (
+            <ol className="registry-financier-list">
+              {topFinanciers.map((f, index) => {
+                const pct = Math.min(100, Math.max(0, maxFinancierExposure > 0 ? (f.pembiayaan / maxFinancierExposure) * 100 : 0))
+                const href = f.nama === 'Not Specified' ? null : '/dashboard/fasiliti?financier=' + encodeURIComponent(f.nama)
+                return (
+                  <li key={f.nama}>
+                    <div className="registry-financier-name"><span className="registry-rank">{String(index + 1).padStart(2, '0')}</span>{href ? <Link href={href}>{f.nama}<ArrowUpRight size={14} aria-hidden /></Link> : <span>{f.nama}</span>}</div>
+                    <div className="registry-financier-value"><strong>{formatCurrency(f.pembiayaan)}</strong><span>{f.count} facilities</span></div>
+                    <div className="registry-exposure-track" aria-hidden><div style={{ width: pct + '%', background: f.tunggakan > 0 ? '#B3261E' : '#211E17' }} /></div>
+                    <p>Arrears <span className={f.tunggakan > 0 ? 'registry-seal' : ''}>{formatCurrency(f.tunggakan)}</span></p>
+                  </li>
+                )
+              })}
+            </ol>
+          )}
+        </section>
       </div>
-
-      {/* Admin KPI Ratio Band */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="p-4 rounded-2xl bg-gradient-to-br from-[#0066FF]/[0.06] to-transparent border border-[#0066FF]/15">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-            Arrears Ratio
-          </p>
-          <p className="mt-1.5 text-2xl font-fustat font-black text-slate-900 tabular-nums">
-            {kpi.arrearsRatio.toFixed(1)}%
-          </p>
-          <p className="text-[11px] text-slate-500 mt-0.5">Arrears versus financing</p>
-        </div>
-        <div className="p-4 rounded-2xl bg-gradient-to-br from-emerald-500/[0.06] to-transparent border border-emerald-500/15">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-            Collection Rate
-          </p>
-          <p className="mt-1.5 text-2xl font-fustat font-black text-emerald-600 tabular-nums">
-            {kpi.collectionRate.toFixed(1)}%
-          </p>
-          <p className="text-[11px] text-slate-500 mt-0.5">Portion of financing collected</p>
-        </div>
-        <div className="p-4 rounded-2xl bg-gradient-to-br from-rose-500/[0.06] to-transparent border border-rose-500/15">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-            At-Risk Portfolio
-          </p>
-          <p className="mt-1.5 text-2xl font-fustat font-black text-rose-600 tabular-nums">
-            {kpi.overdueCount + kpi.legalCount}
-          </p>
-          <p className="text-[11px] text-slate-500 mt-0.5">
-            {kpi.overdueCount} overdue · {kpi.legalCount} legal action
-          </p>
-        </div>
-        <div className="p-4 rounded-2xl bg-gradient-to-br from-purple-500/[0.06] to-transparent border border-purple-500/15">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-            Avg Financing
-          </p>
-          <p
-            className="mt-1.5 min-w-0 text-2xl font-fustat font-black text-slate-900 tabular-nums leading-none break-words"
-            title={formatCurrency(kpi.avgFinancing)}
-          >
-            {formatCurrency(kpi.avgFinancing)}
-          </p>
-          <p className="text-[11px] text-slate-500 mt-0.5">Average per facility</p>
-        </div>
-      </div>
-
-      {/* Admin Charts Section */}
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
-        <div className="xl:col-span-2">
-          <DashboardChartsLazy
-            categories={categoryData}
-            statuses={statusData}
-            totalCagaran={totalCagaran}
-            overdueList={overdueList}
-            facilities={fasilitiList}
-          />
-          <div className="mt-4">
-            <MonthlyTrendChartLazy data={monthlyTrend} />
-          </div>
-        </div>
-
-        {/* Top Financiers by Exposure */}
-        <div className="min-w-0 overflow-hidden p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs">
-          <div className="flex items-center justify-between mb-4">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
-              Top Financiers by Exposure
-            </span>
-            <Landmark size={16} className="text-[#0066FF]" />
-          </div>
-          <div className="space-y-4">
-            {topFinanciers.map((f) => {
-              const pct = (f.pembiayaan / maxFinancierExposure) * 100
-              const drillHref =
-                f.nama === 'Not Specified'
-                  ? null
-                  : `/dashboard/fasiliti?financier=${encodeURIComponent(f.nama)}`
-              const inner = (
-                <>
-                  <div className="flex items-center justify-between gap-2 mb-1">
-                    <p className="text-xs font-semibold text-slate-800 truncate group-hover:text-[#0066FF] transition-colors">
-                      {f.nama}
-                    </p>
-                    <p className="text-xs font-mono font-bold text-slate-900 tabular-nums">
-                      {formatCurrency(f.pembiayaan)}
-                    </p>
-                  </div>
-                  <div className="h-1.5 rounded-full bg-slate-100 overflow-hidden">
-                    <div
-                      className={`h-full rounded-full ${f.tunggakan > 0 ? 'bg-rose-500/70' : 'bg-[#0066FF]'}`}
-                      style={{ width: `${pct}%` }}
-                    />
-                  </div>
-                  <p className="text-[10.5px] text-slate-500 mt-1">
-                    {f.count} facilities · Arrears {formatCurrency(f.tunggakan)}
-                    {drillHref && (
-                      <span className="text-[#0066FF] font-semibold"> · View breakdown →</span>
-                    )}
-                  </p>
-                </>
-              )
-              return drillHref ? (
-                <Link
-                  key={f.nama}
-                  href={drillHref}
-                  className="group block rounded-lg p-1 -m-1 hover:bg-slate-50 transition-colors"
-                  title={`Exact match: sum of jumlah_pembiayaan across ${f.count} facilities where pembiaya_modal = "${f.nama}". Click to view breakdown.`}
-                >
-                  {inner}
-                </Link>
-              ) : (
-                <div
-                  key={f.nama}
-                  title={`Sum of jumlah_pembiayaan across ${f.count} facilities with no pembiaya_modal set.`}
-                >
-                  {inner}
-                </div>
-              )
-            })}
-            {topFinanciers.length === 0 && (
-              <p className="text-xs text-slate-400 text-center py-6">No financier data.</p>
-            )}
-          </div>
-        </div>
-      </div>
+      <footer className="registry-page-footer"><span>Traceo / Facility register</span><Link href="/dashboard/summary">Open summary &amp; reports <ArrowUpRight size={14} aria-hidden /></Link></footer>
     </div>
   )
 }

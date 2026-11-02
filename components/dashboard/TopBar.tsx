@@ -9,77 +9,84 @@ import type { SusulanNotification } from '@/lib/notifications'
 
 interface TopBarProps {
   user: User
-  notificationsPromise: Promise<SusulanNotification[]>
+  notificationsPromise?: Promise<SusulanNotification[]>
   onMenuToggle?: () => void
 }
 
-const STATUS_META: Record<string, { label: string; color: string; icon: typeof AlertTriangle }> = {
-  tertunggak: { label: 'Overdue', color: 'text-amber-600 bg-amber-50', icon: AlertTriangle },
+const STATUS_META: Record<
+  string,
+  { label: string; color: string; icon: React.ComponentType<{ size?: number; className?: string }> }
+> = {
+  tunggakan: {
+    label: 'Arrears',
+    color: 'text-[#B3261E] bg-[#FEF2F2]',
+    icon: AlertTriangle,
+  },
   tindakan_guaman: {
     label: 'Legal Action',
-    color: 'text-rose-600 bg-rose-50',
+    color: 'text-[#B3261E] bg-[#FEF2F2]',
     icon: Gavel,
   },
-  aktif: { label: 'Active', color: 'text-emerald-600 bg-emerald-50', icon: CheckCircle2 },
-  selesai: { label: 'Completed', color: 'text-slate-500 bg-slate-100', icon: CheckCircle2 },
+  aktif: { label: 'Active', color: 'text-[#16A34A] bg-[#F0FDF4]', icon: CheckCircle2 },
+  selesai: { label: 'Completed', color: 'text-[#52525B] bg-[#F4F4F5]', icon: CheckCircle2 },
 }
 
 export function TopBar({ user, notificationsPromise, onMenuToggle }: TopBarProps) {
   return (
-    <header className="h-[68px] flex-shrink-0 flex items-center justify-between px-4 sm:px-6 border-b border-slate-200/70 bg-white/80 backdrop-blur-md sticky top-0 z-30 font-dm">
-      {/* Left: Hamburger menu toggle + current page greeting */}
+    <header className="h-[54px] flex-shrink-0 flex items-center justify-between px-4 sm:px-6 sticky top-0 z-30 bg-white border-b border-[#E5E7EB]">
+      {/* Left: Hamburger + greeting */}
       <div className="flex items-center gap-3">
         {onMenuToggle && (
           <button
             onClick={onMenuToggle}
-            className="lg:hidden min-h-[44px] min-w-[44px] p-2 rounded-xl border border-slate-200/80 text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors shadow-xs inline-flex items-center justify-center"
+            className="lg:hidden min-h-[36px] min-w-[36px] p-1.5 inline-flex items-center justify-center rounded-[2px] border border-[#E5E7EB] text-[#52525B] hover:text-[#18181B] hover:bg-[#F8F9FA] transition-colors"
             aria-label="Open menu"
           >
-            <Menu size={18} />
+            <Menu size={16} />
           </button>
         )}
-        <div id="topbar-title" className="text-sm font-medium text-slate-600 truncate">
-          Welcome,{' '}
-          <span className="font-fustat font-extrabold text-slate-900">
-            {user.nama.split(' ')[0]}
+        <div className="text-[12.5px] text-[#71717A]">
+          <span>Welcome, </span>
+          <span
+            className="font-bold text-[#18181B]"
+            style={{ fontFamily: 'var(--font-cinzel), Georgia, serif' }}
+          >
+            {user.nama}
           </span>
         </div>
       </div>
 
-      {/* Right: actions */}
-      <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-        {/* Notifications bell — data stream kemudian (Q3): shell tidak tunggu.
-            Loceng rangka dipapar serta-merta, kiraan + senarai menyusul. */}
-        <Suspense fallback={<BellFallback />}>
-          <NotificationBell notificationsPromise={notificationsPromise} />
-        </Suspense>
-
-        {/* Role badge */}
-        <span className="px-3 py-1 rounded-full text-[11.5px] font-bold bg-[#EBF2FF] text-[#0066FF] border border-[#0066FF]/20 shadow-xs whitespace-nowrap">
+      {/* Right: Role indicator + Notifications bell */}
+      <div className="flex items-center gap-2 sm:gap-3">
+        <span
+          className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 text-[9.5px] font-bold uppercase tracking-[0.12em] bg-[#18181B] text-white rounded-[2px] shadow-xs"
+        >
           {getRoleLabel(user.peranan)}
         </span>
+
+        {/* Notifications trigger */}
+        {notificationsPromise ? (
+          <Suspense fallback={<NotificationBellFallback />}>
+            <NotificationBell notificationsPromise={notificationsPromise} />
+          </Suspense>
+        ) : null}
       </div>
     </header>
   )
 }
 
-/** Rangka loceng sementara data notifikasi stream masuk. */
-function BellFallback() {
+function NotificationBellFallback() {
   return (
-    <div
-      className="min-h-[44px] min-w-[44px] lg:min-h-0 lg:min-w-0 lg:w-9 lg:h-9 rounded-xl flex items-center justify-center text-slate-300 border border-slate-200/70 shadow-xs"
+    <button
+      disabled
+      className="relative min-w-[36px] min-h-[36px] w-8 h-8 flex items-center justify-center rounded-[2px] border border-[#E5E7EB] text-[#A1A1AA] opacity-50 bg-white"
       aria-label="Loading notifications"
-      aria-hidden
     >
-      <Bell size={16} />
-    </div>
+      <Bell size={14} />
+    </button>
   )
 }
 
-/**
- * Loceng notifikasi penuh — dibaca dengan use() supaya boleh stream melalui
- * Suspense tanpa blok shell. Markup 1:1 dengan versi sebelum (Q3 refaktor).
- */
 function NotificationBell({
   notificationsPromise,
 }: {
@@ -87,100 +94,94 @@ function NotificationBell({
 }) {
   const notifications = use(notificationsPromise)
   const [open, setOpen] = useState(false)
-  const panelRef = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    if (!open) return
-    function onDocClick(e: MouseEvent) {
-      if (panelRef.current && !panelRef.current.contains(e.target as Node)) setOpen(false)
-    }
-    document.addEventListener('mousedown', onDocClick)
-    return () => document.removeEventListener('mousedown', onDocClick)
-  }, [open])
+  const menuRef = useRef<HTMLDivElement>(null)
 
   const count = notifications.length
 
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        setOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside)
+    return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [])
+
   return (
-    <div className="relative" ref={panelRef}>
+    <div className="relative" ref={menuRef}>
       <button
-        onClick={() => setOpen((v) => !v)}
-        className="relative min-h-[44px] min-w-[44px] lg:min-h-0 lg:min-w-0 lg:w-9 lg:h-9 rounded-xl flex items-center justify-center text-slate-500 hover:bg-slate-100 hover:text-slate-900 transition-colors duration-150 border border-slate-200/70 shadow-xs"
-        aria-label="Notifications"
+        onClick={() => setOpen(!open)}
+        aria-label={`Notifications: ${count} pending`}
         aria-expanded={open}
+        className="relative min-w-[36px] min-h-[36px] w-8 h-8 flex items-center justify-center rounded-[2px] border border-[#E5E7EB] text-[#52525B] hover:text-[#18181B] hover:bg-[#F8F9FA] transition-colors bg-white shadow-xs"
       >
-        <Bell size={16} />
+        <Bell size={14} />
         {count > 0 && (
-          <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center border-2 border-white">
+          <span
+            className="absolute -top-1 -right-1 min-w-[15px] h-[15px] px-1 flex items-center justify-center text-[8.5px] font-bold rounded-[2px] bg-[#B3261E] text-white border-1.5 border-white"
+          >
             {count > 99 ? '99+' : count}
           </span>
         )}
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-2 w-[min(20rem,calc(100vw-2rem))] sm:w-96 rounded-2xl bg-white border border-slate-200/80 shadow-xl shadow-slate-900/5 overflow-hidden z-50">
-          <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100">
-            <p className="text-sm font-fustat font-bold text-slate-900">Notifications</p>
-            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-              {count} need attention
+        <div
+          className="absolute right-0 mt-2 w-[min(20rem,calc(100vw-2rem))] sm:w-96 overflow-hidden z-50 animate-page-fade bg-white border border-[#E5E7EB] rounded-[2px] shadow-lg"
+        >
+          {/* Panel header */}
+          <div
+            className="flex items-center justify-between px-4 py-2.5 border-b border-[#E5E7EB] bg-[#F8F9FA]"
+          >
+            <p
+              className="text-[11px] font-bold uppercase tracking-[0.10em] text-[#18181B]"
+              style={{ fontFamily: 'var(--font-cinzel), Georgia, serif' }}
+            >
+              Notifications
+            </p>
+            <span className="text-[9px] font-bold uppercase tracking-[0.08em] text-[#71717A]">
+              {count} pending
             </span>
           </div>
 
           <div className="max-h-[320px] overflow-y-auto">
             {count === 0 ? (
               <div className="px-4 py-8 text-center">
-                <CheckCircle2 size={20} className="mx-auto mb-2 text-emerald-500" />
-                <p className="text-xs text-slate-500">No facilities requiring attention.</p>
+                <CheckCircle2 size={18} className="mx-auto mb-2 text-[#16A34A]" />
+                <p className="text-[11px] text-[#71717A]">No facilities requiring attention.</p>
               </div>
             ) : (
-              <ul className="divide-y divide-slate-50">
-                {notifications.map((n) => {
+              <ul>
+                {notifications.map((n, i) => {
                   const meta = STATUS_META[n.status_fasiliti] ?? STATUS_META.aktif
                   const Icon = meta.icon
                   return (
-                    <li key={n.id}>
+                    <li
+                      key={n.id}
+                      className={i < notifications.length - 1 ? 'border-b border-[#E5E7EB]' : ''}
+                    >
                       <Link
                         href={`/dashboard/fasiliti/${n.id}`}
                         onClick={() => setOpen(false)}
-                        className="flex items-start gap-3 px-4 py-3 hover:bg-slate-50 transition-colors"
+                        className="flex items-start gap-3 px-4 py-2.5 transition-colors hover:bg-[#F8F9FA]"
                       >
                         <span
-                          className={`mt-0.5 w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0 ${meta.color}`}
+                          className={`mt-0.5 p-1 rounded-[2px] flex-shrink-0 ${meta.color}`}
                         >
                           <Icon size={13} />
                         </span>
-                        <span className="min-w-0">
-                          <span className="flex items-center gap-2">
-                            <span className="text-xs font-medium text-slate-900">
-                              {n.kod_rujukan}
-                            </span>
-                            <span
-                              className={`text-[9.5px] font-bold px-1.5 py-0.5 rounded ${meta.color}`}
-                            >
+                        <div className="flex-1 min-w-0">
+                          <p className="text-xs font-semibold text-[#18181B] truncate">
+                            {n.nama_peminjam || n.kod_rujukan || 'Facility'}
+                          </p>
+                          <p className="text-[10px] text-[#71717A] mt-0.5">
+                            Status:{' '}
+                            <span className="font-medium text-[#18181B]">
                               {meta.label}
                             </span>
-                            {n.kritikal && (
-                              <span className="text-[9.5px] font-bold px-1.5 py-0.5 rounded bg-rose-600 text-white">
-                                CRITICAL
-                              </span>
-                            )}
-                          </span>
-                          <span className="block text-xs text-slate-600 truncate mt-0.5">
-                            {n.nama_peminjam}
-                          </span>
-                          <span className="block text-[10.5px] text-slate-400 mt-0.5">
-                            Arrears: RM{' '}
-                            {n.jumlah_tunggakan_semasa.toLocaleString('ms-MY', {
-                              minimumFractionDigits: 2,
-                            })}
-                            {n.susulan_terakhir && ` · Follow-up: ${n.susulan_terakhir}`}
-                            {n.kritikal && (
-                              <span className="font-semibold text-rose-600">
-                                {' '}
-                                · {n.hari_terlewat} days without follow-up
-                              </span>
-                            )}
-                          </span>
-                        </span>
+                          </p>
+                        </div>
                       </Link>
                     </li>
                   )
@@ -188,6 +189,18 @@ function NotificationBell({
               </ul>
             )}
           </div>
+
+          {count > 0 && (
+            <div className="p-2 border-t border-[#E5E7EB] bg-[#F8F9FA]">
+              <Link
+                href="/dashboard/susulan"
+                onClick={() => setOpen(false)}
+                className="w-full min-h-[32px] flex items-center justify-center text-[10px] font-bold uppercase tracking-[0.08em] text-[#18181B] hover:text-[#B3261E] transition-colors"
+              >
+                View all legal actions &rarr;
+              </Link>
+            </div>
+          )}
         </div>
       )}
     </div>

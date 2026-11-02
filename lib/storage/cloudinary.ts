@@ -1,16 +1,27 @@
 import 'server-only'
-import { v2 as cloudinary } from 'cloudinary'
 import { MAX_FILES_PER_SUSULAN, MAX_FILE_BYTES, MAX_TOTAL_BYTES } from './limits'
 
 export { MAX_FILES_PER_SUSULAN }
 
 // ─── Cloudinary Client ─────────────────────────────────────────────────────────
+// Lazy: fail ini juga mengeksport helper murni (validateFile, mapLimit) yang
+// digunakan oleh server action. Import statik cloudinary menarik SDK penuh ke
+// dalam graph compile walaupun action itu tidak memuat naik fail.
 
-cloudinary.config({
-  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
-  api_key: process.env.CLOUDINARY_API_KEY,
-  api_secret: process.env.CLOUDINARY_API_SECRET,
-})
+type CloudinaryV2 = (typeof import('cloudinary'))['v2']
+let cloudinaryPromise: Promise<CloudinaryV2> | null = null
+
+function getCloudinary(): Promise<CloudinaryV2> {
+  cloudinaryPromise ??= import('cloudinary').then(({ v2 }) => {
+    v2.config({
+      cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+      api_key: process.env.CLOUDINARY_API_KEY,
+      api_secret: process.env.CLOUDINARY_API_SECRET,
+    })
+    return v2
+  })
+  return cloudinaryPromise
+}
 
 // ─── Upload File ──────────────────────────────────────────────────────────────
 
@@ -19,10 +30,11 @@ interface CloudinaryUploadResult {
   public_id: string
 }
 
-function uploadBuffer(
+async function uploadBuffer(
   buffer: Buffer,
   options: Record<string, unknown>
 ): Promise<CloudinaryUploadResult> {
+  const cloudinary = await getCloudinary()
   return new Promise((resolve, reject) => {
     const stream = cloudinary.uploader.upload_stream(options, (error, result) => {
       if (error) reject(error)
@@ -63,6 +75,7 @@ export async function uploadFile(
 export async function deleteFile(keyOrUrl: string): Promise<void> {
   try {
     const { publicId, resourceType } = parsePublicId(keyOrUrl)
+    const cloudinary = await getCloudinary()
 
     await cloudinary.uploader.destroy(publicId, { resource_type: resourceType })
   } catch (err) {

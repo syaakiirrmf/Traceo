@@ -5,19 +5,19 @@ import { revalidatePath } from 'next/cache'
 import { hasPermission } from '@/lib/auth/permissions'
 import { rateLimitAction } from '@/lib/ratelimit'
 import { bayaranSchema, fd, parseOrThrow } from '@/lib/validation'
+import { invalidateDashboardMetricsCache } from '@/lib/dashboard/metrics'
 import { tulisAudit } from '@/lib/audit'
 
 async function getCurrentUser() {
   const supabase = await createClient()
-  const {
-    data: { user: authUser },
-  } = await supabase.auth.getUser()
-  if (!authUser) throw new Error('Not logged in')
+  const { data: claimsData } = await supabase.auth.getClaims()
+  const authUserId = claimsData?.claims?.sub
+  if (!authUserId) throw new Error('Not logged in')
 
   const { data: userProfile } = await supabase
     .from('users')
     .select('id, peranan, status')
-    .eq('auth_id', authUser.id)
+    .eq('auth_id', authUserId)
     .single()
 
   if (!userProfile) throw new Error('User not found')
@@ -107,6 +107,7 @@ export async function tambahBayaran(fasilitiId: string, formData: FormData) {
     /* best-effort */
   }
 
+  await invalidateDashboardMetricsCache()
   revalidatePath('/dashboard', 'layout')
 }
 
@@ -189,5 +190,6 @@ export async function padamBayaran(bayaranId: string, fasilitiId: string) {
     /* best-effort */
   }
 
+  await invalidateDashboardMetricsCache()
   revalidatePath('/dashboard', 'layout')
 }

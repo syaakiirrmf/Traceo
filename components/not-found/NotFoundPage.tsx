@@ -80,7 +80,7 @@ export default function NotFoundPage() {
         aria-hidden
       >
         <span
-          className="font-fustat font-black leading-none tracking-tighter text-[#0066FF] select-none"
+          className="font-cinzel font-black leading-none tracking-tighter text-[#B3261E] select-none"
           style={{
             fontSize: 'clamp(180px, 40vw, 680px)',
             opacity: 0.08,
@@ -138,18 +138,18 @@ export default function NotFoundPage() {
           className="flex items-center gap-2.5"
           style={{ textDecoration: 'none' }}
         >
-          <div className="w-8 h-8 rounded-lg bg-[#0066FF] flex items-center justify-center shadow-[inset_0px_2px_4px_rgba(255,255,255,0.35),0_2px_8px_rgba(0,102,255,0.3)]">
+          <div className="w-8 h-8 rounded-[2px] bg-[#211E17] border border-[#B3261E]/40 flex items-center justify-center shadow-xs">
             <svg width="15" height="15" viewBox="0 0 14 14" fill="none">
-              <path d="M7 1L1.5 4.5v5L7 13l5.5-3.5v-5L7 1z" fill="rgba(255,255,255,0.95)" />
+              <path d="M7 1L1.5 4.5v5L7 13l5.5-3.5v-5L7 1z" fill="rgba(250,247,241,0.95)" />
               <path
                 d="M7 4.5v5M4.5 6L7 7.5 9.5 6"
-                stroke="rgba(0,102,255,0.8)"
+                stroke="#B3261E"
                 strokeWidth="1.2"
-                strokeLinecap="round"
+                strokeLinecap="square"
               />
             </svg>
           </div>
-          <span className="text-white font-fustat font-bold text-[15px] tracking-tight">
+          <span className="text-[#FAF7F1] font-cinzel font-bold text-[15px] tracking-wider uppercase">
             Traceo
           </span>
         </Link>
@@ -170,7 +170,7 @@ export default function NotFoundPage() {
         {/* Mobile hamburger */}
         <button
           onClick={() => setMenuOpen(true)}
-          className="md:hidden flex items-center gap-1.5 px-3 py-2 rounded-full text-white text-sm font-semibold bg-[#0066FF]/80 hover:bg-[#0066FF] border border-[#0066FF]/40 backdrop-blur-sm transition-colors"
+          className="md:hidden flex items-center gap-1.5 px-3 py-2 rounded-[2px] text-[#FAF7F1] text-xs uppercase font-bold tracking-wider bg-[#211E17] hover:bg-[#B3261E] border border-[rgba(255,255,255,0.15)] transition-colors"
           aria-label="Open menu"
         >
           <Menu className="w-4 h-4" />
@@ -184,33 +184,33 @@ export default function NotFoundPage() {
       <div className="relative z-30 mt-auto flex-shrink-0 flex flex-col items-center text-center px-4 pb-8 sm:pb-12 gap-3">
         {/* Sparkle accent */}
         <div className="flex items-center justify-center gap-2 mb-1">
-          <span className="block w-1.5 h-1.5 rounded-full bg-[#0066FF] opacity-90 animate-ping" />
-          <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#60B1FF]">
-            404 Error &bull; Page Not Found
+          <span className="block w-1.5 h-1.5 rounded-full bg-[#B3261E] opacity-90 animate-ping" />
+          <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#B3261E]">
+            Folio Not Filed &bull; 404 Unregistered
           </span>
-          <span className="block w-1.5 h-1.5 rounded-full bg-[#0066FF] opacity-90 animate-ping" />
+          <span className="block w-1.5 h-1.5 rounded-full bg-[#B3261E] opacity-90 animate-ping" />
         </div>
 
-        <h1 className="text-white text-xl sm:text-2xl md:text-3xl font-fustat font-black tracking-tight leading-tight">
-          This page does not exist.
+        <h1 className="text-[#FAF7F1] text-xl sm:text-2xl md:text-3xl font-cinzel font-bold tracking-wider uppercase leading-tight">
+          This record does not exist.
         </h1>
-        <p className="text-slate-400 text-xs sm:text-sm max-w-xs sm:max-w-sm leading-relaxed">
-          The page you were looking for has been removed or the URL entered is incorrect.
+        <p className="text-[#ECE4DA]/80 text-xs sm:text-sm max-w-xs sm:max-w-sm leading-relaxed">
+          The filed document you are looking for has been decommissioned or the registry reference is invalid.
         </p>
 
-        <div className="flex flex-col sm:flex-row items-center gap-2.5 mt-1 font-fustat">
+        <div className="flex flex-col sm:flex-row items-center gap-2.5 mt-2">
           <Link
             href="/dashboard"
-            className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl text-white font-bold text-sm bg-[#0066FF] hover:bg-[#0048CC] transition-all duration-200 shadow-lg hover:shadow-[#0066FF]/30 active:scale-95"
+            className="inline-flex items-center gap-2 px-6 py-2.5 rounded-[2px] text-[#FAF7F1] font-bold text-xs uppercase tracking-wider bg-[#B3261E] hover:bg-[#8F1D17] transition-all duration-200 shadow-sm active:scale-95"
           >
             <ArrowLeft className="w-4 h-4" />
-            Go to Dashboard
+            Return to Dashboard
           </Link>
           <Link
             href="/"
-            className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl text-white/80 font-bold text-sm border border-white/15 bg-white/8 hover:bg-white/15 transition-all duration-200 active:scale-95"
+            className="inline-flex items-center gap-2 px-6 py-2.5 rounded-[2px] text-[#FAF7F1]/80 font-bold text-xs uppercase tracking-wider border border-white/20 bg-white/5 hover:bg-white/10 transition-all duration-200 active:scale-95"
           >
-            Home
+            Home Register
           </Link>
         </div>
       </div>

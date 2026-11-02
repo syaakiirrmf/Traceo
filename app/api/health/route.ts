@@ -8,10 +8,10 @@ export const dynamic = 'force-dynamic'
 // bukan service_role supaya tidak jadi oracle DB awam.
 export async function GET() {
   const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const { data: claimsData } = await supabase.auth.getClaims()
+  if (!claimsData?.claims?.sub) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  }
 
   let db = 'ok'
   try {

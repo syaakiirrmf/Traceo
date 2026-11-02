@@ -24,17 +24,16 @@ export async function POST(request: NextRequest) {
 
   try {
     const supabase = await createClient()
-    const {
-      data: { user },
-    } = await supabase.auth.getUser()
-    if (!user) return NextResponse.json({ ok: true })
+    const { data: claimsData } = await supabase.auth.getClaims()
+    const authUserId = claimsData?.claims?.sub
+    if (!authUserId) return NextResponse.json({ ok: true })
 
     const redis = getRedis()
     if (redis) {
       await Promise.all([
-        redis.srem(tabSetKey(user.id), tabId),
-        redis.del(tabSeenKey(user.id, tabId)),
-        redis.set(tabClosedKey(user.id), String(Date.now()), { ex: TAB_CLOSED_TTL_SEC }),
+        redis.srem(tabSetKey(authUserId), tabId),
+        redis.del(tabSeenKey(authUserId, tabId)),
+        redis.set(tabClosedKey(authUserId), String(Date.now()), { ex: TAB_CLOSED_TTL_SEC }),
       ])
     }
   } catch (err) {

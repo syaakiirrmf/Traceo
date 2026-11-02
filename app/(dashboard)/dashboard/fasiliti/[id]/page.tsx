@@ -1,4 +1,6 @@
+import { cache } from 'react'
 import { createClient } from '@/lib/supabase/server'
+import { getSessionUser } from '@/lib/auth/get-user'
 import { redirect, notFound } from 'next/navigation'
 import Link from 'next/link'
 import { Plus, Edit, FileText, Pencil } from 'lucide-react'
@@ -48,18 +50,21 @@ const BAYARAN_JENIS_LABELS = {
   na: 'N/A',
 } as const
 
+// generateMetadata dan page berjalan dalam request yang sama — React cache
+// memastikan baris fasiliti hanya difetch sekali (bukan dua roundtrip DB).
+const getFasilitiForPage = cache(async (id: string) => {
+  const supabase = await createClient()
+  const { data } = await supabase.from('fasiliti').select('*').eq('id', id).single()
+  return data
+})
+
 export async function generateMetadata({
   params,
 }: {
   params: Promise<{ id: string }>
 }): Promise<Metadata> {
   const { id } = await params
-  const supabase = await createClient()
-  const { data } = await supabase
-    .from('fasiliti')
-    .select('kod_rujukan, nama_peminjam')
-    .eq('id', id)
-    .single()
+  const data = await getFasilitiForPage(id)
 
   return {
     title: data ? `${data.kod_rujukan} — ${data.nama_peminjam}` : 'Facility',
@@ -70,17 +75,9 @@ export default async function FasilitiDetailPage({ params }: { params: Promise<{
   const { id } = await params
   const supabase = await createClient()
 
-  const {
-    data: { user: authUser },
-  } = await supabase.auth.getUser()
-  if (!authUser) redirect('/login')
-
-  const { data: userProfile } = await supabase
-    .from('users')
-    .select('id, peranan')
-    .eq('auth_id', authUser.id)
-    .single()
-  if (!userProfile) redirect('/login')
+  const session = await getSessionUser()
+  if (!session) redirect('/login')
+  const userProfile = session.userProfile
 
   // ─── Role-based facility access guard ────────────────────────────────────────
   // Pegawai Susulan can ONLY access facilities assigned to them
@@ -96,21 +93,20 @@ export default async function FasilitiDetailPage({ params }: { params: Promise<{
 
   // Fetch fasiliti + susulan + bayaran + pegawai assigned in parallel.
   // Timeline dihadkan 200 rekod terkini (susulan lama kekal dalam kronologi penuh).
-  // NOTA prestasi (No.3a/3b): tiada count:exact (jimat agregat COUNT penuh) dan
-  // tiada join lampiran(*) dalam senarai 200 — lampiran diambil dalam query
-  // kedua yang ringan (ikut susulan_id) dan dicantum dalam memori.
+  // NOTA prestasi: tiada count:exact (jimat agregat COUNT penuh). Lampiran
+  // di-join terus dalam query susulan supaya tiada wave query kedua selepas ini.
   const SUSULAN_LIMIT = 200
   const [
-    { data: fasiliti },
+    fasiliti,
     { data: susulanRows },
     { data: assignedPegawaiRows },
     { data: bayaranRows },
     { data: belanjaRows },
   ] = await Promise.all([
-    supabase.from('fasiliti').select('*').eq('id', id).single(),
+    getFasilitiForPage(id),
     supabase
       .from('susulan')
-      .select('*, dicatat_oleh_user:users!susulan_dicatat_oleh_fkey(nama)')
+      .select('*, dicatat_oleh_user:users!susulan_dicatat_oleh_fkey(nama), lampiran(*)')
       .eq('fasiliti_id', id)
       .order('tarikh_susulan', { ascending: true })
       .limit(SUSULAN_LIMIT),
@@ -132,25 +128,8 @@ export default async function FasilitiDetailPage({ params }: { params: Promise<{
 
   if (!fasiliti) notFound()
 
-  // Lampiran untuk susulan yang dipapar sahaja (query ringan tanpa join).
-  const susulanIds = (susulanRows ?? []).map((s) => s.id as string)
-  const { data: lampiranRows } = susulanIds.length
-    ? await supabase
-        .from('lampiran')
-        .select('id, susulan_id, url_fail, jenis_fail, nama_asal')
-        .in('susulan_id', susulanIds)
-    : { data: [] as Lampiran[] | null }
-  const lampiranMap = new Map<string, Lampiran[]>()
-  for (const l of (lampiranRows ?? []) as (Lampiran & { susulan_id: string })[]) {
-    const arr = lampiranMap.get(l.susulan_id) ?? []
-    arr.push(l)
-    lampiranMap.set(l.susulan_id, arr)
-  }
-  const susulan = (susulanRows ?? []).map((s) => ({
-    ...s,
-    lampiran: lampiranMap.get(s.id as string) ?? [],
-  }))
-  const susulanCapped = (susulanRows ?? []).length >= SUSULAN_LIMIT
+  const susulan = susulanRows ?? []
+  const susulanCapped = susulan.length >= SUSULAN_LIMIT
 
   const canEdit = hasPermission(userProfile.peranan, 'edit_fasiliti')
   const canDelete = hasPermission(userProfile.peranan, 'padam_fasiliti')

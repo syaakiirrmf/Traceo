@@ -14,19 +14,19 @@ import {
   type FasilitiInput,
 } from '@/lib/validation'
 import { buildPerubahan, FASILITI_DIFF_FIELDS } from '@/lib/audit-describe'
+import { invalidateDashboardMetricsCache } from '@/lib/dashboard/metrics'
 import { sendOverdueEmail, getAdminEmails } from '@/lib/email'
 
 async function getCurrentUser() {
   const supabase = await createClient()
-  const {
-    data: { user: authUser },
-  } = await supabase.auth.getUser()
-  if (!authUser) throw new Error('Not logged in')
+  const { data: claimsData } = await supabase.auth.getClaims()
+  const authUserId = claimsData?.claims?.sub
+  if (!authUserId) throw new Error('Not logged in')
 
   const { data: userProfile } = await supabase
     .from('users')
     .select('id, peranan, status')
-    .eq('auth_id', authUser.id)
+    .eq('auth_id', authUserId)
     .single()
 
   if (!userProfile) throw new Error('User not found')
@@ -150,6 +150,7 @@ export async function tambahFasiliti(formData: FormData) {
 
   // Invalidate seluruh dashboard (layout) supaya KPI, summary, dan senarai
   // semua terpapar data terbaru tanpa tunggu stale cache expire.
+  await invalidateDashboardMetricsCache()
   revalidatePath('/dashboard', 'layout')
   redirect(`/dashboard/fasiliti/${id}`)
 }
@@ -236,6 +237,7 @@ export async function editFasiliti(fasilitiId: string, formData: FormData) {
   }
 
   // Revalidate seluruh dashboard — KPI + Action Required + Summary terpapar nilai terkini.
+  await invalidateDashboardMetricsCache()
   revalidatePath('/dashboard', 'layout')
   redirect(`/dashboard/fasiliti/${fasilitiId}`)
 }
@@ -282,6 +284,7 @@ export async function padamFasiliti(fasilitiId: string) {
   })
   if (error) throw new Error(`Failed to delete: ${error.message}`)
 
+  await invalidateDashboardMetricsCache()
   revalidatePath('/dashboard', 'layout')
   redirect('/dashboard/fasiliti')
 }
@@ -342,6 +345,7 @@ export async function settleViaAsset(fasilitiId: string, formData: FormData) {
   })
   if (error) throw new Error(`Failed to settle: ${error.message}`)
 
+  await invalidateDashboardMetricsCache()
   revalidatePath('/dashboard', 'layout')
   redirect(`/dashboard/fasiliti/${fasilitiId}`)
 }

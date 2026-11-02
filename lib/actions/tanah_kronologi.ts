@@ -5,24 +5,18 @@ import 'server-only'
 import { createClient } from '@/lib/supabase/server'
 import { hasPermission } from '@/lib/auth/permissions'
 import { mapLimit } from '@/lib/storage/cloudinary'
-import {
-  Document,
-  Packer,
-  Paragraph,
-  TextRun,
-  ImageRun,
-  Table,
-  TableRow,
-  TableCell,
-  HeadingLevel,
-  AlignmentType,
-  WidthType,
-} from 'docx'
-import sharp from 'sharp'
 import { format, parseISO } from 'date-fns'
 import { enGB } from 'date-fns/locale'
 
 const MAX_IMAGE_WIDTH = 460 // px — fits A4 width minus margins/indent
+
+// Lazy: docx/sharp hanya dimuat bila dokumen dijana.
+type Docx = typeof import('docx')
+let docxPromise: Promise<Docx> | null = null
+function getDocx(): Promise<Docx> {
+  docxPromise ??= import('docx')
+  return docxPromise
+}
 
 function fmtDate(d: string) {
   try {
@@ -42,7 +36,9 @@ function fmtArea(n: number | null | undefined) {
   return new Intl.NumberFormat('en-US', { maximumFractionDigits: 4 }).format(n) + ' m²'
 }
 
-async function imageParagraph(url: string): Promise<Paragraph | null> {
+async function imageParagraph(docx: Docx, url: string): Promise<import('docx').Paragraph | null> {
+  const { Paragraph, ImageRun, AlignmentType } = docx
+  const { default: sharp } = await import('sharp')
   try {
     const res = await fetch(url, { signal: AbortSignal.timeout(15000) })
     if (!res.ok) return null
@@ -77,17 +73,30 @@ async function imageParagraph(url: string): Promise<Paragraph | null> {
 }
 
 export async function generateTanahKronologiDocx(tanahId: string): Promise<Buffer> {
+  const docx = await getDocx()
+  const {
+    Document,
+    Packer,
+    Paragraph,
+    TextRun,
+    Table,
+    TableRow,
+    TableCell,
+    HeadingLevel,
+    AlignmentType,
+    WidthType,
+  } = docx
+
   const supabase = await createClient()
 
   // Defense-in-depth: tanah hanya untuk admin/pengurus/viewer/superadmin.
-  const {
-    data: { user: authUser },
-  } = await supabase.auth.getUser()
-  if (!authUser) throw new Error('Not logged in')
+  const { data: claimsData } = await supabase.auth.getClaims()
+  const authUserId = claimsData?.claims?.sub
+  if (!authUserId) throw new Error('Not logged in')
   const { data: peminta } = await supabase
     .from('users')
     .select('id, peranan, status')
-    .eq('auth_id', authUser.id)
+    .eq('auth_id', authUserId)
     .single()
   if (!peminta || peminta.status === 'tidak_aktif') throw new Error('Access denied')
   if (!hasPermission(peminta.peranan, 'jana_kronologi')) throw new Error('Access denied')
@@ -182,7 +191,7 @@ export async function generateTanahKronologiDocx(tanahId: string): Promise<Buffe
     spacing: { before: 400, after: 200 },
   })
 
-  const susulanRows: Paragraph[] = []
+  const susulanRows: import('docx').Paragraph[] = []
   for (let i = 0; i < (susulan ?? []).length; i++) {
     const s = susulan![i]
     susulanRows.push(
@@ -209,7 +218,7 @@ export async function generateTanahKronologiDocx(tanahId: string): Promise<Buffe
     ).lampiran
     const imej = (lampiran ?? []).filter((l) => l.jenis_fail === 'imej')
     const dokumen = (lampiran ?? []).filter((l) => l.jenis_fail !== 'imej')
-    const paras = await mapLimit(imej, 4, (l) => imageParagraph(l.url_fail))
+    const paras = await mapLimit(imej, 4, (l) => imageParagraph(docx, l.url_fail))
     for (const img of paras) {
       if (img) susulanRows.push(img)
     }

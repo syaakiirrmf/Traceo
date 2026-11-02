@@ -8,8 +8,11 @@ import { FasilitiPagination } from './FasilitiPagination'
 import { ExportButton } from '@/components/ExportButton'
 import { formatCurrency } from '@/lib/utils'
 import { effectiveArrears } from '@/lib/arrears'
+import { getSessionUser } from '@/lib/auth/get-user'
 
-export const dynamic = 'force-dynamic'
+// Revalidate setiap 30s — data senarai cukup fresh tanpa block setiap navigate.
+// Edit/tambah fasiliti memanggil revalidatePath supaya cache bust serta-merta.
+export const revalidate = 30
 
 import { hasPermission } from '@/lib/auth/permissions'
 import { assertPageAccess, checkPageAccess } from '@/lib/auth/access-control'
@@ -186,18 +189,10 @@ export default async function FasilitiPage({
   const supabase = await createClient()
   const params = await searchParams
 
-  const {
-    data: { user: authUser },
-  } = await supabase.auth.getUser()
-  if (!authUser) redirect('/login')
-
-  const { data: userProfile } = await supabase
-    .from('users')
-    .select('id, peranan')
-    .eq('auth_id', authUser.id)
-    .single()
-
-  if (!userProfile) redirect('/login')
+  // Kongsi sesi dengan layout (React cache) — satu auth + profil per request.
+  const session = await getSessionUser()
+  if (!session) redirect('/login')
+  const userProfile = session.userProfile
 
   await assertPageAccess(userProfile.id, userProfile.peranan as UserRole, '/dashboard/fasiliti')
 
@@ -225,15 +220,50 @@ export default async function FasilitiPage({
   const isTanahOnly = kategoriFilter === 'tanah_lot'
   const isSingleFasilitiKategori = (FASILITI_KATEGORI as readonly string[]).includes(kategoriFilter)
   const showFasiliti = !isTanahOnly
-  // Lot tanah hanya untuk peranan dengan akses page tanah-jv (admin/pengurus/superadmin + override).
-  // Lot tanah tiada pembiaya_modal dan tiada status — sembunyikan bila drill-down
-  // financier atau tapisan status aktif (jika tidak senarai "Overdue" penuh dengan
-  // lot tanpa status dan tapisan nampak macam tidak berfungsi).
-  const canSeeTanah = await checkPageAccess(
-    userProfile.id,
-    userProfile.peranan as UserRole,
-    '/dashboard/tanah-jv'
-  )
+  const fasilitiOr = q
+    ? `nama_peminjam.ilike.%${q}%,pembiaya_modal.ilike.%${q}%,kod_rujukan.ilike.%${q}%`
+    : undefined
+  const tanahOr = q
+    ? `no_lot.ilike.%${q}%,tempat.ilike.%${q}%,bandar_mukim.ilike.%${q}%,daerah.ilike.%${q}%,negeri.ilike.%${q}%,no_hak_milik.ilike.%${q}%`
+    : undefined
+
+  // checkPageAccess + counts semua jalan serentak — dari 5 roundtrip berturutan
+  // kepada 2 parallel waves. Jimat ~1s per navigate.
+  const [canSeeTanah, [countJvSyarikat, countJvTanah, countPinjaman], tanahCount] =
+    await Promise.all([
+      checkPageAccess(
+        userProfile.id,
+        userProfile.peranan as UserRole,
+        '/dashboard/tanah-jv'
+      ),
+      Promise.all(
+        FASILITI_KATEGORI.map(async (kat) => {
+          const qb = supabase.from('fasiliti').select('id', { count: 'exact', head: true })
+          if (assignedIds !== null) qb.in('id', assignedIds)
+          if (statusFilter) qb.eq('status_fasiliti', statusFilter)
+          if (financierFilter) qb.eq('pembiaya_modal', financierFilter)
+          if (fasilitiOr) qb.or(fasilitiOr)
+          qb.eq('kategori', kat)
+          const { count } = await qb
+          return count ?? 0
+        })
+      ),
+      (async () => {
+        // Tanah count — jalankan serentak, bukan selepas counts siap.
+        // Kalau user bukan admin/pengurus, return 0 terus.
+        if (
+          userProfile.peranan === 'pegawai_susulan' ||
+          userProfile.peranan === 'viewer'
+        )
+          return 0
+        const tq = supabase.from('tanah_jv').select('id', { count: 'exact', head: true })
+        if (tanahOr) tq.or(tanahOr)
+        const { count } = await tq
+        return count ?? 0
+      })(),
+    ])
+
+
   const showTanah =
     canSeeTanah && !financierFilter && !statusFilter && (!kategoriFilter || isTanahOnly)
   const isMerged = showFasiliti && showTanah
@@ -243,33 +273,6 @@ export default async function FasilitiPage({
   const sortCol = requestedSort ?? ''
   const sortDir = params.dir === 'desc' ? 'desc' : 'asc'
 
-  const fasilitiOr = q
-    ? `nama_peminjam.ilike.%${q}%,pembiaya_modal.ilike.%${q}%,kod_rujukan.ilike.%${q}%`
-    : undefined
-  const tanahOr = q
-    ? `no_lot.ilike.%${q}%,tempat.ilike.%${q}%,bandar_mukim.ilike.%${q}%,daerah.ilike.%${q}%,negeri.ilike.%${q}%,no_hak_milik.ilike.%${q}%`
-    : undefined
-
-  // Counts untuk chips kategori (hormati carian q + status; skop pegawai untuk fasiliti)
-  const [countJvSyarikat, countJvTanah, countPinjaman] = await Promise.all(
-    FASILITI_KATEGORI.map(async (kat) => {
-      const qb = supabase.from('fasiliti').select('id', { count: 'exact', head: true })
-      if (assignedIds !== null) qb.in('id', assignedIds)
-      if (statusFilter) qb.eq('status_fasiliti', statusFilter)
-      if (financierFilter) qb.eq('pembiaya_modal', financierFilter)
-      if (fasilitiOr) qb.or(fasilitiOr)
-      qb.eq('kategori', kat)
-      const { count } = await qb
-      return count ?? 0
-    })
-  )
-  let tanahCount = 0
-  if (canSeeTanah) {
-    const tq = supabase.from('tanah_jv').select('id', { count: 'exact', head: true })
-    if (tanahOr) tq.or(tanahOr)
-    const { count } = await tq
-    tanahCount = count ?? 0
-  }
   const counts = {
     semua: countJvSyarikat + countJvTanah + countPinjaman + tanahCount,
     jv_syarikat: countJvSyarikat,
@@ -277,6 +280,7 @@ export default async function FasilitiPage({
     pinjaman_individu: countPinjaman,
     tanah_lot: tanahCount,
   }
+
 
   const FASILITI_COLS =
     'id, kod_rujukan, kategori, nama_peminjam, pembiaya_modal, jumlah_pembiayaan, status_fasiliti, tarikh_mula, jumlah_tunggakan_semasa, jumlah_waive_md, dicipta_pada'

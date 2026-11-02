@@ -12,15 +12,14 @@ import { isAutoApprovedRole, putuskanSusulan } from '@/lib/susulan-kelulusan'
 
 async function getCurrentUser() {
   const supabase = await createClient()
-  const {
-    data: { user: authUser },
-  } = await supabase.auth.getUser()
-  if (!authUser) throw new Error('Not logged in')
+  const { data: claimsData } = await supabase.auth.getClaims()
+  const authUserId = claimsData?.claims?.sub
+  if (!authUserId) throw new Error('Not logged in')
 
   const { data: userProfile } = await supabase
     .from('users')
     .select('id, peranan, status')
-    .eq('auth_id', authUser.id)
+    .eq('auth_id', authUserId)
     .single()
 
   if (!userProfile) throw new Error('User not found')
@@ -146,6 +145,8 @@ export async function tambahSusulanTanah(tanahId: string, formData: FormData) {
     }
   }
 
+  revalidatePath('/dashboard/approvals')
+  revalidatePath('/dashboard/susulan')
   revalidatePath(`/dashboard/tanah-jv/${tanahId}`)
   redirect(`/dashboard/tanah-jv/${tanahId}`)
 }
@@ -202,6 +203,8 @@ export async function editSusulanTanah(susulanId: string, tanahId: string, formD
 
   if (error) throw new Error(`Failed to update: ${error.message}`)
 
+  revalidatePath('/dashboard/approvals')
+  revalidatePath('/dashboard/susulan')
   revalidatePath(`/dashboard/tanah-jv/${tanahId}`)
   redirect(`/dashboard/tanah-jv/${tanahId}`)
 }
@@ -275,6 +278,9 @@ export async function lulusSusulanTanah(
     if (error) throw new Error(`Failed to update approval: ${error.message}`)
   }
 
+  // Bust cache approvals page + tanah detail. Tanpa revalidate approvals,
+  // staleTimes client cache bagi senarai lama balik selepas router.refresh().
+  revalidatePath('/dashboard/approvals')
   revalidatePath(`/dashboard/tanah-jv/${tanahId}`)
 }
 
@@ -324,6 +330,8 @@ export async function padamSusulanTanah(susulanId: string, tanahId: string) {
   const urls: string[] = Array.isArray(lampiranUrls) ? lampiranUrls : []
   await Promise.all(urls.map((u) => deleteFile(u)))
 
+  revalidatePath('/dashboard/approvals')
+  revalidatePath('/dashboard/susulan')
   revalidatePath(`/dashboard/tanah-jv/${tanahId}`)
   return { ok: true as const }
 }

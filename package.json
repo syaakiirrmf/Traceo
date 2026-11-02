@@ -62,7 +62,6 @@
     "zod": "^4.4.3"
   },
   "devDependencies": {
-    "@netlify/edge-functions": "^3.0.8",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/nodemailer": "^8.0.2",

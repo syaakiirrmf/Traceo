@@ -434,34 +434,34 @@ export function SuperadminPanel({
   return (
     <div className="space-y-6">
       {/* Header Banner */}
-      <div className="relative overflow-hidden rounded-2xl border border-[#0066FF]/30 bg-gradient-to-br from-[#060618] via-[#0b1437] to-[#040924] p-6 sm:p-8 text-white shadow-xl">
+      <div className="relative overflow-hidden rounded-[2px] border border-[rgba(33,30,23,0.3)] bg-[#211E17] p-6 sm:p-8 text-[#FAF7F1] shadow-xs">
         <div className="pointer-events-none absolute inset-0 -z-0">
-          <div className="absolute top-0 right-0 h-80 w-80 rounded-full bg-[#0066FF]/20 blur-3xl" />
-          <div className="absolute bottom-0 left-1/3 h-64 w-64 rounded-full bg-amber-500/15 blur-3xl" />
+          <div className="absolute top-0 right-0 h-80 w-80 rounded-full bg-[#B3261E]/10 blur-3xl" />
+          <div className="absolute bottom-0 left-1/3 h-64 w-64 rounded-full bg-amber-500/10 blur-3xl" />
         </div>
 
         <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <div className="inline-flex items-center gap-2 rounded-full border border-amber-400/30 bg-amber-400/10 px-3 py-1 text-xs font-bold uppercase tracking-wider text-amber-300">
+            <div className="inline-flex items-center gap-2 rounded-[2px] border border-amber-400/30 bg-amber-400/10 px-3 py-1 text-xs font-bold uppercase tracking-wider text-amber-300">
               <Crown size={14} className="text-amber-400" />
               <span>Superadmin Supreme Privilege</span>
             </div>
-            <h1 className="mt-2.5 text-2xl sm:text-3xl font-black tracking-tight font-fustat text-white">
+            <h1 className="mt-2.5 text-2xl sm:text-3xl font-cinzel tracking-wider uppercase text-[#FAF7F1]">
               Access Control &amp; Development Center
             </h1>
-            <p className="mt-1 text-xs sm:text-sm text-slate-300 max-w-2xl leading-relaxed">
+            <p className="mt-1 text-xs sm:text-sm text-[#ECE4DA]/80 max-w-2xl leading-relaxed">
               Control access rights for each user individually. If a page or feature is blocked, the
-              user will see an elegant <strong>&quot;Module Under Development&quot;</strong> screen
+              user will see an authoritative <strong>&quot;Official Registry Gate&quot;</strong> screen
               without raising any doubt.
             </p>
           </div>
 
           <div className="flex items-center gap-3">
-            <div className="rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 backdrop-blur-md text-right">
-              <p className="text-[10px] uppercase font-bold tracking-wider text-slate-400">
+            <div className="rounded-[2px] border border-white/10 bg-white/5 px-4 py-2.5 backdrop-blur-md text-right">
+              <p className="text-[10px] uppercase font-bold tracking-wider text-[#ECE4DA]/60">
                 System Users
               </p>
-              <p className="text-lg font-black font-fustat text-white">{users.length} Accounts</p>
+              <p className="text-lg font-bold tabular-nums font-cinzel text-[#FAF7F1]">{users.length} Accounts</p>
             </div>
           </div>
         </div>
@@ -511,7 +511,7 @@ export function SuperadminPanel({
                 placeholder="Search name or email..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] pl-9 pr-3 py-2 text-xs text-[var(--color-text-primary)] placeholder-[var(--color-text-tertiary)] focus:border-[#0066FF] focus:outline-none"
+                className="w-full rounded-[2px] border border-[var(--color-border)] bg-[var(--color-bg)] pl-9 pr-3 py-2 text-xs text-[var(--color-text-primary)] placeholder-[var(--color-text-tertiary)] focus:border-[#B3261E] focus:outline-none"
               />
             </div>
 
@@ -522,9 +522,9 @@ export function SuperadminPanel({
                   key={r}
                   onClick={() => setRoleFilter(r)}
                   className={cn(
-                    'px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all',
+                    'px-2.5 py-1 rounded-[2px] text-[11px] font-semibold transition-all',
                     roleFilter === r
-                      ? 'bg-[#0066FF] text-white shadow-xs'
+                      ? 'bg-[#211E17] text-[#FAF7F1] shadow-xs'
                       : 'bg-[var(--color-bg)] text-[var(--color-text-secondary)] hover:bg-[var(--color-border)]'
                   )}
                 >
@@ -552,9 +552,9 @@ export function SuperadminPanel({
                     key={u.id}
                     onClick={() => setSelectedUserId(u.id)}
                     className={cn(
-                      'w-full flex items-center gap-3 p-3 rounded-xl text-left transition-all border',
+                      'w-full flex items-center gap-3 p-3 rounded-[2px] text-left transition-all border',
                       isSelected
-                        ? 'border-[#0066FF] bg-[#0066FF]/10 shadow-xs'
+                        ? 'border-[#B3261E] bg-[#B3261E]/10 shadow-xs'
                         : 'border-transparent hover:bg-[var(--color-bg)] hover:border-[var(--color-border)]'
                     )}
                   >
@@ -564,7 +564,7 @@ export function SuperadminPanel({
                         'w-9 h-9 rounded-full flex items-center justify-center font-bold text-xs shrink-0',
                         isSuper
                           ? 'bg-amber-500/20 text-amber-500 border border-amber-500/30'
-                          : 'bg-[#0066FF]/10 text-[#0066FF] border border-[#0066FF]/20'
+                          : 'bg-[#B3261E]/10 text-[#B3261E] border border-[#B3261E]/20'
                       )}
                     >
                       {isSuper ? <Crown size={15} /> : getInitials(u.nama)}
@@ -612,10 +612,10 @@ export function SuperadminPanel({
                 <div className="flex items-center gap-3.5">
                   <div
                     className={cn(
-                      'w-12 h-12 rounded-2xl flex items-center justify-center font-bold text-sm shrink-0 shadow-xs',
+                      'w-12 h-12 rounded-[2px] flex items-center justify-center font-bold text-sm shrink-0 shadow-xs',
                       selectedUser.peranan === 'superadmin'
                         ? 'bg-amber-500 text-white shadow-amber-500/20'
-                        : 'bg-[#0066FF] text-white shadow-[#0066FF]/20'
+                        : 'bg-[#211E17] text-[#FAF7F1]'
                     )}
                   >
                     {selectedUser.peranan === 'superadmin' ? (
@@ -626,10 +626,10 @@ export function SuperadminPanel({
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
-                      <h2 className="text-base font-black font-fustat text-[var(--color-text-primary)]">
+                      <h2 className="text-base font-cinzel font-bold text-[var(--color-text-primary)]">
                         {selectedUser.nama}
                       </h2>
-                      <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-[#0066FF]/10 text-[#0066FF] border border-[#0066FF]/20">
+                      <span className="text-xs font-semibold px-2 py-0.5 rounded-[2px] bg-[#B3261E]/10 text-[#B3261E] border border-[#B3261E]/20">
                         {getRoleLabel(selectedUser.peranan)}
                       </span>
                     </div>
@@ -684,9 +684,9 @@ export function SuperadminPanel({
                     <button
                       onClick={() => setActiveTab('pages')}
                       className={cn(
-                        'flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all',
+                        'flex items-center gap-2 px-4 py-2 rounded-[2px] text-xs font-bold uppercase tracking-wider transition-all',
                         activeTab === 'pages'
-                          ? 'bg-[#0066FF] text-white shadow-xs'
+                          ? 'bg-[#211E17] text-[#FAF7F1] shadow-xs'
                           : 'bg-[var(--color-bg)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'
                       )}
                     >
@@ -696,9 +696,9 @@ export function SuperadminPanel({
                     <button
                       onClick={() => setActiveTab('features')}
                       className={cn(
-                        'flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all',
+                        'flex items-center gap-2 px-4 py-2 rounded-[2px] text-xs font-bold uppercase tracking-wider transition-all',
                         activeTab === 'features'
-                          ? 'bg-[#0066FF] text-white shadow-xs'
+                          ? 'bg-[#211E17] text-[#FAF7F1] shadow-xs'
                           : 'bg-[var(--color-bg)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'
                       )}
                     >
@@ -723,21 +723,21 @@ export function SuperadminPanel({
                           <div
                             key={p.path}
                             className={cn(
-                              'flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl border transition-all',
+                              'flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-[2px] border transition-all',
                               !isAllowed
                                 ? 'border-amber-500/30 bg-amber-500/[0.04]'
                                 : isOverridden
-                                  ? 'border-[#0066FF]/30 bg-[#0066FF]/[0.03]'
+                                  ? 'border-[#B3261E]/30 bg-[#B3261E]/[0.03]'
                                   : 'border-[var(--color-border)] bg-[var(--color-bg)]'
                             )}
                           >
                             <div className="flex items-start gap-3 min-w-0">
                               <div
                                 className={cn(
-                                  'w-8 h-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5',
+                                  'w-8 h-8 rounded-[2px] flex items-center justify-center shrink-0 mt-0.5',
                                   !isAllowed
                                     ? 'bg-amber-500/20 text-amber-600 dark:text-amber-400'
-                                    : 'bg-[#0066FF]/10 text-[#0066FF]'
+                                    : 'bg-[#B3261E]/10 text-[#B3261E]'
                                 )}
                               >
                                 <Icon size={16} />
@@ -812,11 +812,11 @@ export function SuperadminPanel({
                           <div
                             key={f.key}
                             className={cn(
-                              'flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl border transition-all',
+                              'flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-[2px] border transition-all',
                               !isAllowed
                                 ? 'border-amber-500/30 bg-amber-500/[0.04]'
                                 : isOverridden
-                                  ? 'border-[#0066FF]/30 bg-[#0066FF]/[0.03]'
+                                  ? 'border-[#B3261E]/30 bg-[#B3261E]/[0.03]'
                                   : 'border-[var(--color-border)] bg-[var(--color-bg)]'
                             )}
                           >

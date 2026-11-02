@@ -1,67 +1,91 @@
+import { cache } from 'react'
 import { createClient } from '@/lib/supabase/server'
+import { cacheGet, cacheSet, cacheDelByPrefix } from '@/lib/cache'
 import { hasPermission, PAGE_PERMISSIONS } from './permissions'
 import { redirect } from 'next/navigation'
 import type { UserRole, FeatureKey, PageKey } from '@/types'
 
+const ACCESS_TTL_SECONDS = 60
+
 /**
  * Check if a user (by their users.id) has access to a feature.
  * Superadmin always returns true without hitting the DB.
+ *
+ * Di-cache per request (React cache) — halaman sering menyemak feature/page
+ * yang sama beberapa kali (guard + page + layout) dan setiap semakan ialah
+ * satu roundtrip DB.
  */
-export async function checkFeatureAccess(
-  userId: string,
-  role: UserRole,
-  feature: FeatureKey
-): Promise<boolean> {
-  if (role === 'superadmin') return true
+export const checkFeatureAccess = cache(
+  async (userId: string, role: UserRole, feature: FeatureKey): Promise<boolean> => {
+    if (role === 'superadmin') return true
 
-  const supabase = await createClient()
+    const cacheKey = `access:${userId}:feature:${role}:${feature}`
+    const cached = await cacheGet<boolean>(cacheKey)
+    if (cached !== null) return cached
 
-  const { data: override } = await supabase
-    .from('feature_access')
-    .select('is_allowed')
-    .eq('user_id', userId)
-    .eq('feature_key', feature)
-    .maybeSingle()
+    const supabase = await createClient()
 
-  // If there's an explicit override, use it
-  if (override !== null && override !== undefined) {
-    return override.is_allowed
+    const { data: override } = await supabase
+      .from('feature_access')
+      .select('is_allowed')
+      .eq('user_id', userId)
+      .eq('feature_key', feature)
+      .maybeSingle()
+
+    // If there's an explicit override, use it
+    const allowed =
+      override !== null && override !== undefined
+        ? override.is_allowed
+        : hasPermission(role, feature)
+
+    await cacheSet(cacheKey, allowed, ACCESS_TTL_SECONDS)
+    return allowed
   }
-
-  // Otherwise fall back to static matrix
-  return hasPermission(role, feature)
-}
+)
 
 /**
  * Check if a user has access to a page path.
  * Superadmin always returns true without hitting the DB.
  */
-export async function checkPageAccess(
-  userId: string,
-  role: UserRole,
-  pagePath: PageKey
-): Promise<boolean> {
-  if (role === 'superadmin') return true
+export const checkPageAccess = cache(
+  async (userId: string, role: UserRole, pagePath: PageKey): Promise<boolean> => {
+    if (role === 'superadmin') return true
 
-  const supabase = await createClient()
+    const cacheKey = `access:${userId}:page:${role}:${pagePath}`
+    const cached = await cacheGet<boolean>(cacheKey)
+    if (cached !== null) return cached
 
-  const { data: override } = await supabase
-    .from('page_access')
-    .select('is_allowed')
-    .eq('user_id', userId)
-    .eq('page_path', pagePath)
-    .maybeSingle()
+    const supabase = await createClient()
 
-  // If there's an explicit override, use it
-  if (override !== null && override !== undefined) {
-    return override.is_allowed
+    const { data: override } = await supabase
+      .from('page_access')
+      .select('is_allowed')
+      .eq('user_id', userId)
+      .eq('page_path', pagePath)
+      .maybeSingle()
+
+    let allowed: boolean
+    if (override !== null && override !== undefined) {
+      // If there's an explicit override, use it
+      allowed = override.is_allowed
+    } else {
+      // Otherwise fall back to the static page→permission matrix.
+      // Unmapped pages default to DENY — never allow by default.
+      const permission = PAGE_PERMISSIONS[pagePath]
+      allowed = permission ? hasPermission(role, permission) : false
+    }
+
+    await cacheSet(cacheKey, allowed, ACCESS_TTL_SECONDS)
+    return allowed
   }
+)
 
-  // Otherwise fall back to the static page→permission matrix.
-  // Unmapped pages default to DENY — never allow by default.
-  const permission = PAGE_PERMISSIONS[pagePath]
-  if (!permission) return false
-  return hasPermission(role, permission)
+/**
+ * Buang cache akses pengguna selepas superadmin menukar override page/feature.
+ * Tanpa ini, perubahan akses hanya berkuat kuasa selepas TTL 60s.
+ */
+export async function invalidateUserAccessCache(userId: string): Promise<void> {
+  await cacheDelByPrefix(`access:${userId}:`)
 }
 
 /**

@@ -1,10 +1,17 @@
 'use client'
 
+/* DIRECTION CONTRACT for this landing lives in the surface brief:
+   .impeccable/surfaces/app-page-tsx.md ("Dokumen Registry" world, DESIGN.md
+   landing layer). The whole page except the footer is in-world; the hero is
+   the live register form ("rekod berjalan"). Do not duplicate the contract
+   here. */
+
+
 import Link from 'next/link'
 import Image from 'next/image'
-import { useEffect, useState, ViewTransition } from 'react'
-import { motion } from 'motion/react'
-import { ArrowUpRight, ArrowRight, ChevronRight, Check } from 'lucide-react'
+import { useEffect, useRef, useState, ViewTransition } from 'react'
+import { motion, animate } from 'motion/react'
+import { ArrowUpRight, ArrowRight, Check, Mail, Send, Stamp, Database, Code2, Cloud, CloudUpload, Search, MapPinned, Globe, BriefcaseBusiness, MessageCircle, Fingerprint, CircleDot, Radio, Clock3 } from 'lucide-react'
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Design Tokens
@@ -28,6 +35,186 @@ const C = {
 // Module-level font strings (shared by all sub-components)
 const FU = "'Fustat', system-ui, sans-serif"
 const DM = "'DM Sans', system-ui, sans-serif"
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   Registry (landing) world tokens — DESIGN.md "Landing (Persuade) layer".
+   Cadastral geran world: paper ground, engraved caps, ruled ink, seal red.
+───────────────────────────────────────────────────────────────────────────── */
+const R = {
+  paper: '#FAF7F1',
+  folio: '#FFFFFF',
+  ink: '#211E17',
+  inkSub: '#565042',
+  seal: '#B3261E',
+  brand: '#0066FF',
+  rule: 'rgba(33,30,23,0.16)',
+  ruleFaint: 'rgba(33,30,23,0.09)',
+}
+const FD = 'var(--font-cinzel), Georgia, serif'
+const FB = 'var(--font-archivo), system-ui, sans-serif'
+
+const refCode: React.CSSProperties = {
+  fontFamily: FB,
+  fontSize: 10,
+  fontWeight: 600,
+  letterSpacing: '0.1em',
+  textTransform: 'uppercase',
+}
+
+/* Double-ruled folio card — machined document frame */
+function Folio({
+  children,
+  className,
+  style,
+  cornerLeft,
+  cornerRight,
+}: {
+  children: React.ReactNode
+  className?: string
+  style?: React.CSSProperties
+  cornerLeft?: string
+  cornerRight?: string
+}) {
+  return (
+    <div
+      className={className}
+      style={{
+        position: 'relative',
+        background: R.folio,
+        border: `1.5px solid ${R.ink}`,
+        boxShadow: '0 1px 0 rgba(33,30,23,0.10), 0 18px 44px rgba(33,30,23,0.07)',
+        ...style,
+      }}
+    >
+      <div
+        aria-hidden
+        style={{
+          position: 'absolute',
+          inset: 4,
+          border: `0.5px solid ${R.rule}`,
+          pointerEvents: 'none',
+        }}
+      />
+      {cornerLeft && (
+        <span
+          aria-hidden
+          style={{ ...refCode, position: 'absolute', top: 13, left: 20, color: R.seal }}
+        >
+          {cornerLeft}
+        </span>
+      )}
+      {cornerRight && (
+        <span
+          aria-hidden
+          style={{ ...refCode, position: 'absolute', top: 13, right: 20, color: R.inkSub }}
+        >
+          {cornerRight}
+        </span>
+      )}
+      {children}
+    </div>
+  )
+}
+
+/* Ledger row with dotted leader — label ⋯ value */
+function LedgerRow({ label, value }: { label: string; value: string }) {
+  return (
+    <div
+      style={{
+        display: 'flex',
+        alignItems: 'baseline',
+        gap: 10,
+        paddingTop: 10,
+        paddingBottom: 10,
+        borderBottom: `0.5px solid ${R.ruleFaint}`,
+      }}
+    >
+      <span style={{ ...refCode, color: R.inkSub, flexShrink: 0 }}>{label}</span>
+      <span
+        aria-hidden
+        style={{
+          flex: 1,
+          borderBottom: `1px dotted ${R.rule}`,
+          transform: 'translateY(-3px)',
+        }}
+      />
+      <span
+        style={{
+          fontSize: 13,
+          fontWeight: 600,
+          color: R.ink,
+          fontVariantNumeric: 'tabular-nums',
+          flexShrink: 0,
+        }}
+      >
+        {value}
+      </span>
+    </div>
+  )
+}
+
+/* Signature moment — wet rubber stamp landing as record is filed */
+function DirekodStamp() {
+  const today = new Intl.DateTimeFormat('en-GB', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  }).format(new Date())
+  return (
+    <motion.div
+      aria-hidden
+      initial={{ opacity: 0, scale: 1.7, filter: 'blur(6px)' }}
+      whileInView={{ opacity: 0.92, scale: 1, filter: 'blur(0px)' }}
+      viewport={{ once: true, amount: 0.5 }}
+      transition={{ duration: 0.45, delay: 0.5, ease: [0.16, 1, 0.3, 1] }}
+      style={{ pointerEvents: 'none' }}
+    >
+      <div
+        style={{
+          position: 'relative',
+          transform: 'rotate(-8deg)',
+          border: `2.5px solid ${R.seal}`,
+          padding: '12px 22px 11px',
+          mixBlendMode: 'multiply',
+        }}
+      >
+        <div
+          aria-hidden
+          style={{
+            position: 'absolute',
+            inset: 3,
+            border: `1px solid ${R.seal}`,
+          }}
+        />
+        <div
+          style={{
+            fontFamily: FD,
+            fontSize: 22,
+            fontWeight: 900,
+            letterSpacing: '0.22em',
+            color: R.seal,
+            lineHeight: 1,
+          }}
+        >
+          DIREKOD
+        </div>
+        <div
+          style={{
+            ...refCode,
+            fontSize: 8,
+            letterSpacing: '0.16em',
+            color: R.seal,
+            marginTop: 7,
+            textAlign: 'center',
+          }}
+          suppressHydrationWarning
+        >
+          TRACEO · {today}
+        </div>
+      </div>
+    </motion.div>
+  )
+}
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Scroll Reveal
@@ -56,26 +243,6 @@ type AS = React.CSSProperties & { '--stagger'?: string }
 const s = (ms: number): AS => ({ '--stagger': `${ms}ms` }) as AS
 
 /* ─────────────────────────────────────────────────────────────────────────────
-   Inline hover helper (pure CSS hover without state)
-───────────────────────────────────────────────────────────────────────────── */
-const hover = {
-  navLink: (e: React.MouseEvent<HTMLAnchorElement>, on: boolean) => {
-    e.currentTarget.style.color = on ? C.text : C.textSub
-    e.currentTarget.style.background = on ? 'rgba(0,0,0,0.04)' : 'transparent'
-  },
-  cta: (e: React.MouseEvent<HTMLAnchorElement | HTMLButtonElement>, on: boolean) => {
-    e.currentTarget.style.transform = on ? 'translateY(-1px) scale(1.01)' : 'none'
-    e.currentTarget.style.boxShadow = on
-      ? 'inset 0px 4px 4px 0px rgba(255,255,255,0.28), 0 12px 40px rgba(0,102,255,0.45)'
-      : 'inset 0px 4px 4px 0px rgba(255,255,255,0.22), 0 6px 24px rgba(0,102,255,0.3)'
-  },
-  ghost: (e: React.MouseEvent<HTMLAnchorElement>, on: boolean) => {
-    e.currentTarget.style.color = on ? C.text : C.textSub
-    e.currentTarget.style.borderColor = on ? C.borderMid : C.border
-  },
-}
-
-/* ─────────────────────────────────────────────────────────────────────────────
    Sub-components
 ───────────────────────────────────────────────────────────────────────────── */
 
@@ -93,10 +260,10 @@ function FeatureRow({
   return (
     <div
       data-animate
-      style={s(delay)}
-      className="group flex gap-8 py-8 border-b cursor-default"
+      style={{ ...s(delay) }}
+      className="group grid cursor-default gap-5 py-4 transition-colors duration-200 sm:grid-cols-[56px_1fr]"
       onMouseEnter={(e) => {
-        e.currentTarget.style.background = C.bgAlt2
+        e.currentTarget.style.background = 'rgba(30,64,175,0.035)'
       }}
       onMouseLeave={(e) => {
         e.currentTarget.style.background = 'transparent'
@@ -104,13 +271,13 @@ function FeatureRow({
     >
       <span
         style={{
-          fontFamily: "'DM Sans', system-ui",
-          fontSize: 12,
-          fontWeight: 600,
-          color: C.brand,
-          letterSpacing: '0.06em',
-          minWidth: 32,
-          paddingTop: 4,
+          fontFamily: FD,
+          fontSize: 24,
+          fontWeight: 900,
+          color: R.seal,
+          letterSpacing: '0.05em',
+          lineHeight: 1.15,
+          paddingTop: 2,
         }}
       >
         {num}
@@ -118,20 +285,26 @@ function FeatureRow({
       <div>
         <h3
           style={{
-            fontSize: 18,
+            fontFamily: FB,
+            fontSize: 19,
             fontWeight: 700,
-            color: C.text,
-            marginBottom: 6,
-            letterSpacing: '-0.02em',
-            fontFamily: "'Fustat', system-ui",
+            color: R.ink,
+            marginBottom: 7,
+            letterSpacing: '-0.01em',
           }}
         >
           {title}
         </h3>
-        <p style={{ fontSize: 14, lineHeight: 1.7, color: C.textSub, maxWidth: 520 }}>{desc}</p>
-      </div>
-      <div className="ml-auto flex items-start pt-1 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
-        <ArrowRight size={16} color={C.brand} />
+        <p
+          style={{
+            fontSize: 14.5,
+            lineHeight: 1.7,
+            color: R.inkSub,
+            maxWidth: 560,
+          }}
+        >
+          {desc}
+        </p>
       </div>
     </div>
   )
@@ -151,54 +324,351 @@ function ContactRow({
   return (
     <a
       href={href}
-      className="group flex items-center gap-4 py-5 border-b transition-colors duration-200"
-      style={{ textDecoration: 'none', color: C.text }}
+      className="group flex items-center gap-4 py-5 transition-colors duration-200"
+      style={{
+        textDecoration: 'none',
+        color: R.ink,
+        borderBottom: `0.5px solid ${R.rule}`,
+      }}
       onMouseEnter={(e) => {
-        e.currentTarget.style.color = C.brand
+        e.currentTarget.style.color = R.seal
+        e.currentTarget.style.background = 'rgba(30,64,175,0.035)'
       }}
       onMouseLeave={(e) => {
-        e.currentTarget.style.color = C.text
+        e.currentTarget.style.color = R.ink
+        e.currentTarget.style.background = 'transparent'
       }}
     >
-      <div
+      <span
         style={{
-          width: 40,
-          height: 40,
-          borderRadius: 12,
-          background: C.bgAlt,
-          border: `1px solid ${C.border}`,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          color: C.textSub,
+          color: R.inkSub,
           flexShrink: 0,
-          transition: 'background 0.2s, color 0.2s',
+          display: 'flex',
+          transition: 'color 0.2s',
         }}
-        className="group-hover:bg-blue-50 group-hover:!text-blue-500"
       >
         {icon}
-      </div>
-      <div>
-        <div
+      </span>
+      <span className="min-w-0">
+        <span
           style={{
-            fontSize: 11,
-            fontWeight: 600,
-            letterSpacing: '0.08em',
-            textTransform: 'uppercase',
-            color: C.textMuted,
-            marginBottom: 2,
+            display: 'block',
+            ...refCode,
+            color: R.inkSub,
+            marginBottom: 3,
+            transition: 'color 0.2s',
           }}
         >
           {title}
-        </div>
-        <div style={{ fontSize: 15, fontWeight: 600 }}>{value}</div>
-      </div>
+        </span>
+        <span
+          style={{
+            display: 'block',
+            fontFamily: FB,
+            fontSize: 15.5,
+            fontWeight: 600,
+          }}
+        >
+          {value}
+        </span>
+      </span>
       <ArrowUpRight
         size={16}
-        className="ml-auto opacity-0 group-hover:opacity-100 transition-opacity"
-        style={{ color: C.brand }}
+        className="ml-auto shrink-0 opacity-0 transition-opacity group-hover:opacity-100"
+        style={{ color: R.seal }}
       />
     </a>
+  )
+}
+
+/* Live register — the hero demonstrates the registry writing itself.
+   Entries cycle real reference codes (JV/JVT/PL); newest row gets the
+   DIREKOD stamp; index counts up. Demonstration feed, not live data. */
+const REGISTER_ENTRIES = [
+  { ref: 'JV-004', cat: 'JV1 · COMPANY FACILITY', status: 'AKTIF', time: '09:41' },
+  { ref: 'JVT-001', cat: 'JV2 · LAND', status: 'AKTIF', time: '09:27' },
+  { ref: 'PL-006', cat: 'JV3 · INDIVIDUAL LOAN', status: 'TERTUNGGAK', time: '09:12' },
+  { ref: 'JV-007', cat: 'JV1 · COMPANY FACILITY', status: 'AKTIF', time: '08:58' },
+  { ref: 'JVT-008', cat: 'JV2 · LAND', status: 'TERTUNGGAK', time: '08:47' },
+  { ref: 'PL-012', cat: 'JV3 · INDIVIDUAL LOAN', status: 'AKTIF', time: '08:31' },
+  { ref: 'JV-001', cat: 'JV1 · COMPANY FACILITY', status: 'AKTIF', time: '08:15' },
+  { ref: 'PL-019', cat: 'JV3 · INDIVIDUAL LOAN', status: 'AKTIF', time: '07:59' },
+]
+
+const ROW_H = 37
+
+function CountUp({ to, delay = 0.6, duration = 2.2 }: { to: number; delay?: number; duration?: number }) {
+  const [v, setV] = useState(0)
+  useEffect(() => {
+    const controls = animate(0, to, {
+      delay,
+      duration,
+      ease: [0.16, 1, 0.3, 1],
+      onUpdate: (x) => setV(Math.round(x)),
+    })
+    return () => controls.stop()
+  }, [to, delay, duration])
+  return <span suppressHydrationWarning>{v}</span>
+}
+
+function MiniStamp() {
+  return (
+    <span
+      aria-hidden
+      className="registry-stamp"
+      style={{
+        position: 'absolute',
+        right: 64,
+        top: '50%',
+        marginTop: -11,
+        border: `1.5px solid ${R.seal}`,
+        padding: '3px 8px 2px',
+        fontFamily: FD,
+        fontSize: 9,
+        fontWeight: 900,
+        letterSpacing: '0.2em',
+        color: R.seal,
+        mixBlendMode: 'multiply',
+        whiteSpace: 'nowrap',
+        pointerEvents: 'none',
+      }}
+    >
+      DIREKOD
+    </span>
+  )
+}
+
+function RegisterRow({
+  entry,
+  isNew,
+  seq,
+  time,
+}: {
+  entry: (typeof REGISTER_ENTRIES)[number]
+  isNew: boolean
+  seq: number
+  time: string
+}) {
+  return (
+    <div
+      style={{
+        position: 'relative',
+        display: 'grid',
+        gridTemplateColumns: '44px 92px 1fr auto',
+        alignItems: 'center',
+        gap: 12,
+        height: ROW_H,
+        borderBottom: `0.5px solid ${R.ruleFaint}`,
+        background: isNew ? 'rgba(179,38,30,0.04)' : 'transparent',
+      }}
+    >
+      <span
+        style={{
+          fontFamily: FB,
+          fontSize: 11,
+          fontWeight: 600,
+          color: R.inkSub,
+          fontVariantNumeric: 'tabular-nums',
+          paddingLeft: 4,
+        }}
+      >
+        {String(seq).padStart(4, '0')}
+      </span>
+      <span
+        style={{
+          position: 'relative',
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: 8,
+          fontFamily: FB,
+          fontSize: 13,
+          fontWeight: 800,
+          letterSpacing: '0.06em',
+          color: R.ink,
+          fontVariantNumeric: 'tabular-nums',
+        }}
+      >
+        <CircleDot size={12} aria-hidden style={{ color: entry.status === 'TERTUNGGAK' ? R.seal : R.inkSub, flexShrink: 0 }} />
+        {entry.ref}
+      </span>
+      <span style={{ ...refCode, color: R.inkSub, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+        {entry.cat}
+      </span>
+      <span
+        suppressHydrationWarning
+        style={{
+          fontFamily: FB,
+          fontSize: 11,
+          fontWeight: 600,
+          color: R.inkSub,
+          fontVariantNumeric: 'tabular-nums',
+          paddingRight: 4,
+        }}
+      >
+        {time}
+      </span>
+      {isNew && <MiniStamp />}
+    </div>
+  )
+}
+
+const timeFmt = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false })
+
+type FeedRow = {
+  entry: (typeof REGISTER_ENTRIES)[number]
+  seq: number
+  time: string
+}
+
+const SHOWN_ROWS = 5
+const FEED_H = ROW_H * SHOWN_ROWS
+
+function seedFeed(): FeedRow[] {
+  const now = Date.now()
+  return Array.from({ length: SHOWN_ROWS }, (_, i) => ({
+    entry: REGISTER_ENTRIES[i],
+    seq: 2836 + i + 1,
+    time: timeFmt.format(new Date(now - (SHOWN_ROWS - 1 - i) * 150_000)),
+  }))
+}
+
+function LiveRegister({ loaded }: { loaded: boolean }) {
+  const pool = useRef(SHOWN_ROWS)
+  const seq = useRef(2836 + SHOWN_ROWS)
+  const [rows, setRows] = useState<FeedRow[]>(seedFeed)
+  const [offset, setOffset] = useState(0)
+  const [snap, setSnap] = useState(false)
+  useEffect(() => {
+    let resetTimer: ReturnType<typeof setTimeout>
+    const iv = setInterval(() => {
+      setOffset(-ROW_H)
+      resetTimer = setTimeout(() => {
+        setRows((prev) => {
+          const next = prev.slice(1)
+          next.push({
+            entry: REGISTER_ENTRIES[pool.current % REGISTER_ENTRIES.length],
+            seq: ++seq.current,
+            time: timeFmt.format(new Date()),
+          })
+          pool.current += 1
+          return next
+        })
+        setOffset(0)
+        setSnap(true)
+        requestAnimationFrame(() => setSnap(false))
+      }, 510)
+    }, 2300)
+    return () => {
+      clearInterval(iv)
+      clearTimeout(resetTimer)
+    }
+  }, [])
+  return (
+    <div
+      style={{
+        opacity: loaded ? 1 : 0,
+        transform: loaded ? 'none' : 'translateY(26px)',
+        transition: 'opacity 0.8s 0.5s ease, transform 0.8s 0.5s cubic-bezier(0.16,1,0.3,1)',
+      }}
+    >
+      <Folio cornerLeft="SIRI 2026·A" cornerRight="JILID I" style={{ padding: '24px 18px 14px' }}>
+        {/* Register header */}
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 14,
+            paddingTop: 6,
+            paddingBottom: 13,
+            borderBottom: `1.5px solid ${R.ink}`,
+            marginBottom: 2,
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, minWidth: 0 }}>
+            <span
+              style={{
+                fontFamily: FD,
+                fontSize: 16,
+                fontWeight: 900,
+                letterSpacing: '0.08em',
+                color: R.ink,
+                lineHeight: 1.2,
+                whiteSpace: 'nowrap',
+              }}
+            >
+              LIVE REGISTER
+            </span>
+            <span style={{ ...refCode, color: R.inkSub, whiteSpace: 'nowrap' }}>FASILITI JV</span>
+          </div>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7, flexShrink: 0 }}>
+            <Radio size={13} aria-hidden className="registry-pulse" color={R.seal} />
+            <span style={{ ...refCode, fontSize: 9, color: R.seal }}>REKOD LANGSUNG</span>
+          </span>
+        </div>
+
+        {/* Feed — fixed viewport, whole sheet slides one row per tick */}
+        <div style={{ height: FEED_H, overflow: 'hidden' }}>
+          <div
+            style={{
+              transform: `translateY(${offset}px)`,
+              transition: snap
+                ? 'none'
+                : 'transform 0.5s cubic-bezier(0.16, 1, 0.3, 1)',
+            }}
+          >
+            {rows.map((r) => (
+              <RegisterRow
+                key={r.seq}
+                entry={r.entry}
+                isNew={r === rows[rows.length - 1]}
+                seq={r.seq}
+                time={r.time}
+              />
+            ))}
+          </div>
+        </div>
+
+        {/* Index footer — counts up once */}
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(3, auto)',
+            justifyContent: 'space-between',
+            gap: 18,
+            marginTop: 16,
+            paddingTop: 14,
+            borderTop: `1.5px solid ${R.ink}`,
+            position: 'relative',
+          }}
+        >
+          <div aria-hidden style={{ position: 'absolute', left: 0, right: 0, top: 3, borderTop: `0.5px solid ${R.rule}` }} />
+          {[
+            { v: 34, label: 'REKOD FASILITI' },
+            { v: 10, label: 'LOT TANAH' },
+            { v: 31, label: 'SUSULAN DIFILE' },
+          ].map((st) => (
+            <div key={st.label} style={{ textAlign: 'left' }}>
+              <div
+                style={{
+                  fontFamily: FD,
+                  fontSize: 27,
+                  fontWeight: 900,
+                  color: R.ink,
+                  lineHeight: 1,
+                  fontVariantNumeric: 'tabular-nums',
+                  display: 'inline-block',
+                  minWidth: '2.6ch',
+                }}
+              >
+                <CountUp to={st.v} />
+              </div>
+              <div style={{ ...refCode, fontSize: 8.5, color: R.inkSub, marginTop: 6 }}>{st.label}</div>
+            </div>
+          ))}
+        </div>
+      </Folio>
+    </div>
   )
 }
 
@@ -215,232 +685,218 @@ export default function HeroSection() {
 
   return (
     <div id="top" style={{ background: C.bg, color: C.text, fontFamily: DM }}>
-      {/* ═══════════════════════════════════════════════════════════════
-          LIQUID GLASS FLOATING NAV
-      ═══════════════════════════════════════════════════════════════ */}
+            {/* ─────────────────────────────────────────────────────────────────
+          NAV — registry masthead: paper band, engraved wordmark, double rule
+      ───────────────────────────────────────────────────────────────── */}
       <div
-        className="sticky top-0 z-50 flex justify-center w-full pointer-events-none px-4"
-        style={{ paddingTop: 20 }}
+        className="registry-scope sticky top-0 z-50 w-full"
+        style={{
+          background: 'rgba(250,247,241,0.93)',
+          backdropFilter: 'blur(12px) saturate(140%)',
+          WebkitBackdropFilter: 'blur(12px) saturate(140%)',
+          borderBottom: `1.5px solid ${R.ink}`,
+        }}
       >
-        <nav
-          className="pointer-events-auto flex items-center gap-0.5"
-          style={{
-            padding: '5px 6px 5px 14px',
-            borderRadius: 16,
-            background: 'rgba(255,255,255,0.72)',
-            backdropFilter: 'blur(50px) saturate(200%)',
-            WebkitBackdropFilter: 'blur(50px) saturate(200%)',
-            border: '1px solid rgba(0,0,0,0.09)',
-            boxShadow: 'inset 0px 4px 4px 0px rgba(255,255,255,0.5), 0 2px 24px rgba(0,0,0,0.08)',
-          }}
-        >
-          {/* Logo */}
-          <a
-            href="#top"
-            className="flex items-center gap-2 mr-2 select-none"
-            style={{ textDecoration: 'none' }}
-          >
-            <div
+        <div
+          aria-hidden
+          style={{ position: 'absolute', left: 0, right: 0, bottom: 4, borderBottom: `0.5px solid ${R.rule}` }}
+        />
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-5 md:px-10" style={{ height: 60 }}>
+          <a href="#top" className="flex select-none items-center" style={{ gap: 11, textDecoration: 'none' }}>
+            <span
               style={{
-                width: 28,
-                height: 28,
-                borderRadius: 8,
-                background: C.brand,
+                width: 26,
+                height: 26,
+                borderRadius: 2,
+                background: R.ink,
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
+                flexShrink: 0,
               }}
             >
-              <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-                <path d="M7 1L1.5 4.5v5L7 13l5.5-3.5v-5L7 1z" fill="rgba(255,255,255,0.9)" />
-                <path
-                  d="M7 4.5v5M4.5 6L7 7.5 9.5 6"
-                  stroke="rgba(255,255,255,0.4)"
-                  strokeWidth="1.2"
-                  strokeLinecap="round"
-                />
-              </svg>
-            </div>
+              <Stamp size={14} color="#FAF7F1" strokeWidth={2.1} aria-hidden />
+            </span>
             <span
               style={{
-                fontSize: 14,
-                fontWeight: 700,
-                color: C.text,
-                letterSpacing: '-0.02em',
-                fontFamily: FU,
+                fontFamily: FD,
+                fontSize: 17,
+                fontWeight: 900,
+                letterSpacing: '0.16em',
+                color: R.ink,
+                lineHeight: 1,
               }}
             >
-              Traceo
+              TRACEO
             </span>
           </a>
 
-          {/* Links */}
-          <div className="hidden md:flex items-center">
+          <div className="hidden md:flex" style={{ gap: 34 }}>
             {[
-              { label: 'Features', href: '#features' },
+              { label: 'Register', href: '#facilities' },
               { label: 'About', href: '#about' },
-              { label: 'Platform', href: '#facilities' },
+              { label: 'Features', href: '#features' },
               { label: 'Contact', href: '#contact' },
-            ].map((link) => (
+            ].map((l) => (
               <a
-                key={link.label}
-                href={link.href}
+                key={l.label}
+                href={l.href}
                 style={{
-                  display: 'block',
-                  padding: '5px 11px',
-                  borderRadius: 10,
-                  fontSize: 13,
-                  fontWeight: 500,
-                  color: C.textSub,
+                  fontFamily: FB,
+                  fontSize: 11,
+                  fontWeight: 600,
+                  letterSpacing: '0.14em',
+                  textTransform: 'uppercase',
+                  color: R.inkSub,
                   textDecoration: 'none',
-                  transition: 'background 0.15s, color 0.15s',
+                  transition: 'color 0.18s',
                 }}
-                onMouseEnter={(e) => hover.navLink(e, true)}
-                onMouseLeave={(e) => hover.navLink(e, false)}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.color = R.ink
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.color = R.inkSub
+                }}
               >
-                {link.label}
+                {l.label}
               </a>
             ))}
           </div>
 
-          {/* CTA */}
-          <Link
-            href="/login"
-            id="nav-get-started"
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 6,
-              height: 34,
-              padding: '0 14px',
-              marginLeft: 4,
-              borderRadius: 12,
-              background: C.brand,
-              color: '#fff',
-              fontSize: 13,
-              fontWeight: 600,
-              textDecoration: 'none',
-              boxShadow:
-                'inset 0px 2px 3px 0px rgba(255,255,255,0.22), 0 2px 8px rgba(0,102,255,0.3)',
-              transition: 'transform 0.2s, box-shadow 0.2s',
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.transform = 'scale(1.02)'
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.transform = 'scale(1)'
-            }}
-          >
-            Get Started
-            <div
+          <div className="flex items-center" style={{ gap: 16 }}>
+            <span className="hidden lg:block" style={{ ...refCode, color: R.inkSub, letterSpacing: '0.12em' }}>
+              TRACEO/JV·MMXXVI
+            </span>
+            <Link
+              href="/login"
+              id="nav-get-started"
               style={{
-                width: 18,
-                height: 18,
-                borderRadius: 5,
-                background: 'rgba(255,255,255,0.2)',
-                display: 'flex',
+                display: 'inline-flex',
                 alignItems: 'center',
-                justifyContent: 'center',
+                gap: 8,
+                height: 36,
+                padding: '0 16px',
+                borderRadius: 2,
+                background: R.ink,
+                color: '#fff',
+                fontFamily: FB,
+                fontSize: 11,
+                fontWeight: 700,
+                letterSpacing: '0.14em',
+                textTransform: 'uppercase',
+                textDecoration: 'none',
+                boxShadow: '0 2px 10px rgba(33,30,23,0.28)',
+                transition: 'background 0.18s, box-shadow 0.18s',
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.background = R.seal
+                e.currentTarget.style.boxShadow = '0 4px 16px rgba(179,38,30,0.35)'
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.background = R.ink
+                e.currentTarget.style.boxShadow = '0 2px 10px rgba(33,30,23,0.28)'
               }}
             >
-              <ChevronRight size={11} />
-            </div>
-          </Link>
-        </nav>
+              Get Started <ArrowRight size={13} />
+            </Link>
+          </div>
+        </div>
       </div>
 
-      {/* ═══════════════════════════════════════════════════════════════
-          HERO — Split Screen: White Left / Dark Right
-      ═══════════════════════════════════════════════════════════════ */}
+      {/* ─────────────────────────────────────────────────────────────────
+          HERO — registry first viewport: engraved headline left,
+          LIVE REGISTER folio right (rekod berjalan + DIREKOD per row)
+      ───────────────────────────────────────────────────────────────── */}
       <ViewTransition enter="hero-enter" default="none">
-        <section className="relative" style={{ marginTop: -60, minHeight: '100dvh' }}>
-          <div className="grid grid-cols-1 lg:grid-cols-2" style={{ minHeight: '100dvh' }}>
-            {/* ── LEFT PANEL: White content ── */}
-            <div
-              className="relative flex flex-col justify-center"
-              style={{
-                background: C.bg,
-                paddingTop: 'clamp(100px, 18vh, 160px)',
-                paddingBottom: 80,
-                paddingLeft: 'clamp(24px, 6vw, 80px)',
-                paddingRight: 'clamp(24px, 4vw, 60px)',
-                zIndex: 2,
-              }}
-            >
-              {/* Background glow — top left blue */}
-              <div
-                className="pointer-events-none absolute"
-                aria-hidden
-                style={{
-                  top: 0,
-                  left: 0,
-                  width: 520,
-                  height: 480,
-                  background:
-                    'radial-gradient(ellipse at 20% 20%, rgba(0,102,255,0.10) 0%, rgba(96,177,255,0.06) 40%, transparent 70%)',
-                  filter: 'blur(48px)',
-                }}
-              />
-              <div
-                className="pointer-events-none absolute"
-                aria-hidden
-                style={{
-                  bottom: '10%',
-                  right: '-10%',
-                  width: 360,
-                  height: 320,
-                  background: 'radial-gradient(ellipse, rgba(0,102,255,0.06) 0%, transparent 65%)',
-                  filter: 'blur(40px)',
-                }}
-              />
+        <section className="registry-scope relative overflow-hidden" style={{ background: R.paper }}>
+          {/* Ruled ledger-paper lines, fading out toward the fold */}
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0"
+            style={{
+              backgroundImage: `repeating-linear-gradient(180deg, transparent 0 54px, ${R.ruleFaint} 54px, ${R.ruleFaint} 55px)`,
+              opacity: 0.4,
+              maskImage: 'linear-gradient(180deg, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.25) 72%, rgba(0,0,0,0) 96%)',
+              WebkitMaskImage:
+                'linear-gradient(180deg, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.25) 72%, rgba(0,0,0,0) 96%)',
+            }}
+          />
+          {/* Lucide fingerprint watermark */}
+          <Fingerprint strokeWidth={0.6}
+            aria-hidden
+            className="registry-rotate pointer-events-none absolute"
+            style={{
+              top: -190,
+              right: -220,
+              width: 700,
+              height: 700,
+              color: '#1E40AF', opacity: 0.06,
 
-              {/* Headline */}
+
+            }}
+          />
+          <Fingerprint strokeWidth={0.6}
+            aria-hidden
+            className="pointer-events-none absolute"
+            style={{
+              bottom: -260,
+              left: -180,
+              width: 540,
+              height: 540,
+              color: '#1E40AF', opacity: 0.06,
+
+            }}
+          />
+
+          <div className="relative mx-auto grid max-w-6xl grid-cols-1 items-center gap-14 px-5 md:px-10 lg:grid-cols-[1.02fr_0.98fr] lg:gap-20">
+            {/* ── LEFT: engraved headline, ledger proofs ── */}
+            <div style={{ paddingTop: 'clamp(28px, 4vh, 44px)', paddingBottom: 28 }}>
               <h1
                 style={{
-                  fontFamily: FU,
-                  fontSize: 'clamp(2.8rem, 5.8vw, 5rem)',
+                  fontFamily: FD,
+                  fontSize: 'clamp(2.3rem, 4.7vw, 4rem)',
                   fontWeight: 900,
-                  lineHeight: 1.02,
-                  letterSpacing: '-0.035em',
-                  color: C.text,
-                  marginBottom: 20,
+                  lineHeight: 1.08,
+                  letterSpacing: '0',
+                  color: R.ink,
+                  textWrap: 'balance',
                   opacity: loaded ? 1 : 0,
                   transform: loaded ? 'none' : 'translateY(24px)',
                   transition:
                     'opacity 0.7s 0.15s ease, transform 0.7s 0.15s cubic-bezier(0.16,1,0.3,1)',
                 }}
               >
-                Log the visit.
+                LOG THE VISIT.
                 <br />
-                <span style={{ color: C.brand }}>Track the account.</span>{' '}
-                <span style={{ color: 'rgba(13,14,20,0.28)' }}>Export the report.</span>
+                <span style={{ color: R.seal }}>TRACK THE ACCOUNT.</span>{' '}
+                <span style={{ color: R.inkSub }}>EXPORT THE REPORT.</span>
               </h1>
 
-              {/* Subtitle — max 20 words */}
               <p
                 style={{
-                  fontSize: 17,
+                  fontFamily: FB,
+                  fontSize: 16.5,
                   lineHeight: 1.65,
-                  color: C.textSub,
-                  maxWidth: 440,
-                  marginBottom: 36,
+                  color: R.inkSub,
+                  maxWidth: 470,
+                  marginTop: 22,
+                  marginBottom: 34,
                   opacity: loaded ? 1 : 0,
                   transform: loaded ? 'none' : 'translateY(18px)',
                   transition:
                     'opacity 0.7s 0.26s ease, transform 0.7s 0.26s cubic-bezier(0.16,1,0.3,1)',
                 }}
               >
-                Log monitoring visits, check arrear status, and export Word reports for all three JV
-                categories.
+                Log monitoring visits, check arrear status, and export Word reports for all three
+                JV categories.
               </p>
 
               {/* CTA row */}
               <div
                 style={{
                   display: 'flex',
-                  alignItems: 'center',
-                  gap: 12,
                   flexWrap: 'wrap',
+                  gap: 14,
                   opacity: loaded ? 1 : 0,
                   transform: loaded ? 'none' : 'translateY(14px)',
                   transition:
@@ -454,36 +910,33 @@ export default function HeroSection() {
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: 10,
-                    height: 52,
-                    padding: '0 24px',
-                    borderRadius: 16,
-                    background: C.brand,
+                    height: 50,
+                    padding: '0 26px',
+                    borderRadius: 2,
+                    background: R.ink,
                     color: '#fff',
-                    fontSize: 14,
+                    fontFamily: FB,
+                    fontSize: 13,
                     fontWeight: 700,
+                    letterSpacing: '0.1em',
+                    textTransform: 'uppercase',
                     textDecoration: 'none',
-                    boxShadow:
-                      'inset 0px 4px 4px 0px rgba(255,255,255,0.22), 0 6px 24px rgba(0,102,255,0.3)',
-                    transition: 'transform 0.2s, box-shadow 0.2s',
-                    fontFamily: FU,
+                    boxShadow: '0 3px 14px rgba(33,30,23,0.3)',
+                    transition: 'background 0.2s, box-shadow 0.2s, transform 0.2s',
                   }}
-                  onMouseEnter={(e) => hover.cta(e, true)}
-                  onMouseLeave={(e) => hover.cta(e, false)}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.background = R.seal
+                    e.currentTarget.style.transform = 'translateY(-1px)'
+                    e.currentTarget.style.boxShadow = '0 8px 22px rgba(179,38,30,0.4)'
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.background = R.ink
+                    e.currentTarget.style.transform = 'none'
+                    e.currentTarget.style.boxShadow = '0 3px 14px rgba(33,30,23,0.3)'
+                  }}
                 >
                   Get Started
-                  <div
-                    style={{
-                      width: 28,
-                      height: 28,
-                      borderRadius: '50%',
-                      background: 'rgba(255,255,255,0.2)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}
-                  >
-                    <ArrowRight size={14} />
-                  </div>
+                  <ArrowRight size={15} />
                 </Link>
 
                 <a
@@ -492,201 +945,109 @@ export default function HeroSection() {
                   style={{
                     display: 'inline-flex',
                     alignItems: 'center',
-                    gap: 7,
-                    height: 52,
-                    padding: '0 20px',
-                    borderRadius: 16,
+                    gap: 9,
+                    height: 50,
+                    padding: '0 22px',
+                    borderRadius: 2,
                     background: 'transparent',
-                    border: `1.5px solid ${C.border}`,
-                    color: C.textSub,
-                    fontSize: 14,
+                    border: `1px solid ${R.rule}`,
+                    color: R.ink,
+                    fontFamily: FB,
+                    fontSize: 12,
                     fontWeight: 600,
+                    letterSpacing: '0.1em',
+                    textTransform: 'uppercase',
                     textDecoration: 'none',
                     transition: 'border-color 0.2s, color 0.2s',
                   }}
-                  onMouseEnter={(e) => hover.ghost(e, true)}
-                  onMouseLeave={(e) => hover.ghost(e, false)}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.borderColor = R.seal
+                    e.currentTarget.style.color = R.seal
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.borderColor = R.rule
+                    e.currentTarget.style.color = R.ink
+                  }}
                 >
                   What it does
                   <ArrowRight size={14} />
                 </a>
               </div>
 
-              {/* Trust micro-strip — below CTAs */}
+              {/* Ledger proof rows */}
               <div
                 style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 16,
-                  marginTop: 28,
+                  maxWidth: 440,
+                  marginTop: 34,
                   opacity: loaded ? 1 : 0,
                   transition: 'opacity 0.7s 0.55s ease',
                 }}
               >
-                {['Role-based access', 'Word & PDF export', 'JV1 · JV2 · JV3'].map((item) => (
-                  <div
-                    key={item}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 5,
-                      fontSize: 11,
-                      fontWeight: 600,
-                      color: C.textMuted,
-                    }}
-                  >
-                    <Check size={12} color={C.brand} strokeWidth={2.5} />
-                    {item}
-                  </div>
+                {[
+                  { label: 'REGISTER', value: 'JV1 · JV2 · JV3' },
+                  { label: 'EXPORT', value: 'WORD & PDF' },
+                  { label: 'ACCESS', value: '3 ROLES · RBAC' },
+                ].map((row) => (
+                  <LedgerRow key={row.label} label={row.label} value={row.value} />
                 ))}
               </div>
             </div>
 
-            {/* ── RIGHT PANEL: Transparent — orb floats on white via invert+multiply ── */}
-            <div
-              className="relative hidden lg:flex items-center justify-center overflow-hidden"
-              style={{ background: 'transparent', minHeight: '100dvh' }}
-            >
-              {/* Soft blue/violet glow behind the orb */}
-              <div className="pointer-events-none absolute inset-0" aria-hidden>
-                <div
-                  style={{
-                    position: 'absolute',
-                    top: '10%',
-                    left: '5%',
-                    width: 500,
-                    height: 500,
-                    background:
-                      'radial-gradient(ellipse, rgba(0,102,255,0.09) 0%, rgba(96,140,255,0.04) 40%, transparent 70%)',
-                    filter: 'blur(64px)',
-                  }}
-                />
-                <div
-                  style={{
-                    position: 'absolute',
-                    bottom: '15%',
-                    right: '0%',
-                    width: 350,
-                    height: 320,
-                    background:
-                      'radial-gradient(ellipse, rgba(100,60,255,0.07) 0%, transparent 65%)',
-                    filter: 'blur(52px)',
-                  }}
-                />
-              </div>
-
-              {/* Orb video
-                  Technique: invert(1) flips black→white, then mix-blend-mode:multiply
-                  makes that white invisible on the page background.
-                  hue-rotate(150deg) converts the inverted purple back to electric blue. */}
-              <div
-                style={{
-                  position: 'absolute',
-                  inset: 0,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  overflow: 'hidden',
-                }}
-              >
-                <video
-                  autoPlay
-                  loop
-                  muted
-                  playsInline
-                  style={{
-                    width: '85%',
-                    height: '85%',
-                    objectFit: 'contain',
-                    mixBlendMode: 'multiply',
-                    filter: 'invert(1) hue-rotate(150deg) saturate(200%) brightness(1.15)',
-                    transform: 'scale(0.85)',
-                    pointerEvents: 'none',
-                  }}
-                >
-                  <source
-                    src="https://future.co/images/homepage/glassy-orb/orb-purple.webm"
-                    type="video/webm"
-                  />
-                </video>
-              </div>
+            {/* ── RIGHT: the register writing itself ── */}
+            <div className="relative" style={{ paddingTop: 4, paddingBottom: 20 }}>
+              <LiveRegister loaded={loaded} />
             </div>
           </div>
-
-          {/* Subtle vertical divider — desktop */}
-          <div
-            className="hidden lg:block absolute top-0 bottom-0"
-            style={{
-              left: '50%',
-              width: 1,
-              background: `linear-gradient(180deg, transparent 0%, ${C.border} 30%, ${C.border} 70%, transparent 100%)`,
-              zIndex: 3,
-            }}
-          />
         </section>
       </ViewTransition>
 
+
       {/* ═══════════════════════════════════════════════════════════════
-          LOGO STRIP — "Powered by" tech stack
+          LEDGER LINE — "Powered by" tech stack
       ═══════════════════════════════════════════════════════════════ */}
       <section
         style={{
-          background: C.bg,
-          borderTop: `1px solid ${C.border}`,
-          borderBottom: `1px solid ${C.border}`,
+          background: R.folio,
+          borderTop: `1px solid ${R.rule}`,
+          borderBottom: `1px solid ${R.rule}`,
         }}
       >
-        <div className="max-w-6xl mx-auto px-6 py-8 flex flex-wrap items-center justify-between gap-6">
+        <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-6 px-6 py-4 md:py-5">
           <span
-            style={{
-              fontSize: 11,
-              fontWeight: 600,
-              letterSpacing: '0.14em',
-              textTransform: 'uppercase',
-              color: C.textMuted,
-              flexShrink: 0,
-            }}
+            aria-hidden
+            data-animate
+            style={{ ...s(0), display: 'flex', alignItems: 'center', gap: 18, flexShrink: 0 }}
           >
-            Powered by
+            <span style={{ ...refCode, color: R.inkSub, letterSpacing: '0.16em' }}>SIRI 01</span>
+            <span style={{ width: 72, borderBottom: `1px dotted ${R.rule}` }} />
+            <span style={{ ...refCode, color: R.inkSub, letterSpacing: '0.16em' }}>EDISI MMXXVI</span>
           </span>
-          <div className="flex flex-wrap items-center gap-8">
+          <div className="flex flex-wrap items-center gap-x-9 gap-y-3">
             {[
-              { name: 'Supabase', slug: 'supabase' },
-              { name: 'Next.js', slug: 'nextdotjs' },
-              { name: 'AWS', slug: 'aws', isSvg: true },
-              { name: 'Cloudinary', slug: 'cloudinary' },
-              { name: 'Google', slug: 'google' },
-            ].map((logo) => (
+              { name: 'Supabase', slug: 'supabase', icon: Database },
+              { name: 'Next.js', slug: 'nextdotjs', icon: Code2 },
+              { name: 'AWS', slug: 'aws', icon: Cloud },
+              { name: 'Cloudinary', slug: 'cloudinary', icon: CloudUpload },
+              { name: 'Google', slug: 'google', icon: Search },
+            ].map((logo, i) => (
               <div
                 key={logo.slug}
-                className="flex items-center gap-2 opacity-40 hover:opacity-70 transition-opacity duration-200"
+                data-animate
+                style={{ ...s(60 + i * 50) }}
+                className="flex items-center gap-2 opacity-40 transition-opacity duration-200 hover:opacity-80"
               >
-                {logo.isSvg ? (
-                  <svg width="22" height="15" viewBox="0 0 304 182" fill="none">
-                    <path
-                      fill={C.text}
-                      d="M86.4,66.4c0,3.7,0.4,6.7,1.1,8.9c0.8,2.2,1.8,4.6,3.2,7.2c0.5,0.8,0.7,1.6,0.7,2.3c0,1-0.6,2-1.9,3l-6.3,4.2c-0.9,0.6-1.8,0.9-2.6,0.9c-1,0-2-0.5-3-1.4C76.2,90,75,88.4,74,86.8c-1-1.7-2-3.6-3.1-5.9c-7.8,9.2-17.6,13.8-29.4,13.8c-8.4,0-15.1-2.4-20-7.2c-4.9-4.8-7.4-11.2-7.4-19.2c0-8.5,3-15.4,9.1-20.6c6.1-5.2,14.2-7.8,24.5-7.8c3.4,0,6.9,0.3,10.6,0.8c3.7,0.5,7.5,1.3,11.5,2.2v-7.3c0-7.6-1.6-12.9-4.7-16c-3.2-3.1-8.6-4.6-16.3-4.6c-3.5,0-7.1,0.4-10.8,1.3c-3.7,0.9-7.3,2-10.8,3.4c-1.6,0.7-2.8,1.1-3.5,1.3c-0.7,0.2-1.2,0.3-1.6,0.3c-1.4,0-2.1-1-2.1-3.1v-4.9c0-1.6,0.2-2.8,0.7-3.5c0.5-0.7,1.4-1.4,2.8-2.1c3.5-1.8,7.7-3.3,12.6-4.5c4.9-1.3,10.1-1.9,15.6-1.9c11.9,0,20.6,2.7,26.2,8.1c5.5,5.4,8.3,13.6,8.3,24.6V66.4z M45.8,81.6c3.3,0,6.7-0.6,10.3-1.8c3.6-1.2,6.8-3.4,9.5-6.4c1.6-1.9,2.8-4,3.4-6.4c0.6-2.4,1-5.3,1-8.7v-4.2c-2.9-0.7-6-1.3-9.2-1.7c-3.2-0.4-6.3-0.6-9.4-0.6c-6.7,0-11.6,1.3-14.9,4c-3.3,2.7-4.9,6.5-4.9,11.5c0,4.7,1.2,8.2,3.7,10.6C37.7,80.4,41.2,81.6,45.8,81.6z M126.1,92.4c-1.8,0-3-0.3-3.8-1c-0.8-0.6-1.5-2-2.1-3.9L96.7,10.2c-0.6-2-0.9-3.3-0.9-4c0-1.6,0.8-2.5,2.4-2.5h9.8c1.9,0,3.2,0.3,3.9,1c0.8,0.6,1.4,2,2,3.9l16.8,66.2l15.6-66.2c0.5-2,1.1-3.3,1.9-3.9c0.8-0.6,2.2-1,4-1h8c1.9,0,3.2,0.3,4,1c0.8,0.6,1.5,2,1.9,3.9l15.8,67l17.3-67c0.6-2,1.3-3.3,2-3.9c0.8-0.6,2.1-1,3.9-1h9.3c1.6,0,2.5,0.8,2.5,2.5c0,0.5-0.1,1-0.2,1.6c-0.1,0.6-0.3,1.4-0.7,2.5l-24.1,77.3c-0.6,2-1.3,3.3-2.1,3.9c-0.8,0.6-2.1,1-3.8,1h-8.6c-1.9,0-3.2-0.3-4-1c-0.8-0.7-1.5-2-1.9-4L156,23l-15.4,64.4c-0.5,2-1.1,3.3-1.9,4c-0.8,0.7-2.2,1-4,1H126.1z M254.6,95.1c-5.2,0-10.4-0.6-15.4-1.8c-5-1.2-8.9-2.5-11.5-4c-1.6-0.9-2.7-1.9-3.1-2.8c-0.4-0.9-0.6-1.9-0.6-2.8v-5.1c0-2.1,0.8-3.1,2.3-3.1c0.6,0,1.2,0.1,1.8,0.3c0.6,0.2,1.5,0.6,2.5,1c3.4,1.5,7.1,2.7,11,3.5c4,0.8,7.9,1.2,11.9,1.2c6.3,0,11.2-1.1,14.6-3.3c3.4-2.2,5.2-5.4,5.2-9.5c0-2.8-0.9-5.1-2.7-7c-1.8-1.9-5.2-3.6-10.1-5.2L246,52c-7.3-2.3-12.7-5.7-16-10.2c-3.3-4.4-5-9.3-5-14.5c0-4.2,0.9-7.9,2.7-11.1c1.8-3.2,4.2-6,7.2-8.2c3-2.3,6.4-4,10.4-5.2c4-1.2,8.2-1.7,12.6-1.7c2.2,0,4.5,0.1,6.7,0.4c2.3,0.3,4.4,0.7,6.5,1.1c2,0.5,3.9,1,5.7,1.6c1.8,0.6,3.2,1.2,4.2,1.8c1.4,0.8,2.4,1.6,3,2.5c0.6,0.8,0.9,1.9,0.9,3.3v4.7c0,2.1-0.8,3.2-2.3,3.2c-0.8,0-2.1-0.4-3.8-1.2c-5.7-2.6-12.1-3.9-19.2-3.9c-5.7,0-10.2,0.9-13.3,2.8c-3.1,1.9-4.7,4.8-4.7,8.9c0,2.8,1,5.2,3,7.1c2,1.9,5.7,3.8,11,5.5l14.2,4.5c7.2,2.3,12.4,5.5,15.5,9.6c3.1,4.1,4.6,8.8,4.6,14c0,4.3-0.9,8.2-2.6,11.6c-1.8,3.4-4.2,6.4-7.3,8.8c-3.1,2.5-6.8,4.3-11.1,5.6C264.4,94.4,259.7,95.1,254.6,95.1z"
-                    />
-                    <path
-                      fill={C.text}
-                      d="M273.5,143.7c-32.9,24.3-80.7,37.2-121.8,37.2c-57.6,0-109.5-21.3-148.7-56.7c-3.1-2.8-0.3-6.6,3.4-4.4c42.4,24.6,94.7,39.5,148.8,39.5c36.5,0,76.6-7.6,113.5-23.2C274.2,133.6,278.9,139.7,273.5,143.7z"
-                    />
-                    <path
-                      fill={C.text}
-                      d="M287.2,128.1c-4.2-5.4-27.8-2.6-38.5-1.3c-3.2,0.4-3.7-2.4-0.8-4.5c18.8-13.2,49.7-9.4,53.3-5c3.6,4.5-1,35.4-18.6,50.2c-2.7,2.3-5.3,1.1-4.1-1.9C282.5,155.7,291.4,133.4,287.2,128.1z"
-                    />
-                  </svg>
-                ) : (
-                  /* eslint-disable-next-line @next/next/no-img-element */
-                  <img
-                    src={`https://cdn.simpleicons.org/${logo.slug}/${C.text.replace('#', '')}`}
-                    alt={logo.name}
-                    width={18}
-                    height={18}
-                    style={{ objectFit: 'contain' }}
-                  />
-                )}
-                <span style={{ fontSize: 13, fontWeight: 600, color: C.text }}>{logo.name}</span>
+                <logo.icon size={18} strokeWidth={1.8} aria-hidden />
+                <span
+                  style={{
+                    fontFamily: FB,
+                    fontSize: 13,
+                    fontWeight: 600,
+                    color: R.ink,
+                    letterSpacing: '0.02em',
+                  }}
+                >
+                  {logo.name}
+                </span>
               </div>
             ))}
           </div>
@@ -694,294 +1055,348 @@ export default function HeroSection() {
       </section>
 
       {/* ═══════════════════════════════════════════════════════════════
-          FACILITIES — Bento grid (asymmetric)
+          REGISTRI FASILITI — cadastral folio world (DESIGN.md landing layer)
       ═══════════════════════════════════════════════════════════════ */}
       <section
         id="facilities"
-        className="scroll-mt-20"
-        style={{ background: C.bgAlt2, borderBottom: `1px solid ${C.border}` }}
+        className="relative scroll-mt-20 overflow-hidden"
+        style={{ background: R.paper, borderBottom: `1px solid ${R.rule}` }}
       >
-        <div className="max-w-6xl mx-auto px-6 md:px-10 py-20 md:py-28">
-          {/* Header — no eyebrow (restrained) */}
-          <div className="max-w-xl mb-16">
-            <h2
-              data-animate
-              style={{ ...s(0), fontFamily: FU }}
-              className="text-[clamp(2rem,4.5vw,3.4rem)] font-black leading-none tracking-tight mb-4"
-            >
-              Three JV types.
-              <br />
-              <span style={{ color: C.textMuted }}>One place.</span>
-            </h2>
-            <p
-              data-animate
-              style={{ ...s(80), color: C.textSub, fontSize: 16, lineHeight: 1.65, maxWidth: 420 }}
-            >
-              JV Company, Land, and Individual Loan. Same system, same process, same reports.
-            </p>
-          </div>
+        {/* Security-print watermarks */}
+        <Fingerprint strokeWidth={0.6}
+          aria-hidden
+          className="pointer-events-none absolute"
+          style={{
+            top: -140,
+            right: -170,
+            width: 620,
+            height: 620,
+            color: '#1E40AF', opacity: 0.06,
 
-          {/* Asymmetric bento grid: 1 large + 2 small */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {/* Large card — JV1 */}
-            <div
-              data-animate
-              style={{
-                ...s(0),
-                background: C.dark,
-                minHeight: 320,
-                border: `1px solid rgba(255,255,255,0.06)`,
-              }}
-              className="lg:col-span-2 rounded-2xl overflow-hidden relative flex flex-col justify-end group"
-            >
-              <div
-                style={{
-                  position: 'absolute',
-                  inset: 0,
-                  background:
-                    'radial-gradient(ellipse at 70% 30%, rgba(0,102,255,0.3) 0%, transparent 60%)',
-                  pointerEvents: 'none',
-                }}
-              />
-              <div
-                style={{
-                  position: 'absolute',
-                  top: 28,
-                  right: 28,
-                  fontSize: 10,
-                  fontWeight: 700,
-                  letterSpacing: '0.1em',
-                  color: 'rgba(255,255,255,0.3)',
-                  textTransform: 'uppercase',
-                }}
-              >
-                JV Company
-              </div>
-              {/* Abstract bar chart decoration */}
-              <div
-                className="absolute bottom-20 left-8 flex items-end gap-1.5"
-                style={{ pointerEvents: 'none' }}
-              >
-                {[35, 60, 42, 88, 55, 72, 48, 90, 65].map((h, i) => (
-                  <div
-                    key={i}
-                    style={{
-                      width: 10,
-                      height: h * 1.2,
-                      background: i === 7 ? C.brand : `rgba(0,102,255,${0.12 + i * 0.04})`,
-                      borderRadius: '4px 4px 0 0',
-                      transition: 'height 0.4s',
-                    }}
-                  />
-                ))}
-              </div>
-              <div style={{ position: 'relative', padding: '0 28px 28px', zIndex: 2 }}>
-                <div
-                  style={{
-                    fontFamily: FU,
-                    fontSize: 28,
-                    fontWeight: 900,
-                    color: '#fff',
-                    lineHeight: 1.1,
-                    marginBottom: 6,
-                  }}
-                >
-                  JV1 · Company
-                </div>
-                <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.5)' }}>
-                  Corporate accounts: account status, arrears, and follow-ups.
-                </div>
-              </div>
-            </div>
+          }}
+        />
+        <Fingerprint strokeWidth={0.6}
+          aria-hidden
+          className="pointer-events-none absolute"
+          style={{
+            bottom: -200,
+            left: -150,
+            width: 540,
+            height: 540,
+            color: '#1E40AF', opacity: 0.06,
 
-            {/* JV2 */}
-            <div
-              data-animate
-              style={{
-                ...s(100),
-                background: C.bgAlt,
-                minHeight: 200,
-                border: `1px solid ${C.border}`,
-                padding: 28,
-              }}
-              className="rounded-2xl relative overflow-hidden flex flex-col justify-between"
-            >
-              <div>
-                <div
-                  style={{
-                    fontSize: 10,
-                    fontWeight: 700,
-                    color: C.brand,
-                    letterSpacing: '0.1em',
-                    textTransform: 'uppercase',
-                    marginBottom: 12,
-                  }}
-                >
-                  JV Land
-                </div>
-                <div
-                  style={{
-                    fontFamily: FU,
-                    fontSize: 22,
-                    fontWeight: 900,
-                    color: C.text,
-                    lineHeight: 1.1,
-                    marginBottom: 8,
-                  }}
-                >
-                  JV2 · Land
-                </div>
-                <div style={{ fontSize: 13, color: C.textSub, lineHeight: 1.6 }}>
-                  Land financing. Log site visits, track progress, export kronologi.
-                </div>
-              </div>
-              <div className="flex items-end gap-1 mt-6">
-                {[20, 40, 30, 60, 45, 55, 35].map((h, i) => (
-                  <div
-                    key={i}
-                    style={{
-                      flex: 1,
-                      height: h,
-                      background: i === 5 ? C.brand : `rgba(0,102,255,${0.08 + i * 0.05})`,
-                      borderRadius: '3px 3px 0 0',
-                    }}
-                  />
-                ))}
-              </div>
-            </div>
+          }}
+        />
 
-            {/* JV3 */}
-            <div
-              data-animate
-              style={{ ...s(180), background: C.brand, minHeight: 200, padding: 28 }}
-              className="rounded-2xl relative overflow-hidden flex flex-col justify-between"
-            >
-              <div>
-                <div
-                  style={{
-                    fontSize: 10,
-                    fontWeight: 700,
-                    color: 'rgba(255,255,255,0.6)',
-                    letterSpacing: '0.1em',
-                    textTransform: 'uppercase',
-                    marginBottom: 12,
-                  }}
-                >
-                  Individual Loan
-                </div>
-                <div
-                  style={{
-                    fontFamily: FU,
-                    fontSize: 22,
-                    fontWeight: 900,
-                    color: '#fff',
-                    lineHeight: 1.1,
-                    marginBottom: 8,
-                  }}
-                >
-                  JV3 · Individual
-                </div>
-                <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.65)', lineHeight: 1.6 }}>
-                  Individual loans. Log visits, monitor status, generate PDF.
-                </div>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 16 }}>
-                <div
-                  style={{
-                    width: 32,
-                    height: 32,
-                    borderRadius: '50%',
-                    background: 'rgba(255,255,255,0.2)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  <ArrowUpRight size={14} color="#fff" />
-                </div>
-                <span style={{ fontSize: 12, fontWeight: 600, color: 'rgba(255,255,255,0.7)' }}>
-                  Active accounts: 100+
-                </span>
-              </div>
-            </div>
-
-            {/* Stats card */}
-            <div
-              data-animate
-              style={{
-                ...s(240),
-                background: C.bgAlt,
-                minHeight: 160,
-                padding: '28px 36px',
-                border: `1px solid ${C.border}`,
-              }}
-              className="rounded-2xl flex flex-col justify-center gap-6 lg:col-span-2"
-            >
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-                {[
-                  { v: '100+', l: 'Facilities tracked' },
-                  { v: '3', l: 'JV categories' },
-                  { v: '.docx', l: 'Report format' },
-                  { v: 'RBAC', l: 'Access control' },
-                ].map((stat) => (
-                  <div key={stat.v}>
-                    <div
-                      style={{
-                        fontFamily: FU,
-                        fontSize: 28,
-                        fontWeight: 900,
-                        color: C.text,
-                        lineHeight: 1,
-                      }}
-                    >
-                      {stat.v}
-                    </div>
-                    <div style={{ fontSize: 12, color: C.textMuted, marginTop: 4 }}>{stat.l}</div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ═══════════════════════════════════════════════════════════════
-          ABOUT — Dashboard mockup + text
-      ═══════════════════════════════════════════════════════════════ */}
-      <section
-        id="about"
-        className="scroll-mt-20"
-        style={{ background: C.bg, borderBottom: `1px solid ${C.border}` }}
-      >
-        <div className="max-w-6xl mx-auto px-6 md:px-10 py-20 md:py-28">
-          <div className="grid lg:grid-cols-2 gap-16 items-center">
-            {/* Left: Text */}
-            <div>
+        <div className="relative mx-auto max-w-6xl px-6 py-10 md:px-10 md:py-14">
+          {/* Masthead */}
+          <div className="mb-8 flex flex-wrap items-end justify-between gap-x-10 gap-y-4">
+            <div style={{ maxWidth: 620 }}>
               <h2
                 data-animate
-                style={{ ...s(0), fontFamily: FU }}
-                className="text-[clamp(2rem,4vw,3.2rem)] font-black leading-tight tracking-tight mb-6"
+                style={{
+                  ...s(0),
+                  fontFamily: FD,
+                  fontWeight: 900,
+                  textTransform: 'uppercase',
+                  fontSize: 'clamp(2.1rem, 4.6vw, 3.6rem)',
+                  lineHeight: 1.08,
+                  letterSpacing: '0.015em',
+                  color: R.ink,
+                }}
               >
-                Log it.
+                Three JV types.
                 <br />
-                Report it.
+                <span style={{ color: R.seal }}>One place.</span>
               </h2>
               <p
                 data-animate
                 style={{
                   ...s(80),
-                  color: C.textSub,
-                  fontSize: 16,
+                  color: R.inkSub,
+                  fontSize: 15.5,
+                  lineHeight: 1.65,
+                  maxWidth: 470,
+                  marginTop: 18,
+                }}
+              >
+                JV Company, Land, and Individual Loan. Same system, same process, same reports.
+              </p>
+            </div>
+            <div data-animate style={{ ...s(160), paddingBottom: 4 }}>
+              <DirekodStamp />
+            </div>
+          </div>
+
+          {/* Folio registry — Clean, balanced 3-column layout */}
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+            {/* JV1 — Corporate Folio */}
+            <div data-animate style={{ ...s(0) }}>
+              <Folio
+                cornerLeft="RUJ. JV-001 – JV-007"
+                cornerRight="SIRI 01"
+                style={{ height: "100%", display: "flex", flexDirection: "column" }}
+              >
+                <div className="p-6 md:p-7 flex-1 flex flex-col" style={{ paddingTop: 38 }}>
+                  <div style={{ ...refCode, color: R.inkSub, marginBottom: 8 }}>JV Company</div>
+                  <div
+                    style={{
+                      fontFamily: FD,
+                      fontSize: 22,
+                      fontWeight: 900,
+                      color: R.ink,
+                      letterSpacing: "0.01em",
+                      lineHeight: 1.15,
+                      marginBottom: 8,
+                    }}
+                  >
+                    JV1 · Company
+                  </div>
+                  <p style={{ fontSize: 13, lineHeight: 1.55, color: R.inkSub, marginBottom: 14 }}>
+                    Corporate accounts: account status, arrears, and follow-ups.
+                  </p>
+                  <div style={{ borderTop: `0.5px solid ${R.ruleFaint}`, paddingTop: 10 }}>
+                    <LedgerRow label="Account status" value="Tracked" />
+                    <LedgerRow label="Arrears" value="Monitored" />
+                    <LedgerRow label="Follow-up log" value="Photo + notes" />
+                  </div>
+                </div>
+                {/* Inked column strip */}
+                <div
+                  style={{
+                    borderTop: `0.5px solid ${R.ruleFaint}`,
+                    padding: "14px 20px 16px",
+                    marginTop: "auto",
+                    background: "rgba(33,30,23,0.015)",
+                  }}
+                >
+                  <div
+                    className="flex items-end justify-between gap-1.5"
+                    style={{ borderBottom: `1px solid ${R.ink}` }}
+                  >
+                    {[28, 48, 34, 70, 44, 58, 38, 72, 52].map((h, i) => (
+                      <div
+                        key={i}
+                        style={{
+                          flex: 1,
+                          height: h,
+                          background: i === 7 ? R.seal : "rgba(33,30,23,0.82)",
+                          borderRadius: "1.5px 1.5px 0 0",
+                        }}
+                      />
+                    ))}
+                  </div>
+                  <div
+                    style={{
+                      ...refCode,
+                      fontSize: 8,
+                      color: R.inkSub,
+                      marginTop: 6,
+                      display: "flex",
+                      justifyContent: "space-between",
+                    }}
+                  >
+                    <span>Rekod akaun</span>
+                    <span>Baki semasa</span>
+                  </div>
+                </div>
+              </Folio>
+            </div>
+
+            {/* JV2 — Land Folio */}
+            <div data-animate style={{ ...s(90) }}>
+              <Folio
+                cornerLeft="RUJ. JVT-001 – JVT-008"
+                cornerRight="SIRI 02"
+                style={{ height: "100%", display: "flex", flexDirection: "column" }}
+              >
+                <div className="p-6 md:p-7 flex-1 flex flex-col" style={{ paddingTop: 38 }}>
+                  <div style={{ ...refCode, color: R.inkSub, marginBottom: 8 }}>JV Land</div>
+                  <div
+                    style={{
+                      fontFamily: FD,
+                      fontSize: 22,
+                      fontWeight: 900,
+                      color: R.ink,
+                      letterSpacing: "0.01em",
+                      lineHeight: 1.15,
+                      marginBottom: 8,
+                    }}
+                  >
+                    JV2 · Land
+                  </div>
+                  <p style={{ fontSize: 13, lineHeight: 1.55, color: R.inkSub, marginBottom: 14 }}>
+                    Land financing. Log site visits, track progress, export kronologi.
+                  </p>
+                  <div style={{ borderTop: `0.5px solid ${R.ruleFaint}`, paddingTop: 10 }}>
+                    <LedgerRow label="Site inspection" value="GPS Tagged" />
+                    <LedgerRow label="Grant & Lot" value="Registered" />
+                    <LedgerRow label="Land valuation" value="RM 5.5M" />
+                  </div>
+                  <div aria-hidden className="flex items-center gap-2.5 pt-4 mt-auto" style={{ color: R.inkSub }}>
+                    <MapPinned size={26} strokeWidth={1.5} color={R.seal} />
+                    <span style={refCode}>Lot 65127 · Mukim Tanggul</span>
+                  </div>
+                </div>
+              </Folio>
+            </div>
+
+            {/* JV3 — Individual Loan Folio */}
+            <div data-animate style={{ ...s(180) }}>
+              <Folio
+                cornerLeft="RUJ. PL-001 – PL-019"
+                cornerRight="SIRI 03"
+                style={{ height: "100%", display: "flex", flexDirection: "column" }}
+              >
+                <Fingerprint
+                  strokeWidth={0.6}
+                  aria-hidden
+                  className="pointer-events-none absolute"
+                  style={{
+                    right: -40,
+                    bottom: -50,
+                    width: 180,
+                    height: 180,
+                    color: "#1E40AF",
+                    opacity: 0.05,
+                  }}
+                />
+                <div className="relative p-6 md:p-7 flex-1 flex flex-col" style={{ paddingTop: 38 }}>
+                  <div style={{ ...refCode, color: R.inkSub, marginBottom: 8 }}>Individual Loan</div>
+                  <div
+                    style={{
+                      fontFamily: FD,
+                      fontSize: 22,
+                      fontWeight: 900,
+                      color: R.ink,
+                      letterSpacing: "0.01em",
+                      lineHeight: 1.15,
+                      marginBottom: 8,
+                    }}
+                  >
+                    JV3 · Individual
+                  </div>
+                  <p style={{ fontSize: 13, lineHeight: 1.55, color: R.inkSub, marginBottom: 14 }}>
+                    Individual loans. Log visits, monitor status, generate PDF reports.
+                  </p>
+                  <div style={{ borderTop: `0.5px solid ${R.ruleFaint}`, paddingTop: 10 }}>
+                    <LedgerRow label="Personal loan" value="Monitored" />
+                    <LedgerRow label="Documentation" value="Verified" />
+                    <LedgerRow label="Repayment cycle" value="Active" />
+                  </div>
+                  <div style={{ marginTop: "auto", paddingTop: 14 }}>
+                    <div
+                      style={{
+                        ...refCode,
+                        border: "1.5px solid rgba(179,38,30,0.55)",
+                        padding: "6px 10px",
+                        color: R.seal,
+                        width: "fit-content",
+                      }}
+                    >
+                      PL-001 <ArrowRight size={12} className="inline-block mx-1.5" aria-hidden /> PL-019
+                    </div>
+                  </div>
+                </div>
+              </Folio>
+            </div>
+          </div>
+
+          {/* Registry summary band — full width underneath */}
+          <div data-animate style={{ ...s(240), marginTop: 20 }}>
+            <Folio>
+              <div className="grid grid-cols-2 md:grid-cols-4" style={{ padding: "16px 8px" }}>
+                {[
+                  { v: "34", l: "Facilities recorded" },
+                  { v: "3", l: "JV categories" },
+                  { v: "2", l: "Export formats · .docx & PDF" },
+                  { v: "3", l: "Access roles · RBAC" },
+                ].map((stat, i) => (
+                  <div
+                    key={stat.l}
+                    style={{
+                      textAlign: "center",
+                      padding: "2px 10px",
+                      borderLeft: i > 0 ? `0.5px solid ${R.ruleFaint}` : "none",
+                    }}
+                  >
+                    <div
+                      style={{
+                        fontFamily: FD,
+                        fontSize: 28,
+                        fontWeight: 900,
+                        color: R.ink,
+                        lineHeight: 1,
+                        fontVariantNumeric: "tabular-nums",
+                      }}
+                    >
+                      {stat.v}
+                    </div>
+                    <div
+                      style={{
+                        ...refCode,
+                        fontSize: 8.5,
+                        color: R.inkSub,
+                        marginTop: 6,
+                        lineHeight: 1.4,
+                      }}
+                    >
+                      {stat.l}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </Folio>
+          </div>
+        </div>
+      </section>
+
+      {/* ═══════════════════════════════════════════════════════════════
+          ABOUT — "Lampiran A" exhibit + text
+      ═══════════════════════════════════════════════════════════════ */}
+      <section
+        id="about"
+        className="scroll-mt-20"
+        style={{ background: R.paper, borderBottom: `1px solid ${R.rule}` }}
+      >
+        <div className="mx-auto max-w-6xl px-6 py-10 md:px-10 md:py-14">
+          <div className="grid items-center gap-14 lg:grid-cols-2 lg:gap-16">
+            {/* Left: text */}
+            <div>
+              <h2
+                data-animate
+                style={{
+                  ...s(0),
+                  fontFamily: FD,
+                  fontWeight: 900,
+                  textTransform: 'uppercase',
+                  fontSize: 'clamp(2rem, 4vw, 3.2rem)',
+                  lineHeight: 1.12,
+                  letterSpacing: '0.015em',
+                  color: R.ink,
+                  marginBottom: 20,
+                }}
+              >
+                Log it.
+                <br />
+                <span style={{ color: R.seal }}>Report it.</span>
+              </h2>
+              <p
+                data-animate
+                style={{
+                  ...s(80),
+                  color: R.inkSub,
+                  fontSize: 15.5,
                   lineHeight: 1.7,
-                  marginBottom: 24,
-                  maxWidth: 440,
+                  marginBottom: 26,
+                  maxWidth: 460,
                 }}
               >
                 Log monitoring visits, attach photos, check account status, and export Word reports.
                 No file switching.
               </p>
 
-              <div data-animate style={s(160)} className="space-y-3">
+              <div data-animate style={s(160)} className="space-y-3.5">
                 {[
                   'All three JV types in one system. No separate files.',
                   'Every visit logged with date, notes, and photos',
@@ -992,109 +1407,113 @@ export default function HeroSection() {
                     key={item}
                     style={{
                       display: 'flex',
-                      alignItems: 'center',
-                      gap: 10,
+                      alignItems: 'flex-start',
+                      gap: 12,
                       fontSize: 14,
-                      color: C.textSub,
+                      color: R.inkSub,
+                      borderBottom: `0.5px solid ${R.ruleFaint}`,
+                      paddingBottom: 12,
                     }}
                   >
-                    <div
-                      style={{
-                        width: 20,
-                        height: 20,
-                        borderRadius: '50%',
-                        background: C.brandSubtle,
-                        border: `1px solid rgba(0,102,255,0.2)`,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        flexShrink: 0,
-                      }}
-                    >
-                      <Check size={11} color={C.brand} strokeWidth={2.5} />
-                    </div>
-                    {item}
+                    <Check size={14} color={R.seal} strokeWidth={3} style={{ flexShrink: 0, marginTop: 4 }} />
+                    <span style={{ maxWidth: 430 }}>{item}</span>
                   </div>
                 ))}
               </div>
 
-              <div data-animate style={{ ...s(240), marginTop: 36 }}>
+              <div data-animate style={{ ...s(240), marginTop: 32 }}>
                 <Link
                   href="/login"
                   style={{
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: 8,
-                    fontSize: 14,
-                    fontWeight: 600,
-                    color: C.brand,
+                    fontFamily: FB,
+                    fontSize: 12,
+                    fontWeight: 700,
+                    letterSpacing: '0.1em',
+                    textTransform: 'uppercase',
+                    color: R.ink,
                     textDecoration: 'none',
+                    borderBottom: `1px solid ${R.rule}`,
+                    paddingBottom: 3,
+                    transition: 'color 0.2s, border-color 0.2s',
                   }}
                 >
-                  Get Started <ArrowRight size={15} />
+                  Get Started <ArrowRight size={14} />
                 </Link>
               </div>
             </div>
 
-            {/* Right: Dashboard image */}
-            <div
-              data-animate
-              style={{
-                ...s(120),
-                border: `1px solid ${C.border}`,
-                boxShadow: `0 24px 80px rgba(0,0,0,0.08)`,
-              }}
-              className="relative rounded-2xl overflow-hidden"
-            >
-              <Image
-                src="/traceo-dashboard.png"
-                alt="Traceo dashboard showing JV facility monitoring overview"
-                width={800}
-                height={450}
-                style={{ width: '100%', height: 'auto', display: 'block' }}
-                priority={false}
-              />
-              {/* Gradient overlay bottom */}
-              <div
-                style={{
-                  position: 'absolute',
-                  bottom: 0,
-                  left: 0,
-                  right: 0,
-                  height: 80,
-                  background: 'linear-gradient(transparent, rgba(255,255,255,0.6))',
-                }}
-              />
-            </div>
+            <figure data-animate style={s(120)} className="min-w-0">
+              <a href="/hero/traceo-dashboard-preview.png" target="_blank" rel="noreferrer" aria-label="View Traceo dashboard screenshot at full size (opens in a new tab)" className="block focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#211E17]" style={{ border: `1px solid ${R.ink}`, padding: 6, background: R.folio }}>
+                <Image
+                  src="/hero/traceo-dashboard-preview.png"
+                  alt="Traceo Executive Dashboard showing facility categories, financing totals, arrears and portfolio indicators."
+                  width={1440}
+                  height={900}
+                  sizes="(max-width: 1023px) calc(100vw - 48px), 560px"
+                  className="h-auto w-full"
+                />
+              </a>
+              <figcaption className="mt-3 flex flex-wrap items-center justify-between gap-2" style={{ fontFamily: FB, fontSize: 11, color: R.inkSub }}>
+                <span className="inline-flex items-center gap-1.5">Traceo · Executive Dashboard <ArrowUpRight size={12} aria-hidden /></span>
+                <span>Executive Overview</span>
+              </figcaption>
+            </figure>
           </div>
         </div>
       </section>
 
       {/* ═══════════════════════════════════════════════════════════════
-          FEATURES — Numbered editorial list (not card grid)
+          FEATURES — Numbered register (not card grid)
       ═══════════════════════════════════════════════════════════════ */}
       <section
         id="features"
-        className="scroll-mt-20"
-        style={{ background: C.bgAlt2, borderBottom: `1px solid ${C.border}` }}
+        className="relative scroll-mt-20 overflow-hidden"
+        style={{ background: R.paper, borderBottom: `1px solid ${R.rule}` }}
       >
-        <div className="max-w-6xl mx-auto px-6 md:px-10 py-20 md:py-28">
-          <div className="grid lg:grid-cols-[340px_1fr] gap-16">
+        <Fingerprint strokeWidth={0.6}
+          aria-hidden
+          className="pointer-events-none absolute"
+          style={{
+            top: 60,
+            right: -190,
+            width: 500,
+            height: 500,
+            color: '#1E40AF', opacity: 0.06,
+
+
+          }}
+        />
+        <div className="relative mx-auto max-w-6xl px-6 py-10 md:px-10 md:py-14">
+          <div className="grid gap-16 lg:grid-cols-[340px_1fr]">
             {/* Left sticky header */}
             <div className="lg:sticky" style={{ top: 100, alignSelf: 'start' }}>
               <h2
                 data-animate
-                style={{ ...s(0), fontFamily: FU }}
-                className="text-[clamp(2rem,4vw,3rem)] font-black leading-tight tracking-tight mb-5"
+                style={{
+                  ...s(0),
+                  fontFamily: FD,
+                  fontWeight: 900,
+                  textTransform: 'uppercase',
+                  fontSize: 'clamp(1.9rem, 3.8vw, 2.8rem)',
+                  lineHeight: 1.12,
+                  letterSpacing: '0.015em',
+                  color: R.ink,
+                  marginBottom: 18,
+                }}
               >
-                Five things Traceo does.
+                Five things
+                <br />
+                Traceo does.
               </h2>
               <p
                 data-animate
                 style={{
                   ...s(80),
-                  color: C.textSub,
-                  fontSize: 15,
+                  color: R.inkSub,
+                  fontSize: 14.5,
                   lineHeight: 1.7,
                   marginBottom: 28,
                 }}
@@ -1102,30 +1521,18 @@ export default function HeroSection() {
                 Five core functions. Nothing more.
               </p>
               <div data-animate style={s(160)}>
-                <Link
-                  href="/login"
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 8,
-                    height: 44,
-                    padding: '0 20px',
-                    borderRadius: 12,
-                    background: C.brand,
-                    color: '#fff',
-                    fontSize: 13,
-                    fontWeight: 600,
-                    textDecoration: 'none',
-                    fontFamily: FU,
-                  }}
-                >
-                  Use Traceo <ArrowRight size={14} />
+                <Link href="/login" id="features-use-traceo" className="registry-use-traceo" style={{ fontFamily: FB }}>
+                  <Stamp size={18} strokeWidth={1.8} aria-hidden />
+                  Use Traceo
+                  <ArrowUpRight size={17} strokeWidth={1.8} aria-hidden />
                 </Link>
               </div>
             </div>
 
-            {/* Right: numbered list */}
-            <div style={{ borderTop: `1px solid ${C.border}` }}>
+            {/* Right: numbered register */}
+            <div
+              style={{ borderTop: `1px solid ${R.ink}` }}
+            >
               <FeatureRow
                 delay={0}
                 num="01"
@@ -1162,117 +1569,116 @@ export default function HeroSection() {
       </section>
 
       {/* ═══════════════════════════════════════════════════════════════
-          CONTACT
+          CONTACT — Registry counter
       ═══════════════════════════════════════════════════════════════ */}
       <section
         id="contact"
         className="scroll-mt-20"
-        style={{ background: C.bg, borderBottom: `1px solid ${C.border}` }}
+        style={{ background: R.paper, borderBottom: `1px solid ${R.rule}` }}
       >
-        <div className="max-w-6xl mx-auto px-6 md:px-10 py-20 md:py-28">
-          <div className="grid lg:grid-cols-2 gap-16">
+        <div className="mx-auto max-w-6xl px-6 py-10 md:px-10 md:py-14">
+          <div className="grid gap-14 lg:grid-cols-2 lg:gap-16">
             {/* Left */}
             <div>
               <h2
                 data-animate
-                style={{ ...s(0), fontFamily: FU }}
-                className="text-[clamp(2rem,4vw,3rem)] font-black leading-tight tracking-tight mb-5"
+                style={{
+                  ...s(0),
+                  fontFamily: FD,
+                  fontWeight: 900,
+                  textTransform: 'uppercase',
+                  fontSize: 'clamp(2rem, 4vw, 3rem)',
+                  lineHeight: 1.12,
+                  letterSpacing: '0.015em',
+                  color: R.ink,
+                  marginBottom: 18,
+                }}
               >
                 Questions?
                 <br />
-                Let&apos;s talk.
+                <span style={{ color: R.seal }}>Let&rsquo;s talk.</span>
               </h2>
-              <p data-animate style={{ ...s(80), color: C.textSub, fontSize: 15, lineHeight: 1.7 }}>
-                Drop us a message for account access, technical issues, or anything else. We&apos;ll get
-                back to you.
+              <p
+                data-animate
+                style={{ ...s(80), color: R.inkSub, fontSize: 14.5, lineHeight: 1.7, maxWidth: 420 }}
+              >
+                Drop us a message for account access, technical issues, or anything else.
+                We&rsquo;ll get back to you.
               </p>
             </div>
 
-            {/* Right: contact links */}
+            {/* Right: counter rows */}
             <div data-animate style={s(120)}>
               <ContactRow
-                icon={
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                    <rect
-                      x="2"
-                      y="4"
-                      width="20"
-                      height="16"
-                      rx="3"
-                      stroke="currentColor"
-                      strokeWidth="1.8"
-                    />
-                    <path d="M2 8l10 6 10-6" stroke="currentColor" strokeWidth="1.8" />
-                  </svg>
-                }
+                icon={<Mail size={16} strokeWidth={1.8} />}
                 title="System Administrator"
                 value="admin@traceo.my"
                 href="mailto:admin@traceo.my"
               />
               <ContactRow
-                icon={
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                    <rect
-                      x="2"
-                      y="4"
-                      width="20"
-                      height="16"
-                      rx="3"
-                      stroke="currentColor"
-                      strokeWidth="1.8"
-                    />
-                    <path d="M2 8l10 6 10-6" stroke="currentColor" strokeWidth="1.8" />
-                  </svg>
-                }
+                icon={<Mail size={16} strokeWidth={1.8} />}
                 title="Operations Officer"
                 value="support@traceo.my"
                 href="mailto:support@traceo.my"
               />
               <ContactRow
-                icon={
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                    <path
-                      d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"
-                      stroke="currentColor"
-                      strokeWidth="1.8"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                }
+                icon={<Send size={16} strokeWidth={1.8} />}
                 title="Telegram Helpdesk"
                 value="@TraceoSupport"
                 href="https://t.me/TraceoSupport"
               />
 
-              {/* SLA info */}
-              <div
-                style={{
-                  marginTop: 24,
-                  padding: '16px 20px',
-                  borderRadius: 14,
-                  background: C.bgAlt,
-                  border: `1px solid ${C.border}`,
-                  display: 'flex',
-                  gap: 12,
-                  alignItems: 'center',
-                }}
-              >
-                <div
+              {/* Office hours — stamp plate */}
+              <div style={{ marginTop: 30, display: 'flex' }}>
+                <motion.div
+                  aria-hidden
+                  initial={{ opacity: 0, scale: 1.5, filter: 'blur(4px)', rotate: -14 }}
+                  whileInView={{ opacity: 0.94, scale: 1, filter: 'blur(0px)', rotate: -4 }}
+                  viewport={{ once: true, amount: 0.6 }}
+                  transition={{ duration: 0.4, delay: 0.35, ease: [0.16, 1, 0.3, 1] }}
                   style={{
-                    width: 8,
-                    height: 8,
-                    borderRadius: '50%',
-                    background: '#22c55e',
-                    flexShrink: 0,
+                    border: `2.5px solid rgba(179,38,30,0.8)`,
+                    padding: '13px 20px',
+                    mixBlendMode: 'multiply',
                   }}
-                />
-                <div>
-                  <div style={{ fontSize: 13, fontWeight: 600, color: C.text }}>
-                    Office Hours Support
+                >
+                  <div
+                    aria-hidden
+                    style={{
+                      border: `1px solid rgba(179,38,30,0.8)`,
+                      padding: '8px 12px',
+                    }}
+                  >
+                    <div
+                      style={{
+                        fontFamily: FD,
+                        fontSize: 13,
+                        fontWeight: 900,
+                        letterSpacing: '0.18em',
+                        color: R.seal,
+                        textAlign: 'center',
+                      }}
+                    >
+                      WAKTU PEJABAT
+                    </div>
+                    <div
+                      style={{
+                        ...refCode,
+                        fontSize: 8.5,
+                        color: R.seal,
+                        marginTop: 6,
+                        textAlign: 'center',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 8,
+                        justifyContent: 'center',
+                      }}
+                    >
+                      <Clock3 size={12} aria-hidden />
+                      Mon – Fri · 9 am – 5 pm
+                    </div>
                   </div>
-                  <div style={{ fontSize: 12, color: C.textMuted }}>Mon – Fri, 9 am – 5 pm</div>
-                </div>
+                </motion.div>
               </div>
             </div>
           </div>
@@ -1302,67 +1708,16 @@ function FooterLogoIcon() {
       className="w-8 h-8 rounded-[8px] flex items-center justify-center flex-shrink-0"
       style={{ background: C.brand }}
     >
-      <svg width="16" height="16" viewBox="0 0 14 14" fill="none">
-        <path d="M7 1L1.5 4.5v5L7 13l5.5-3.5v-5L7 1z" fill="rgba(255,255,255,0.9)" />
-        <path
-          d="M7 4.5v5M4.5 6L7 7.5 9.5 6"
-          stroke="rgba(255,255,255,0.4)"
-          strokeWidth="1.2"
-          strokeLinecap="round"
-        />
-      </svg>
+      <Stamp size={18} color="white" strokeWidth={1.8} aria-hidden />
     </div>
   )
 }
 
 function FooterCard() {
   const socials = [
-    {
-      label: 'LinkedIn',
-      svg: (
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-          <path
-            d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          <rect
-            x="2"
-            y="9"
-            width="4"
-            height="12"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          <circle cx="4" cy="4" r="2" stroke="currentColor" strokeWidth="1.8" />
-        </svg>
-      ),
-    },
-    {
-      label: 'X / Twitter',
-      svg: (
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
-          <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
-        </svg>
-      ),
-    },
-    {
-      label: 'Website',
-      svg: (
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-          <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="1.8" />
-          <path
-            d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"
-            stroke="currentColor"
-            strokeWidth="1.8"
-          />
-        </svg>
-      ),
-    },
+    { label: 'LinkedIn', svg: <BriefcaseBusiness size={18} strokeWidth={1.8} aria-hidden /> },
+    { label: 'X / Twitter', svg: <MessageCircle size={18} strokeWidth={1.8} aria-hidden /> },
+    { label: 'Website', svg: <Globe size={18} strokeWidth={1.8} aria-hidden /> },
   ]
 
   const cols: { header: string; links: { label: string; href: string }[] }[] = [
@@ -1510,50 +1865,6 @@ function FooterCard() {
 function GlassText() {
   return (
     <div className="relative w-full flex items-center justify-center select-none overflow-hidden pt-0">
-      {/* Hidden SVG defining the glass filter */}
-      <svg className="absolute w-0 h-0" aria-hidden focusable={false}>
-        <defs>
-          <filter id="glass-effect" x="-50%" y="-50%" width="200%" height="200%">
-            <feDropShadow
-              dx="0"
-              dy="4"
-              stdDeviation="6"
-              floodColor="#000000"
-              floodOpacity="0.25"
-              result="outer-shadow"
-            />
-            <feComponentTransfer in="SourceAlpha" result="alpha">
-              <feFuncA type="linear" slope="1" />
-            </feComponentTransfer>
-            <feOffset in="alpha" dx="0" dy="4" result="offset-white" />
-            <feGaussianBlur in="offset-white" stdDeviation="4" result="blur-white" />
-            <feComposite in="alpha" in2="blur-white" operator="out" result="inner-white-mask" />
-            <feFlood floodColor="#ffffff" floodOpacity="0.25" result="white-fill" />
-            <feComposite
-              in="white-fill"
-              in2="inner-white-mask"
-              operator="in"
-              result="inner-white-final"
-            />
-            <feGaussianBlur in="alpha" stdDeviation="6" result="blur-black" />
-            <feComposite in="alpha" in2="blur-black" operator="out" result="inner-black-mask" />
-            <feFlood floodColor="#000000" floodOpacity="0.25" result="black-fill" />
-            <feComposite
-              in="black-fill"
-              in2="inner-black-mask"
-              operator="in"
-              result="inner-black-final"
-            />
-            <feMerge>
-              <feMergeNode in="outer-shadow" />
-              <feMergeNode in="SourceGraphic" />
-              <feMergeNode in="inner-white-final" />
-              <feMergeNode in="inner-black-final" />
-            </feMerge>
-          </filter>
-        </defs>
-      </svg>
-
       {/* Glass branded text */}
       <motion.div
         initial={{ opacity: 0, scale: 0.98 }}
@@ -1566,8 +1877,8 @@ function GlassText() {
           className="font-black tracking-normal leading-none select-none text-white px-4"
           style={{
             fontFamily: FU,
-            fontSize: 'min(22vw, 340px)',
-            filter: 'url(#glass-effect)',
+            fontSize: 'min(14vw, 150px)',
+            textShadow: '0 4px 12px rgba(33,30,23,0.18)',
           }}
         >
           Traceo

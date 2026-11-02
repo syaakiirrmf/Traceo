@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import { tambahSusulan } from '@/lib/actions/susulan'
+import { getSessionUser } from '@/lib/auth/get-user'
 import { BackButton } from '@/components/ui/back-button'
 import { LampiranInput } from '@/components/susulan/LampiranInput'
 import { ActionForm } from '@/components/forms/ActionForm'
@@ -13,10 +14,9 @@ export default async function TambahSusulanPage({ params }: { params: Promise<{ 
   const { id } = await params
   const supabase = await createClient()
 
-  const {
-    data: { user: authUser },
-  } = await supabase.auth.getUser()
-  if (!authUser) redirect('/login')
+  const session = await getSessionUser()
+  if (!session) redirect('/login')
+  const userProfile = session.userProfile
 
   const { data: fasiliti } = await supabase
     .from('fasiliti')
@@ -28,13 +28,7 @@ export default async function TambahSusulanPage({ params }: { params: Promise<{ 
 
   // Pegawai hanya boleh tambah susulan untuk fasiliti assigned (selaras dengan
   // detail page) — elak RLS tolak senyap di peringkat RPC.
-  const { data: userProfile } = await supabase
-    .from('users')
-    .select('id, peranan')
-    .eq('auth_id', authUser.id)
-    .single()
-
-  if (userProfile?.peranan === 'pegawai_susulan') {
+  if (userProfile.peranan === 'pegawai_susulan') {
     const { data: assignment } = await supabase
       .from('fasiliti_pegawai')
       .select('fasiliti_id')

@@ -22,27 +22,27 @@ export function LogoBrand({
 }: LogoBrandProps) {
   const sizeMap = {
     sm: {
-      box: 'w-6 h-6 rounded-md text-xs',
-      text: 'text-sm font-bold tracking-tight',
+      box: 'w-6 h-6 rounded-[2px] text-xs',
+      text: 'text-xs font-bold tracking-[0.14em]',
     },
     md: {
-      box: 'w-7.5 h-7.5 rounded-lg text-sm',
-      text: 'text-base font-bold tracking-tight',
+      box: 'w-7.5 h-7.5 rounded-[2px] text-sm',
+      text: 'text-sm font-bold tracking-[0.14em]',
     },
     lg: {
-      box: 'w-9 h-9 rounded-lg text-base',
-      text: 'text-lg font-bold tracking-tight',
+      box: 'w-9 h-9 rounded-[2px] text-base',
+      text: 'text-base font-bold tracking-[0.14em]',
     },
     xl: {
-      box: 'w-11 h-11 rounded-xl text-xl',
-      text: 'text-2xl font-extrabold tracking-tight',
+      box: 'w-11 h-11 rounded-[2px] text-xl',
+      text: 'text-xl font-bold tracking-[0.14em]',
     },
   }
 
   const variantTextMap = {
-    default: 'text-[var(--color-text-primary)]',
-    dark: 'text-slate-900',
-    light: 'text-white',
+    default: 'text-[#211E17]',
+    dark: 'text-[#211E17]',
+    light: 'text-[#FAF7F1]',
   }
 
   const currentSize = sizeMap[size] || sizeMap.md
@@ -50,34 +50,30 @@ export function LogoBrand({
 
   return (
     <div className={cn('flex items-center gap-2.5 select-none group', className)}>
-      {/* Liquid Glass Brand Icon Box (#0066FF) */}
+      {/* Registry Stamp Brand Icon Box */}
       <div
         className={cn(
-          'bg-[#0066FF] text-white font-extrabold flex items-center justify-center flex-shrink-0 shadow-[inset_0px_2px_4px_rgba(255,255,255,0.35),0_2px_8px_rgba(0,102,255,0.3)] transition-transform duration-200 group-hover:scale-105',
+          'bg-[#211E17] text-[#FAF7F1] flex items-center justify-center flex-shrink-0 border border-[#211E17] shadow-xs transition-colors duration-200 group-hover:bg-[#B3261E] group-hover:border-[#B3261E]',
           currentSize.box,
           iconClassName
         )}
       >
-        <svg width="16" height="16" viewBox="0 0 512 512" fill="none">
-          {/* Outer Hexagon Gem Body */}
-          <path d="M256 96 L394 176 V336 L256 416 L118 336 V176 Z" fill="rgba(255,255,255,0.95)" />
-          {/* T-Stem Cutout */}
-          <path d="M256 220 V380" stroke="#0066FF" strokeWidth="26" strokeLinecap="round" />
-          {/* T-Crossbar Facet Cuts */}
+        <svg width="15" height="15" viewBox="0 0 512 512" fill="none">
+          <path d="M256 96 L394 176 V336 L256 416 L118 336 V176 Z" fill="rgba(250,247,241,0.96)" />
+          <path d="M256 220 V380" stroke="#211E17" strokeWidth="30" strokeLinecap="square" />
           <path
             d="M178 260 L256 304 L334 260"
-            stroke="#0066FF"
-            strokeWidth="26"
-            strokeLinecap="round"
-            strokeLinejoin="round"
+            stroke="#211E17"
+            strokeWidth="30"
+            strokeLinecap="square"
+            strokeLinejoin="miter"
             fill="none"
           />
-          {/* Top Bar Accent */}
           <path
             d="M190 176 H322"
-            stroke="#0066FF"
-            strokeWidth="22"
-            strokeLinecap="round"
+            stroke="#211E17"
+            strokeWidth="26"
+            strokeLinecap="square"
             fill="none"
           />
         </svg>
@@ -85,7 +81,7 @@ export function LogoBrand({
       {showText && (
         <span
           className={cn(
-            'font-fustat leading-none font-bold',
+            'font-cinzel leading-none font-bold uppercase',
             currentSize.text,
             currentVariant,
             textClassName

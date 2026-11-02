@@ -4,6 +4,7 @@ import { BackButton } from '@/components/ui/back-button'
 import { Download, FileText } from 'lucide-react'
 import { formatDate } from '@/lib/utils'
 import { assertPageAccess } from '@/lib/auth/access-control'
+import { getSessionUser } from '@/lib/auth/get-user'
 import type { Lampiran } from '@/types'
 import type { Metadata } from 'next'
 import type { UserRole } from '@/types'
@@ -33,17 +34,9 @@ export default async function TanahKronologiPage({ params }: { params: Promise<{
   const { id } = await params
   const supabase = await createClient()
 
-  const {
-    data: { user: authUser },
-  } = await supabase.auth.getUser()
-  if (!authUser) redirect('/login')
-
-  const { data: userProfile } = await supabase
-    .from('users')
-    .select('id, peranan')
-    .eq('auth_id', authUser.id)
-    .single()
-  if (!userProfile) redirect('/login')
+  const session = await getSessionUser()
+  if (!session) redirect('/login')
+  const userProfile = session.userProfile
 
   await assertPageAccess(userProfile.id, userProfile.peranan as UserRole, '/dashboard/tanah-jv')
 

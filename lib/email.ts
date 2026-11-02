@@ -1,5 +1,5 @@
 import { Resend } from 'resend'
-import nodemailer from 'nodemailer'
+import type { Transporter } from 'nodemailer'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
 const RESEND_API_KEY = process.env.RESEND_API_KEY
@@ -15,13 +15,21 @@ const gmailConfigured = Boolean(GMAIL_USER && GMAIL_APP_PASSWORD)
 // di laptop buat imbasan TLS (dia menyelit di tengah dan sijil jadi tidak sah).
 // Sertakan hanya di persekitaran yang kau kawal; jangan hidupkan di server awam.
 const gmailTlsInsecure = process.env.GMAIL_TLS_INSECURE === '1'
-const gmailTransporter = gmailConfigured
-  ? nodemailer.createTransport({
+// Lazy: nodemailer hanya dimuatkan bila emel benar-benar dihantar. Ini
+// mengeluarkannya dari graph compile server action (fasiliti/susulan).
+let gmailTransporterPromise: Promise<Transporter> | null = null
+
+function getGmailTransporter(): Promise<Transporter> | null {
+  if (!gmailConfigured) return null
+  gmailTransporterPromise ??= import('nodemailer').then(({ default: nodemailer }) =>
+    nodemailer.createTransport({
       service: 'gmail',
       auth: { user: GMAIL_USER as string, pass: GMAIL_APP_PASSWORD as string },
       ...(gmailTlsInsecure ? { tls: { rejectUnauthorized: false } } : {}),
     })
-  : null
+  )
+  return gmailTransporterPromise
+}
 
 // resend requires a real API key; a placeholder/empty value means emailing is
 // disabled (e.g. local dev). We fall back to console logging so the rest of the
@@ -71,9 +79,11 @@ export async function sendEmail({ to, subject, html }: SendInput): Promise<void>
     return
   }
 
+  const gmailTransporter = getGmailTransporter()
   if (gmailTransporter) {
     try {
-      await gmailTransporter.sendMail({
+      const transporter = await gmailTransporter
+      await transporter.sendMail({
         from: `"Traceo" <${GMAIL_USER}>`,
         to: finalTo,
         subject,

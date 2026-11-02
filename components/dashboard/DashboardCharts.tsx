@@ -3,8 +3,9 @@
 import React, { useState, useMemo } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ArrowUpRight, ShieldAlert, Landmark, CheckCircle2, AlertTriangle, Info } from 'lucide-react'
+import { ArrowUpRight, ShieldAlert, Landmark, CheckCircle2, AlertTriangle, Info, ChartColumn, TrendingUp, Circle } from 'lucide-react'
 import { effectiveArrears } from '@/lib/arrears'
+import type { StatusCounts } from '@/lib/dashboard/types'
 import {
   BarChart,
   Bar,
@@ -88,17 +89,17 @@ function BarTooltip({
   const arrearsRatio = financing > 0 ? ((arrears / financing) * 100).toFixed(1) : '0'
 
   return (
-    <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl shadow-xl p-3.5 text-xs min-w-[200px] backdrop-blur-md">
+    <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-[2px]  p-3.5 text-xs min-w-[200px] ">
       <div className="flex items-center justify-between border-b border-[var(--color-border)] pb-2 mb-2.5">
-        <span className="font-bold text-[var(--color-text-primary)] font-fustat text-sm">
+        <span className="font-bold text-[var(--color-text-primary)] font-[family-name:var(--font-archivo)] text-sm">
           {label}
         </span>
         {Number(arrearsRatio) > 0 ? (
-          <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">
+          <span className="text-[10px] font-[family-name:var(--font-archivo)] font-bold px-2 py-0.5 rounded-[2px] bg-[#F5E6E1] text-[#B3261E]  border border-[#D6CFC2]">
             {arrearsRatio}% Arrears
           </span>
         ) : (
-          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+          <span className="text-[10px] font-bold px-2 py-0.5 rounded-[2px] bg-[#EAEDE4] text-[#526247] ">
             Healthy
           </span>
         )}
@@ -107,22 +108,22 @@ function BarTooltip({
       <div className="space-y-2">
         <div className="flex items-center justify-between gap-4">
           <span className="flex items-center gap-1.5 text-[var(--color-text-secondary)]">
-            <span className="w-2.5 h-2.5 rounded-sm bg-gradient-to-r from-blue-600 to-indigo-500" />
+            <span className="w-2.5 h-2.5 rounded-sm bg-[#F1ECE2]" />
             Total Financing:
           </span>
-          <span className="font-mono font-bold text-[var(--color-text-primary)]">
+          <span className="font-[family-name:var(--font-archivo)] font-bold text-[var(--color-text-primary)]">
             {formatRM(financing)}
           </span>
         </div>
 
         <div className="flex items-center justify-between gap-4">
           <span className="flex items-center gap-1.5 text-[var(--color-text-secondary)]">
-            <span className="w-2.5 h-2.5 rounded-sm bg-gradient-to-r from-rose-500 to-red-600" />
+            <span className="w-2.5 h-2.5 rounded-sm bg-[#F1ECE2]" />
             Total Arrears:
           </span>
           <span
-            className={`font-mono font-bold ${
-              arrears > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-[var(--color-text-primary)]'
+            className={`font-[family-name:var(--font-archivo)] font-bold ${
+              arrears > 0 ? 'text-[#B3261E] ' : 'text-[var(--color-text-primary)]'
             }`}
           >
             {formatRM(arrears)}
@@ -148,17 +149,14 @@ function PieTooltip({
   const pct = total > 0 ? ((item.value / total) * 100).toFixed(1) : '0'
 
   return (
-    <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl shadow-xl px-3 py-2 text-xs backdrop-blur-md">
+    <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-[2px]  px-3 py-2 text-xs ">
       <div className="flex items-center gap-2">
-        <span
-          className="w-2.5 h-2.5 rounded-full"
-          style={{ backgroundColor: item.payload.color }}
-        />
+        <Circle size={10} fill={item.payload.color} color={item.payload.color} aria-hidden />
         <span className="font-semibold text-[var(--color-text-primary)]">{item.name}:</span>
-        <span className="font-mono font-bold text-[var(--color-text-primary)]">
+        <span className="font-[family-name:var(--font-archivo)] font-bold text-[var(--color-text-primary)]">
           {item.value} records
         </span>
-        <span className="text-[10px] text-[var(--color-text-tertiary)] font-mono">({pct}%)</span>
+        <span className="text-[10px] text-[var(--color-text-tertiary)] font-[family-name:var(--font-archivo)]">({pct}%)</span>
       </div>
     </div>
   )
@@ -171,7 +169,7 @@ export function DashboardCharts({
   statuses,
   totalCagaran,
   overdueList,
-  facilities,
+  statusCountsByKategori,
   // Bila disediakan, semua nilai boleh diklik → buka modal lineage
   // (formula + sumber + validasi) dan bukannya navigasi terus.
   onInspect,
@@ -180,9 +178,9 @@ export function DashboardCharts({
   statuses: StatusData[]
   totalCagaran: number
   overdueList: OverdueItem[]
-  // Sumber mentah donut — supaya boleh tapis ikut kategori di sisi client
-  // dan klik segmen untuk drill-down ke senarai Facilities.
-  facilities: Array<{ kategori: string; status_fasiliti: string }>
+  // Kiraan status per kategori, dikira server-side (RPC) — elak hantar
+  // seluruh senarai fasiliti ke client.
+  statusCountsByKategori: Record<string, StatusCounts>
   onInspect?: (metricKey: string) => void
 }) {
   const [viewMode, setViewMode] = useState<ChartViewMode>('all')
@@ -190,15 +188,15 @@ export function DashboardCharts({
   const router = useRouter()
 
   // Agihan status mengikut tapisan kategori donut (label/warna/kekunci ikut
-  // prop statuses supaya konsisten; kiraan datang dari facilities).
+  // prop statuses supaya konsisten; kiraan datang dari agregat server-side).
   const donutStatuses = useMemo(() => {
     const dbKat = DONUT_KAT_DB[donutKategori] ?? donutKategori
-    const src =
-      donutKategori === 'all' ? facilities : facilities.filter((f) => f.kategori === dbKat)
-    const counts = new Map<string, number>()
-    for (const f of src) counts.set(f.status_fasiliti, (counts.get(f.status_fasiliti) ?? 0) + 1)
-    return statuses.map((s) => ({ ...s, count: counts.get(s.key) ?? 0 }))
-  }, [facilities, donutKategori, statuses])
+    const counts = statusCountsByKategori[dbKat] ?? statusCountsByKategori.all
+    return statuses.map((s) => ({
+      ...s,
+      count: counts?.[s.key as keyof StatusCounts] ?? 0,
+    }))
+  }, [statusCountsByKategori, donutKategori, statuses])
 
   // Drill-down: bila onInspect disediakan, klik segmen/baris buka modal
   // lineage dulu (modal ada butang "View full list"). Fallback lama:
@@ -241,10 +239,10 @@ export function DashboardCharts({
   }))
 
   const STATUS_COLORS: Record<string, string> = {
-    aktif: '#10B981', // Emerald
-    tertunggak: '#F59E0B', // Amber
-    tindakan_guaman: '#EF4444', // Rose
-    selesai: '#6366F1', // Indigo
+    aktif: '#526247', // Emerald
+    tertunggak: '#946728', // Amber
+    tindakan_guaman: '#B3261E', // Rose
+    selesai: '#8C8272', // Indigo
   }
 
   const pieData = donutStatuses
@@ -257,20 +255,20 @@ export function DashboardCharts({
     }))
 
   return (
-    <div className="space-y-6 font-dm">
+    <div className="space-y-6 font-[family-name:var(--font-archivo)]">
       {/* ── Section 1: Action-Required Overdue — paling penting, di atas ── */}
       <OverdueAttentionList overdueList={overdueList} onInspect={onInspect} />
 
       {/* ── Section 2: Financial & Status Charts Grid ── */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+      <div className="registry-charts-grid">
         {/* Chart 1: BarChart â€” Financing & Arrears */}
-        <div className="lg:col-span-2 bg-[var(--color-surface)] rounded-2xl border border-[var(--color-border)] p-5 sm:p-6 shadow-xs flex flex-col justify-between space-y-5">
+        <div className="bg-[var(--color-surface)] rounded-[2px] border border-[var(--color-border)] p-5 sm:p-6  flex flex-col justify-between space-y-5">
           {/* Header & View Mode Switcher */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <div className="flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-[var(--color-brand)]" />
-                <h2 className="text-base font-fustat font-bold text-[var(--color-text-primary)]">
+                <ChartColumn size={17} strokeWidth={1.5} aria-hidden />
+                <h2 className="text-base font-[family-name:var(--font-archivo)] font-bold text-[var(--color-text-primary)]">
                   Portfolio Capital &amp; Risk Distribution
                 </h2>
               </div>
@@ -280,13 +278,13 @@ export function DashboardCharts({
             </div>
 
             {/* View Mode Toggle Pills */}
-            <div className="flex items-center bg-[var(--color-surface-raised)] border border-[var(--color-border)] p-1 rounded-xl gap-1 shrink-0 self-start sm:self-auto">
+            <div className="flex items-center bg-[var(--color-surface-raised)] border border-[var(--color-border)] p-1 rounded-[2px] gap-1 shrink-0 self-start sm:self-auto">
               <button
                 type="button"
                 onClick={() => setViewMode('all')}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all ${
+                className={`px-2.5 py-1 rounded-[2px] text-[11px] font-semibold transition-all ${
                   viewMode === 'all'
-                    ? 'bg-[var(--color-surface)] text-[var(--color-text-primary)] shadow-xs border border-[var(--color-border)]'
+                    ? 'bg-[var(--color-surface)] text-[var(--color-text-primary)]  border border-[var(--color-border)]'
                     : 'text-[var(--color-text-tertiary)] hover:text-[var(--color-text-secondary)]'
                 }`}
               >
@@ -295,9 +293,9 @@ export function DashboardCharts({
               <button
                 type="button"
                 onClick={() => setViewMode('financing')}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all ${
+                className={`px-2.5 py-1 rounded-[2px] text-[11px] font-semibold transition-all ${
                   viewMode === 'financing'
-                    ? 'bg-[var(--color-brand)] text-white shadow-xs'
+                    ? 'bg-[var(--color-brand)] text-white '
                     : 'text-[var(--color-text-tertiary)] hover:text-[var(--color-text-secondary)]'
                 }`}
               >
@@ -306,9 +304,9 @@ export function DashboardCharts({
               <button
                 type="button"
                 onClick={() => setViewMode('arrears')}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all ${
+                className={`px-2.5 py-1 rounded-[2px] text-[11px] font-semibold transition-all ${
                   viewMode === 'arrears'
-                    ? 'bg-rose-600 text-white shadow-xs'
+                    ? 'bg-[#B3261E] text-white '
                     : 'text-[var(--color-text-tertiary)] hover:text-[var(--color-text-secondary)]'
                 }`}
               >
@@ -325,16 +323,7 @@ export function DashboardCharts({
                 barGap={8}
                 margin={{ top: 12, right: 12, left: -10, bottom: 4 }}
               >
-                <defs>
-                  <linearGradient id="financingGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#3B82F6" stopOpacity={1} />
-                    <stop offset="100%" stopColor="#1D4ED8" stopOpacity={0.85} />
-                  </linearGradient>
-                  <linearGradient id="arrearsGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#F43F5E" stopOpacity={1} />
-                    <stop offset="100%" stopColor="#BE123C" stopOpacity={0.85} />
-                  </linearGradient>
-                </defs>
+                
 
                 <CartesianGrid
                   strokeDasharray="3 3"
@@ -356,7 +345,7 @@ export function DashboardCharts({
                   tick={{
                     fontSize: 10,
                     fill: 'var(--color-text-tertiary)',
-                    fontFamily: 'monospace',
+                    fontFamily: 'var(--font-archivo), sans-serif',
                   }}
                   axisLine={false}
                   tickLine={false}
@@ -372,8 +361,8 @@ export function DashboardCharts({
                   <Bar
                     dataKey="Financing"
                     name="Capital Financing"
-                    fill="url(#financingGrad)"
-                    radius={[6, 6, 0, 0]}
+                    fill="#211E17"
+                    radius={[1, 1, 0, 0]}
                     maxBarSize={viewMode === 'all' ? 36 : 54}
                     animationDuration={600}
                     style={onInspect ? { cursor: 'pointer' } : undefined}
@@ -390,8 +379,8 @@ export function DashboardCharts({
                   <Bar
                     dataKey="Arrears"
                     name="Outstanding Arrears"
-                    fill="url(#arrearsGrad)"
-                    radius={[6, 6, 0, 0]}
+                    fill="#B3261E"
+                    radius={[1, 1, 0, 0]}
                     maxBarSize={viewMode === 'all' ? 36 : 54}
                     animationDuration={600}
                     style={onInspect ? { cursor: 'pointer' } : undefined}
@@ -433,7 +422,7 @@ export function DashboardCharts({
                   <div className="mt-2 space-y-1">
                     <div className="flex items-center justify-between text-[11px]">
                       <span className="text-[var(--color-text-tertiary)]">Financing:</span>
-                      <span className="font-mono font-bold text-[var(--color-text-primary)]">
+                      <span className="font-[family-name:var(--font-archivo)] font-bold text-[var(--color-text-primary)]">
                         {formatRM(cat.pembiayaan)}
                       </span>
                     </div>
@@ -441,11 +430,11 @@ export function DashboardCharts({
                     <div className="flex items-center justify-between text-[11px]">
                       <span className="text-[var(--color-text-tertiary)]">Arrears:</span>
                       {hasArrears ? (
-                        <span className="font-mono font-bold text-rose-600 dark:text-rose-400">
+                        <span className="font-[family-name:var(--font-archivo)] font-bold text-[#B3261E] ">
                           {formatRM(cat.tunggakan)}
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
+                        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#526247] ">
                           <CheckCircle2 size={11} /> 0.00
                         </span>
                       )}
@@ -460,7 +449,7 @@ export function DashboardCharts({
                     type="button"
                     onClick={() => goCategoryDrill(cat.key)}
                     title="Click to inspect data source"
-                    className="group flex flex-col justify-between p-3 rounded-xl bg-[var(--color-surface-raised)] hover:bg-[var(--color-surface-raised)]/80 border border-[var(--color-border)] hover:border-[var(--color-brand)]/40 transition-all shadow-2xs text-left cursor-pointer"
+                    className="group flex flex-col justify-between p-3 rounded-[2px] bg-[var(--color-surface-raised)] hover:bg-[var(--color-surface-raised)]/80 border border-[var(--color-border)] hover:border-[var(--color-brand)]/40 transition-all shadow-2xs text-left cursor-pointer"
                   >
                     {cardInner}
                   </button>
@@ -470,7 +459,7 @@ export function DashboardCharts({
                 <Link
                   key={cat.key}
                   href={cat.href}
-                  className="group flex flex-col justify-between p-3 rounded-xl bg-[var(--color-surface-raised)] hover:bg-[var(--color-surface-raised)]/80 border border-[var(--color-border)] hover:border-[var(--color-brand)]/40 transition-all shadow-2xs no-underline"
+                  className="group flex flex-col justify-between p-3 rounded-[2px] bg-[var(--color-surface-raised)] hover:bg-[var(--color-surface-raised)]/80 border border-[var(--color-border)] hover:border-[var(--color-brand)]/40 transition-all shadow-2xs no-underline"
                 >
                   {cardInner}
                 </Link>
@@ -480,13 +469,13 @@ export function DashboardCharts({
         </div>
 
         {/* Chart 2: Donut Chart â€” Overall Status Health */}
-        <div className="bg-[var(--color-surface)] rounded-2xl border border-[var(--color-border)] p-5 sm:p-6 shadow-xs flex flex-col justify-between space-y-4">
+        <div className="bg-[var(--color-surface)] rounded-[2px] border border-[var(--color-border)] p-5 sm:p-6  flex flex-col justify-between space-y-4">
           <div>
             <div className="flex items-center justify-between">
-              <h2 className="text-base font-fustat font-bold text-[var(--color-text-primary)]">
+              <h2 className="text-base font-[family-name:var(--font-archivo)] font-bold text-[var(--color-text-primary)]">
                 Portfolio Status
               </h2>
-              <span className="text-[10px] font-mono uppercase font-bold text-[var(--color-brand)] bg-[var(--color-brand-subtle)] px-2 py-0.5 rounded-full border border-[var(--color-brand)]/20">
+              <span className="text-[10px] font-[family-name:var(--font-archivo)] uppercase font-bold text-[var(--color-brand)] bg-[var(--color-brand-subtle)] px-2 py-0.5 rounded-[2px] border border-[var(--color-brand)]/20">
                 {activePct}% Active
               </span>
             </div>
@@ -512,7 +501,7 @@ export function DashboardCharts({
                     role="tab"
                     aria-selected={active}
                     onClick={() => setDonutKategori(c.key)}
-                    className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors ${
+                    className={`px-2.5 py-1 rounded-[2px] text-[11px] font-semibold border transition-colors ${
                       active
                         ? 'bg-[var(--color-brand)] text-white border-[var(--color-brand)]'
                         : 'bg-[var(--color-surface)] text-[var(--color-text-secondary)] border-[var(--color-border)] hover:bg-[var(--color-surface-raised)] hover:text-[var(--color-text-primary)]'
@@ -558,7 +547,7 @@ export function DashboardCharts({
 
             {/* Centered Stat Content */}
             <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-              <span className="text-2xl font-black font-fustat text-[var(--color-text-primary)] leading-none">
+              <span className="text-2xl font-black font-[family-name:var(--font-archivo)] text-[var(--color-text-primary)] leading-none">
                 {totalCount}
               </span>
               <span className="text-[10px] uppercase font-bold tracking-wider text-[var(--color-text-tertiary)] mt-1">
@@ -575,15 +564,12 @@ export function DashboardCharts({
               const rowInner = (
                 <>
                   <div className="flex items-center gap-2">
-                    <span
-                      className="w-2.5 h-2.5 rounded-full shrink-0"
-                      style={{ backgroundColor: displayColor }}
-                    />
+                    <Circle size={10} fill={displayColor} color={displayColor} aria-hidden />
                     <span className="text-[var(--color-text-secondary)] font-semibold group-hover:text-[var(--color-brand)] group-hover:underline">
                       {st.label}
                     </span>
                   </div>
-                  <div className="flex items-center gap-2 font-mono">
+                  <div className="flex items-center gap-2 font-[family-name:var(--font-archivo)]">
                     <span className="font-bold text-[var(--color-text-primary)]">{st.count}</span>
                     <span className="text-[10px] text-[var(--color-text-tertiary)]">({pct}%)</span>
                   </div>
@@ -596,7 +582,7 @@ export function DashboardCharts({
                     type="button"
                     onClick={() => goStatusDrill(st.key)}
                     title={`Inspect source: ${st.label}`}
-                    className="w-full flex items-center justify-between text-xs py-1 px-1.5 rounded-lg hover:bg-[var(--color-surface-raised)] transition-colors group cursor-pointer"
+                    className="w-full flex items-center justify-between text-xs py-1 px-1.5 rounded-[2px] hover:bg-[var(--color-surface-raised)] transition-colors group cursor-pointer"
                   >
                     {rowInner}
                   </button>
@@ -607,7 +593,7 @@ export function DashboardCharts({
                   key={st.key}
                   href={statusDrillHref(st.key)}
                   title={`View ${st.label} facilities`}
-                  className="flex items-center justify-between text-xs py-1 px-1.5 rounded-lg hover:bg-[var(--color-surface-raised)] transition-colors group"
+                  className="flex items-center justify-between text-xs py-1 px-1.5 rounded-[2px] hover:bg-[var(--color-surface-raised)] transition-colors group"
                 >
                   {rowInner}
                 </Link>
@@ -621,17 +607,17 @@ export function DashboardCharts({
               type="button"
               onClick={() => onInspect('totalCagaran')}
               title="Click to inspect data source"
-              className="group w-full p-3.5 rounded-xl bg-blue-500/5 border border-blue-500/20 hover:border-blue-500/40 hover:bg-blue-500/10 transition-colors text-xs flex items-center justify-between gap-3 cursor-pointer text-left"
+              className="group w-full p-3.5 rounded-[2px] bg-[#F1ECE2] border border-[#D6CFC2] hover:border-[#D6CFC2] hover:bg-[#F1ECE2] transition-colors text-xs flex items-center justify-between gap-3 cursor-pointer text-left"
             >
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-8 h-8 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
+                <div className="w-8 h-8 rounded-[2px] bg-[#F1ECE2] text-[#211E17]  flex items-center justify-center shrink-0">
                   <Landmark size={16} />
                 </div>
                 <div className="min-w-0">
                   <p className="text-[10px] uppercase font-bold text-[var(--color-text-tertiary)] tracking-wider truncate">
                     Land Collateral (LTV)
                   </p>
-                  <p className="font-mono font-bold text-[var(--color-text-primary)] group-hover:text-[var(--color-brand)] group-hover:underline text-sm truncate">
+                  <p className="font-[family-name:var(--font-archivo)] font-bold text-[var(--color-text-primary)] group-hover:text-[var(--color-brand)] group-hover:underline text-sm truncate">
                     {formatRM(totalCagaran)}
                   </p>
                 </div>
@@ -645,17 +631,17 @@ export function DashboardCharts({
             <Link
               href="/dashboard/fasiliti?kategori=tanah_lot"
               title="View the land parcels behind this collateral value"
-              className="group p-3.5 rounded-xl bg-blue-500/5 border border-blue-500/20 hover:border-blue-500/40 hover:bg-blue-500/10 transition-colors text-xs flex items-center justify-between gap-3"
+              className="group p-3.5 rounded-[2px] bg-[#F1ECE2] border border-[#D6CFC2] hover:border-[#D6CFC2] hover:bg-[#F1ECE2] transition-colors text-xs flex items-center justify-between gap-3"
             >
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-8 h-8 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
+                <div className="w-8 h-8 rounded-[2px] bg-[#F1ECE2] text-[#211E17]  flex items-center justify-center shrink-0">
                   <Landmark size={16} />
                 </div>
                 <div className="min-w-0">
                   <p className="text-[10px] uppercase font-bold text-[var(--color-text-tertiary)] tracking-wider truncate">
                     Land Collateral (LTV)
                   </p>
-                  <p className="font-mono font-bold text-[var(--color-text-primary)] group-hover:text-[var(--color-brand)] group-hover:underline text-sm truncate">
+                  <p className="font-[family-name:var(--font-archivo)] font-bold text-[var(--color-text-primary)] group-hover:text-[var(--color-brand)] group-hover:underline text-sm truncate">
                     {formatRM(totalCagaran)}
                   </p>
                 </div>
@@ -685,15 +671,15 @@ function OverdueAttentionList({
   onInspect?: (metricKey: string) => void
 }) {
   return (
-    <div className="bg-[var(--color-surface)] rounded-2xl border border-[var(--color-border)] p-5 sm:p-6 shadow-xs space-y-4">
+    <div className="bg-[var(--color-surface)] rounded-[2px] border border-[var(--color-border)] p-5 sm:p-6  space-y-4">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center">
+          <div className="w-8 h-8 rounded-[2px] bg-[#F5E6E1] text-[#B3261E]  flex items-center justify-center">
             <ShieldAlert size={17} />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="text-base font-fustat font-bold text-[var(--color-text-primary)]">
+              <h2 className="text-base font-[family-name:var(--font-archivo)] font-bold text-[var(--color-text-primary)]">
                 Action-Required &amp; Priority Overdue Facilities
               </h2>
               {onInspect && (
@@ -702,7 +688,7 @@ function OverdueAttentionList({
                   onClick={() => onInspect('overdueList')}
                   title="Inspect source for this list"
                   aria-label="Inspect overdue list source"
-                  className="w-6 h-6 rounded-full hover:bg-[var(--color-surface-raised)] flex items-center justify-center text-[var(--color-text-tertiary)] hover:text-[var(--color-brand)] transition-colors"
+                  className="w-6 h-6 rounded-[2px] hover:bg-[var(--color-surface-raised)] flex items-center justify-center text-[var(--color-text-tertiary)] hover:text-[var(--color-brand)] transition-colors"
                 >
                   <Info size={14} />
                 </button>
@@ -724,8 +710,8 @@ function OverdueAttentionList({
       </div>
 
       {overdueList.length === 0 ? (
-        <div className="p-8 rounded-xl bg-[var(--color-surface-raised)] border border-[var(--color-border)] text-center space-y-2">
-          <div className="w-10 h-10 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto">
+        <div className="p-8 rounded-[2px] bg-[var(--color-surface-raised)] border border-[var(--color-border)] text-center space-y-2">
+          <div className="w-10 h-10 rounded-[2px] bg-[#EAEDE4] text-[#526247]  flex items-center justify-center mx-auto">
             <CheckCircle2 size={20} />
           </div>
           <p className="text-xs font-bold text-[var(--color-text-primary)]">
@@ -736,7 +722,7 @@ function OverdueAttentionList({
           </p>
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-[var(--color-border)]">
+        <div className="overflow-x-auto rounded-[2px] border border-[var(--color-border)]">
           <table className="w-full text-xs text-left border-collapse">
             <thead>
               <tr className="border-b border-[var(--color-border)] text-[var(--color-text-tertiary)] uppercase tracking-wider bg-[var(--color-surface-raised)] text-[10px] font-bold">
@@ -759,18 +745,18 @@ function OverdueAttentionList({
                   <td className="px-4 py-3.5 text-center">
                     <span
                       title={`Priority #${idx + 1} — highest arrears first`}
-                      className={`inline-flex w-7 h-7 items-center justify-center rounded-full text-xs font-black tabular-nums border ${
+                      className={`inline-flex w-7 h-7 items-center justify-center rounded-[2px] text-xs font-black tabular-nums border ${
                         idx === 0
-                          ? 'bg-rose-600 text-white border-rose-600 shadow-xs'
+                          ? 'bg-[#B3261E] text-white border-[#D6CFC2] '
                           : idx < 3
-                            ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30'
+                            ? 'bg-[#F1EBDD] text-[#946728]  border-[#D6CFC2]'
                             : 'bg-[var(--color-surface-raised)] text-[var(--color-text-tertiary)] border-[var(--color-border)]'
                       }`}
                     >
                       {idx + 1}
                     </span>
                   </td>
-                  <td className="px-4 py-3.5 font-mono font-medium text-[var(--color-brand)]">
+                  <td className="px-4 py-3.5 font-[family-name:var(--font-archivo)] font-medium text-[var(--color-brand)]">
                     {item.kod_rujukan}
                   </td>
                   <td className="px-4 py-3.5 font-bold text-[var(--color-text-primary)]">
@@ -779,14 +765,14 @@ function OverdueAttentionList({
                   <td className="px-4 py-3.5 text-[var(--color-text-secondary)]">
                     {item.pembiaya_modal}
                   </td>
-                  <td className="px-4 py-3.5 text-right font-mono font-medium text-[var(--color-text-primary)]">
+                  <td className="px-4 py-3.5 text-right font-[family-name:var(--font-archivo)] font-medium text-[var(--color-text-primary)]">
                     {formatRM(item.jumlah_pembiayaan)}
                   </td>
-                  <td className="px-4 py-3.5 text-right font-mono font-bold text-rose-600 dark:text-rose-400 bg-rose-500/5">
+                  <td className="px-4 py-3.5 text-right font-[family-name:var(--font-archivo)] font-bold text-[#B3261E]  bg-[#F5E6E1]">
                     {formatRM(effectiveArrears(item))}
                   </td>
                   <td className="px-4 py-3.5">
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-[2px] text-[10px] font-bold uppercase tracking-wider bg-[#F5E6E1] text-[#B3261E]  border border-[#D6CFC2]">
                       <AlertTriangle size={10} />
                       {item.status_fasiliti === 'tindakan_guaman' ? 'Legal Action' : 'Overdue'}
                     </span>
@@ -832,33 +818,33 @@ function TrendTooltip({
   const count = payload.find((p) => p.dataKey === 'count')?.value ?? 0
   const ratio = financing > 0 ? ((arrears / financing) * 100).toFixed(1) : '0'
   return (
-    <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl shadow-xl p-3.5 text-xs min-w-[200px] backdrop-blur-md">
+    <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-[2px]  p-3.5 text-xs min-w-[200px] ">
       <div className="flex items-center justify-between border-b border-[var(--color-border)] pb-2 mb-2.5">
-        <span className="font-bold text-[var(--color-text-primary)] font-fustat text-sm">
+        <span className="font-bold text-[var(--color-text-primary)] font-[family-name:var(--font-archivo)] text-sm">
           {label}
         </span>
-        <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-[var(--color-brand)]/10 text-[var(--color-brand)] border border-[var(--color-brand)]/20">
+        <span className="text-[10px] font-[family-name:var(--font-archivo)] font-bold px-2 py-0.5 rounded-[2px] bg-[var(--color-brand)]/10 text-[var(--color-brand)] border border-[var(--color-brand)]/20">
           {count} new
         </span>
       </div>
       <div className="space-y-2">
         <div className="flex items-center justify-between gap-4">
           <span className="text-[var(--color-text-secondary)]">Financing:</span>
-          <span className="font-mono font-bold text-[var(--color-text-primary)]">
+          <span className="font-[family-name:var(--font-archivo)] font-bold text-[var(--color-text-primary)]">
             {formatRM(financing)}
           </span>
         </div>
         <div className="flex items-center justify-between gap-4">
           <span className="text-[var(--color-text-secondary)]">Arrears:</span>
           <span
-            className={`font-mono font-bold ${arrears > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-[var(--color-text-primary)]'}`}
+            className={`font-[family-name:var(--font-archivo)] font-bold ${arrears > 0 ? 'text-[#B3261E] ' : 'text-[var(--color-text-primary)]'}`}
           >
             {formatRM(arrears)}
           </span>
         </div>
         <div className="flex items-center justify-between gap-4">
           <span className="text-[var(--color-text-secondary)]">Arrears ratio:</span>
-          <span className="font-mono font-bold text-[var(--color-text-primary)]">{ratio}%</span>
+          <span className="font-[family-name:var(--font-archivo)] font-bold text-[var(--color-text-primary)]">{ratio}%</span>
         </div>
       </div>
     </div>
@@ -874,10 +860,10 @@ export function MonthlyTrendChart({
 }) {
   if (!data || data.length === 0) return null
   return (
-    <div className="bg-[var(--color-surface)] rounded-2xl border border-[var(--color-border)] p-5 sm:p-6 shadow-xs">
+    <div className="bg-[var(--color-surface)] rounded-[2px] border border-[var(--color-border)] p-5 sm:p-6 ">
       <div className="flex items-center gap-2 mb-1">
-        <span className="w-2 h-2 rounded-full bg-emerald-500" />
-        <h2 className="text-base font-fustat font-bold text-[var(--color-text-primary)]">
+        <TrendingUp size={17} strokeWidth={1.5} aria-hidden />
+        <h2 className="text-base font-[family-name:var(--font-archivo)] font-bold text-[var(--color-text-primary)]">
           New Financing by Registration Month
         </h2>
         {onInspect && (
@@ -886,7 +872,7 @@ export function MonthlyTrendChart({
             onClick={() => onInspect('trend')}
             title="Inspect source for this chart"
             aria-label="Inspect monthly trend source"
-            className="w-6 h-6 rounded-full hover:bg-[var(--color-surface-raised)] flex items-center justify-center text-[var(--color-text-tertiary)] hover:text-[var(--color-brand)] transition-colors"
+            className="w-6 h-6 rounded-[2px] hover:bg-[var(--color-surface-raised)] flex items-center justify-center text-[var(--color-text-tertiary)] hover:text-[var(--color-brand)] transition-colors"
           >
             <Info size={14} />
           </button>
@@ -909,16 +895,7 @@ export function MonthlyTrendChart({
               if (label && onInspect) onInspect(`trendMonth:${label}`)
             }}
           >
-            <defs>
-              <linearGradient id="trendFinancing" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#3B82F6" stopOpacity={0.3} />
-                <stop offset="100%" stopColor="#3B82F6" stopOpacity={0} />
-              </linearGradient>
-              <linearGradient id="trendArrears" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#F43F5E" stopOpacity={0.25} />
-                <stop offset="100%" stopColor="#F43F5E" stopOpacity={0} />
-              </linearGradient>
-            </defs>
+            
             <CartesianGrid
               strokeDasharray="3 3"
               vertical={false}
@@ -950,18 +927,18 @@ export function MonthlyTrendChart({
               type="monotone"
               dataKey="pembiayaan"
               name="New financing"
-              stroke="#3B82F6"
+              stroke="#211E17"
               strokeWidth={2.5}
-              fill="url(#trendFinancing)"
+              fill="#211E17" fillOpacity={0.06}
               animationDuration={600}
             />
             <Area
               type="monotone"
               dataKey="tunggakan"
               name="In arrears today"
-              stroke="#F43F5E"
+              stroke="#B3261E"
               strokeWidth={2}
-              fill="url(#trendArrears)"
+              fill="#B3261E" fillOpacity={0.07}
               animationDuration={600}
             />
           </AreaChart>

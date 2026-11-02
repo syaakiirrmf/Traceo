@@ -1,62 +1,48 @@
 import type { Metadata } from 'next'
-import { LogoBrand } from '@/components/ui/logo-brand'
+import Link from 'next/link'
+import { ArrowLeft, Building2, FileText, MapPinned, Stamp, Wallet } from 'lucide-react'
+import styles from './auth.module.css'
 
-export const metadata: Metadata = {
-  title: 'Sign In',
-}
+export const metadata: Metadata = { title: 'Sign In' }
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen flex font-dm">
-      {/* Left panel — branding */}
-      <div className="hidden lg:flex lg:w-[420px] xl:w-[480px] flex-col justify-between p-10 bg-[#060618] relative overflow-hidden flex-shrink-0">
-        {/* Ambient Electric Blue glow accent */}
-        <div className="absolute top-[-60px] left-[-60px] w-[340px] h-[340px] rounded-full bg-[#0066FF] opacity-25 blur-[90px]" />
-        <div className="absolute bottom-[-40px] right-[-40px] w-[260px] h-[260px] rounded-full bg-[#60B1FF] opacity-15 blur-[70px]" />
+    <div className={styles.shell}>
+      <header className={styles.header}>
+        <Link href="/" className={styles.brand} aria-label="Traceo home">
+          <span className={styles.brandMark}><Stamp size={20} strokeWidth={1.6} aria-hidden /></span>
+          <span>TRACEO</span>
+        </Link>
+        <Link href="/" className={styles.backLink}>
+          <ArrowLeft size={15} aria-hidden /> Back to home
+        </Link>
+      </header>
 
-        {/* Logo */}
-        <div className="relative z-10 flex items-center justify-between">
-          <LogoBrand size="lg" variant="light" />
-        </div>
-
-        {/* Main copy */}
-        <div className="relative z-10 space-y-4">
-          <h1 className="text-white text-3xl font-fustat font-black leading-tight tracking-tight">
-            Facility Records,
-            <br />
-            <span className="text-[#0066FF]">Streamlined.</span>
-          </h1>
-          <p className="text-slate-400 text-sm leading-relaxed max-w-[320px]">
-            Log monitoring visits, track account statuses, and generate reports across all JV
-            categories.
+      <main className={styles.main}>
+        <section className={styles.introduction} aria-labelledby="registry-heading">
+          <h2 id="registry-heading" className={styles.display}>
+            Log the visit.<br /><span>Keep the<br />record.</span>
+          </h2>
+          <p className={styles.description}>
+            Log monitoring visits, track account statuses, and generate reports across all JV categories.
           </p>
+          <div className={styles.categories} aria-label="Facility categories">
+            <div><Building2 size={18} strokeWidth={1.5} aria-hidden /><span>Company JV</span><span>JV1</span></div>
+            <div><MapPinned size={18} strokeWidth={1.5} aria-hidden /><span>Land JV</span><span>JV2</span></div>
+            <div><Wallet size={18} strokeWidth={1.5} aria-hidden /><span>Individual Loan</span><span>JV3</span></div>
+          </div>
+          <p className={styles.reportNote}>
+            <FileText size={16} strokeWidth={1.5} aria-hidden />
+            Follow-up records. Photo evidence. Word &amp; PDF reports.
+          </p>
+        </section>
+        <div className={styles.formColumn}>{children}</div>
+      </main>
 
-          {/* Feature list */}
-          <ul className="space-y-2.5 pt-2">
-            {[
-              'Follow-up logs with photo evidence',
-              'Export chronology to Word & PDF',
-              'Role-based access control (RBAC)',
-            ].map((item) => (
-              <li key={item} className="flex items-center gap-2.5 text-slate-300 text-sm">
-                <div className="w-2 h-2 rounded-full bg-[#0066FF] flex-shrink-0" />
-                {item}
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        {/* Footer */}
-        <div className="relative z-10 flex items-center justify-between text-slate-500 text-xs font-mono">
-          <span>&copy; 2026 Traceo. Internal System.</span>
-          <span className="text-slate-400">
-            Created by <strong className="text-white font-semibold font-fustat">@syaakiirr</strong>
-          </span>
-        </div>
-      </div>
-
-      {/* Right panel — form */}
-      <div className="flex-1 flex items-center justify-center p-6 bg-[#fafafc]">{children}</div>
+      <footer className={styles.footer}>
+        <span>&copy; 2026 Traceo. Internal System.</span>
+        <span>Created by <strong>@syaakiirr</strong></span>
+      </footer>
     </div>
   )
 }

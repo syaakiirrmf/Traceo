@@ -14,15 +14,14 @@ import { isAutoApprovedRole, putuskanSusulan } from '@/lib/susulan-kelulusan'
 
 async function getCurrentUser() {
   const supabase = await createClient()
-  const {
-    data: { user: authUser },
-  } = await supabase.auth.getUser()
-  if (!authUser) throw new Error('Not logged in')
+  const { data: claimsData } = await supabase.auth.getClaims()
+  const authUserId = claimsData?.claims?.sub
+  if (!authUserId) throw new Error('Not logged in')
 
   const { data: userProfile } = await supabase
     .from('users')
     .select('id, peranan, status')
-    .eq('auth_id', authUser.id)
+    .eq('auth_id', authUserId)
     .single()
 
   if (!userProfile) throw new Error('User not found')
@@ -184,6 +183,10 @@ export async function tambahSusulan(fasilitiId: string, formData: FormData) {
     })
   }
 
+  // Revalidate fasiliti detail + approvals queue (submission baru masuk
+  // dalam pending list) + calendar (event baru).
+  revalidatePath('/dashboard/approvals')
+  revalidatePath('/dashboard/susulan')
   revalidatePath(`/dashboard/fasiliti/${fasilitiId}`)
   redirect(`/dashboard/fasiliti/${fasilitiId}`)
 }
@@ -252,6 +255,8 @@ export async function editSusulan(susulanId: string, fasilitiId: string, formDat
 
   if (error) throw new Error(`Failed to update: ${error.message}`)
 
+  revalidatePath('/dashboard/approvals')
+  revalidatePath('/dashboard/susulan')
   revalidatePath(`/dashboard/fasiliti/${fasilitiId}`)
   redirect(`/dashboard/fasiliti/${fasilitiId}`)
 }
@@ -333,6 +338,10 @@ export async function lulusSusulan(
 
   notifyApproval(supabase, susulanId, keputusan)
 
+  // Bust cache approvals page + fasiliti detail. Tanpa revalidate approvals,
+  // staleTimes client cache bagi senarai lama balik selepas router.refresh()
+  // dan menyebabkan React conflict (red error overlay).
+  revalidatePath('/dashboard/approvals')
   revalidatePath(`/dashboard/fasiliti/${fasilitiId}`)
 }
 
@@ -421,6 +430,8 @@ export async function padamSusulan(susulanId: string, fasilitiId: string) {
   const urls: string[] = Array.isArray(lampiranUrls) ? lampiranUrls : []
   await Promise.all(urls.map((u) => deleteFile(u)))
 
+  revalidatePath('/dashboard/approvals')
+  revalidatePath('/dashboard/susulan')
   revalidatePath(`/dashboard/fasiliti/${fasilitiId}`)
   return { ok: true as const }
 }

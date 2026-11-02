@@ -12,8 +12,8 @@ import dynamic from 'next/dynamic'
 function ChartsSkeleton() {
   return (
     <div className="grid gap-4" aria-hidden="true">
-      <div className="h-64 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] animate-pulse" />
-      <div className="h-56 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] animate-pulse" />
+      <div className="h-64 rounded-[2px] border border-[var(--color-border)] bg-[var(--color-surface)] animate-pulse" />
+      <div className="h-56 rounded-[2px] border border-[var(--color-border)] bg-[var(--color-surface)] animate-pulse" />
     </div>
   )
 }
@@ -21,7 +21,7 @@ function ChartsSkeleton() {
 function TrendSkeleton() {
   return (
     <div
-      className="h-56 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] animate-pulse"
+      className="h-56 rounded-[2px] border border-[var(--color-border)] bg-[var(--color-surface)] animate-pulse"
       aria-hidden="true"
     />
   )

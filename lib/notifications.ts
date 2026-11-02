@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { UserRole } from '@/types'
 import { differenceInCalendarDays } from 'date-fns'
+import { cacheGet, cacheSet } from '@/lib/cache'
 
 export interface SusulanNotification {
   id: string
@@ -15,10 +16,18 @@ export interface SusulanNotification {
 
 // Notifications = facilities in an attention-needed state (overdue / legal
 // action). For pegawai_susulan, scoped to their assigned facilities only.
+const NOTIFICATIONS_TTL_SECONDS = 20
+
 export async function getSusulanNotifications(
   supabase: SupabaseClient,
   profile: { id: string; peranan: UserRole }
 ): Promise<SusulanNotification[]> {
+  // Cache ringkas per pengguna — notifikasi ini dipanggil pada setiap layout
+  // dashboard, dan TTL pendek mengekalkan kesegaran tanpa invalidasi kompleks.
+  const cacheKey = `notif:susulan:${profile.id}:${profile.peranan}`
+  const cached = await cacheGet<SusulanNotification[]>(cacheKey)
+  if (cached) return cached
+
   const needsAttention = ['tertunggak', 'tindakan_guaman']
 
   let query = supabase
@@ -45,7 +54,7 @@ export async function getSusulanNotifications(
     return []
   }
 
-  return (data ?? []).map((f) => {
+  const notifications = (data ?? []).map((f) => {
     const susulan = (f.susulan ?? []) as Array<{ tarikh_susulan: string }>
     const latest = susulan
       .map((s) => s.tarikh_susulan)
@@ -65,4 +74,7 @@ export async function getSusulanNotifications(
       kritikal: days > 90,
     }
   })
+
+  await cacheSet(cacheKey, notifications, NOTIFICATIONS_TTL_SECONDS)
+  return notifications
 }

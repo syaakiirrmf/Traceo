@@ -17,6 +17,8 @@ function dashboardExcludedSampler(samplingContext: {
 
 Sentry.init({
   dsn: process.env.SENTRY_DSN,
+  // Dev: jangan hantar event / span — elak overhead pada setiap request.
+  enabled: process.env.NODE_ENV === 'production',
   tracesSampler: dashboardExcludedSampler,
   debug: false,
 })

@@ -1,6 +1,6 @@
-import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import { kemaskiniProfil, tukarKataLaluan } from '@/lib/actions/profil'
+import { getSessionUser } from '@/lib/auth/get-user'
 import { getRoleLabel } from '@/lib/auth/permissions'
 import { getInitials } from '@/lib/utils'
 import { ProfilToast } from './ProfilToast'
@@ -13,20 +13,11 @@ export default async function ProfilPage({
 }: {
   searchParams: Promise<{ success?: string }>
 }) {
-  const supabase = await createClient()
   const params = await searchParams
 
-  const {
-    data: { user: authUser },
-  } = await supabase.auth.getUser()
-  if (!authUser) redirect('/login')
-
-  const { data: userProfile } = await supabase
-    .from('users')
-    .select('*')
-    .eq('auth_id', authUser.id)
-    .single()
-  if (!userProfile) redirect('/login')
+  const session = await getSessionUser()
+  if (!session) redirect('/login')
+  const userProfile = session.userProfile
 
   return (
     <div className="max-w-lg space-y-6">

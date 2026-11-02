@@ -1,33 +1,33 @@
 import { NextRequest, NextResponse } from 'next/server'
 import * as Sentry from '@sentry/nextjs'
 import { createClient } from '@/lib/supabase/server'
+import { invalidateUserAccessCache } from '@/lib/auth/access-control'
 import { rateLimitFailOpen } from '@/lib/ratelimit'
 import type { PageKey } from '@/types'
 
 // Ensure only superadmin can call these APIs
 async function verifySuperadmin() {
   const supabase = await createClient()
-  const {
-    data: { user: authUser },
-  } = await supabase.auth.getUser()
+  const { data: claimsData } = await supabase.auth.getClaims()
+  const authUserId = claimsData?.claims?.sub
 
-  if (!authUser) {
-    return { supabase, authUser: null, isSuperadmin: false }
+  if (!authUserId) {
+    return { supabase, authUserId: null, isSuperadmin: false }
   }
 
   const { data: profile } = await supabase
     .from('users')
     .select('id, peranan, status')
-    .eq('auth_id', authUser.id)
+    .eq('auth_id', authUserId)
     .single()
 
   if (profile?.status === 'tidak_aktif') {
-    return { supabase, authUser: null, profile: null, isSuperadmin: false }
+    return { supabase, authUserId: null, profile: null, isSuperadmin: false }
   }
 
   return {
     supabase,
-    authUser,
+    authUserId,
     profile,
     isSuperadmin: profile?.peranan === 'superadmin',
   }
@@ -102,6 +102,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: error.message }, { status: 500 })
     }
 
+    await invalidateUserAccessCache(user_id)
     return NextResponse.json({ data })
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Invalid request body'
@@ -135,6 +136,7 @@ export async function DELETE(request: NextRequest) {
       return NextResponse.json({ error: error.message }, { status: 500 })
     }
 
+    await invalidateUserAccessCache(userId)
     return NextResponse.json({ success: true, message: 'Override removed' })
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Failed to delete override'

@@ -26,7 +26,7 @@ export function DashboardTypeTabs() {
     <div
       role="tablist"
       aria-label="Dashboard breakdown by type"
-      className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto pb-1 -mx-0.5 px-0.5"
+      className="registry-tabs"
     >
       {DASHBOARD_TYPES.map((t) => {
         const Icon = TAB_ICONS[t.key]
@@ -38,10 +38,10 @@ export function DashboardTypeTabs() {
             aria-selected={isActive}
             href={t.key === 'all' ? '/dashboard' : `/dashboard?type=${t.key}`}
             className={cn(
-              'inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap border transition-all duration-200 min-h-[40px]',
+              'registry-tab',
               isActive
-                ? 'bg-[#0066FF] text-white border-[#0066FF] shadow-xs'
-                : 'bg-white text-slate-600 border-slate-200/80 hover:text-[#0066FF] hover:border-[#0066FF]/30'
+                ? 'registry-tab-active'
+                : ''
             )}
           >
             <Icon size={14} className="flex-shrink-0" />

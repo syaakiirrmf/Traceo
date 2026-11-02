@@ -1,7 +1,15 @@
 import 'server-only'
 
-import * as Sentry from '@sentry/nextjs'
 import type { SupabaseClient } from '@supabase/supabase-js'
+
+// Sentry di-import secara lazy: ia tidak perlu berada dalam graph compile
+// server action setiap kali sesuatu mutasi dijalankan. Hanya bila audit gagal.
+function reportAuditFailure(extra: Record<string, unknown>) {
+  if (process.env.NODE_ENV !== 'production') return
+  void import('@sentry/nextjs').then((Sentry) =>
+    Sentry.captureMessage('audit_insert_failed', { level: 'warning', extra })
+  )
+}
 
 type AuditTindakan =
   | 'jana_kronologi'
@@ -36,10 +44,7 @@ export async function tulisAudit(
     p_butiran: (butiran ?? null) as unknown as never,
   })
   if (error) {
-    Sentry.captureMessage('audit_insert_failed', {
-      level: 'warning',
-      extra: { tindakan, entitiJenis, entitiId, message: error.message },
-    })
+    reportAuditFailure({ tindakan, entitiJenis, entitiId, message: error.message })
     console.error('[Audit Error]', error)
   }
 }

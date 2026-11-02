@@ -76,7 +76,7 @@ describe('GET /api/export/fasiliti', () => {
 
   it('returns 401 when unauthenticated', async () => {
     const supabase = {
-      auth: { getUser: vi.fn(async () => ({ data: { user: null } })) },
+      auth: { getClaims: vi.fn(async () => ({ data: { claims: null } })) },
     }
     ;(createClient as Mock).mockResolvedValue(supabase)
     const res = await exportGet()
@@ -86,7 +86,7 @@ describe('GET /api/export/fasiliti', () => {
 
   it('returns 403 for pegawai_susulan with no assigned facilities', async () => {
     const supabase = {
-      auth: { getUser: vi.fn(async () => ({ data: { user: { id: 'u1' } } })) },
+      auth: { getClaims: vi.fn(async () => ({ data: { claims: { sub: 'u1' } } })) },
       from: vi.fn((table: string) => {
         if (table === 'users') {
           return {
@@ -156,7 +156,7 @@ describe('GET /api/export/fasiliti', () => {
     }
 
     const supabase = {
-      auth: { getUser: vi.fn(async () => ({ data: { user: { id: 'u1' } } })) },
+      auth: { getClaims: vi.fn(async () => ({ data: { claims: { sub: 'u1' } } })) },
       from: fromFn,
       rpc: mockRpc(),
     }
@@ -239,7 +239,7 @@ describe('GET /api/export/fasiliti', () => {
     }
 
     const supabase = {
-      auth: { getUser: vi.fn(async () => ({ data: { user: { id: 'u1' } } })) },
+      auth: { getClaims: vi.fn(async () => ({ data: { claims: { sub: 'u1' } } })) },
       from: fromFn,
       rpc: mockRpc(),
     }
@@ -285,7 +285,7 @@ describe('GET /api/export/fasiliti', () => {
     }
     chain.fasiliti.order.mockReturnThis()
     const supabase = {
-      auth: { getUser: vi.fn(async () => ({ data: { user: { id: 'u1' } } })) },
+      auth: { getClaims: vi.fn(async () => ({ data: { claims: { sub: 'u1' } } })) },
       from: fromFn,
       rpc: mockRpc(),
     }

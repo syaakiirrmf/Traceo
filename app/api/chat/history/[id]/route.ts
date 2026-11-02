@@ -7,15 +7,14 @@ import { rateLimitFailOpen } from '@/lib/ratelimit'
 export const runtime = 'nodejs'
 
 async function getAuthedProfile(supabase: Awaited<ReturnType<typeof createClient>>) {
-  const {
-    data: { user: authUser },
-  } = await supabase.auth.getUser()
-  if (!authUser) return null
+  const { data: claimsData } = await supabase.auth.getClaims()
+  const authUserId = claimsData?.claims?.sub
+  if (!authUserId) return null
 
   const { data: profile } = await supabase
     .from('users')
     .select('id, peranan, status')
-    .eq('auth_id', authUser.id)
+    .eq('auth_id', authUserId)
     .single()
   if (!profile) return null
   if (profile.status === 'tidak_aktif') return null

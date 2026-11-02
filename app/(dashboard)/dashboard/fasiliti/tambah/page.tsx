@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import { hasPermission } from '@/lib/auth/permissions'
+import { getSessionUser } from '@/lib/auth/get-user'
 import { TambahFasilitiForm } from './TambahFasilitiForm'
 import { BackButton } from '@/components/ui/back-button'
 import type { Metadata } from 'next'
@@ -14,18 +15,11 @@ export default async function TambahFasilitiPage({
 }) {
   const { kategori } = await searchParams
   const supabase = await createClient()
-  const {
-    data: { user: authUser },
-  } = await supabase.auth.getUser()
-  if (!authUser) redirect('/login')
+  const session = await getSessionUser()
+  if (!session) redirect('/login')
+  const userProfile = session.userProfile
 
-  const { data: userProfile } = await supabase
-    .from('users')
-    .select('id, peranan')
-    .eq('auth_id', authUser.id)
-    .single()
-
-  if (!userProfile || !hasPermission(userProfile.peranan, 'tambah_fasiliti')) {
+  if (!hasPermission(userProfile.peranan, 'tambah_fasiliti')) {
     redirect('/dashboard/fasiliti')
   }
 

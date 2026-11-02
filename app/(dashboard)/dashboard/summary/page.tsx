@@ -5,26 +5,19 @@ import { ArrowRight } from 'lucide-react'
 import { formatCurrency } from '@/lib/utils'
 import { effectiveArrears } from '@/lib/arrears'
 import { PageAccessGuard } from '@/components/ui/PageAccessGuard'
+import { getSessionUser } from '@/lib/auth/get-user'
 import type { Metadata } from 'next'
 import type { UserRole } from '@/types'
 
 export const metadata: Metadata = { title: 'Summary — JV' }
-export const dynamic = 'force-dynamic'
+export const revalidate = 30
 
 export default async function SummaryIndexPage() {
   const supabase = await createClient()
 
-  const {
-    data: { user: authUser },
-  } = await supabase.auth.getUser()
-  if (!authUser) redirect('/login')
-
-  const { data: userProfile } = await supabase
-    .from('users')
-    .select('id, peranan')
-    .eq('auth_id', authUser.id)
-    .single()
-  if (!userProfile) redirect('/login')
+  const session = await getSessionUser()
+  if (!session) redirect('/login')
+  const userProfile = session.userProfile
 
   // Fetch counts & totals in parallel
   const [{ data: jv1Data }, { data: jv2Data }, { data: jv3Data }, { data: tanahData }] =
@@ -128,58 +121,65 @@ export default async function SummaryIndexPage() {
       pagePath="/dashboard/summary"
       featureName="Summary JV"
     >
-      <div className="space-y-8 max-w-5xl font-dm">
+      <div className="space-y-8 max-w-5xl">
         {/* Page Header */}
-        <div className="border-b border-slate-200/70 pb-4">
-          <h1 className="text-2xl font-fustat font-black tracking-tight text-slate-900">
+        <div className="border-b border-[var(--color-border)] pb-4">
+          <div className="flex items-center gap-2">
+            <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--color-brand)]">
+              Registry Summary Folio
+            </span>
+          </div>
+          <h1 className="text-2xl font-cinzel tracking-wider text-[var(--color-text-primary)] mt-1">
             JV &amp; Land Financing Summary
           </h1>
-          <p className="text-xs text-slate-500 mt-1">
-            Select a table category to view full details.
+          <p className="text-xs text-[var(--color-text-secondary)] mt-1">
+            Select a registry category to inspect official ledgers and filed records.
           </p>
         </div>
 
-        {/* Modern Typography-First Cards Grid */}
+        {/* Registry Folio Cards Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
           {cards.map((card) => (
             <Link
               key={card.href}
               href={card.href}
-              className={`group bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs hover:shadow-md hover:border-[#0066FF]/30 transition-all flex flex-col justify-between gap-4 no-underline ${
-                card.hasArrears ? 'border-red-200 bg-red-50/40' : ''
+              className={`group bg-[var(--color-surface)] rounded-[2px] border p-5 shadow-xs transition-all flex flex-col justify-between gap-4 no-underline ${
+                card.hasArrears
+                  ? 'border-[var(--color-brand)]/40 bg-[var(--color-brand-subtle)]/30 hover:border-[var(--color-brand)]'
+                  : 'border-[var(--color-border)] hover:border-[var(--color-text-primary)]'
               }`}
             >
               {/* Top row: category label & count */}
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--color-text-tertiary)]">
                   {card.category}
                 </span>
-                <span className="text-xs font-mono font-bold text-[#0066FF] bg-[#EBF2FF] px-2.5 py-0.5 rounded-full border border-[#0066FF]/20">
+                <span className="text-xs font-mono font-bold text-[var(--color-brand)] bg-[var(--color-brand-subtle)] px-2.5 py-0.5 rounded-[2px] border border-[var(--color-brand-muted)]">
                   {card.count} records
                 </span>
               </div>
 
               {/* Title & description */}
               <div className="space-y-1">
-                <h2 className="text-lg font-fustat font-bold text-slate-900 group-hover:text-[#0066FF] transition-colors flex items-center justify-between">
+                <h2 className="text-base font-cinzel font-semibold tracking-wide text-[var(--color-text-primary)] group-hover:text-[var(--color-brand)] transition-colors flex items-center justify-between">
                   <span>{card.title}</span>
                   <ArrowRight
                     size={15}
-                    className="text-slate-400 group-hover:text-[#0066FF] group-hover:translate-x-1 transition-all"
+                    className="text-[var(--color-text-tertiary)] group-hover:text-[var(--color-brand)] group-hover:translate-x-1 transition-all"
                   />
                 </h2>
-                <p className="text-xs text-slate-500 leading-relaxed">{card.description}</p>
+                <p className="text-xs text-[var(--color-text-secondary)] leading-relaxed">{card.description}</p>
               </div>
 
               {/* Minimal Stat Band */}
-              <div className="grid grid-cols-2 gap-2 pt-3 border-t border-slate-100 text-xs">
+              <div className="grid grid-cols-2 gap-2 pt-3 border-t border-[var(--color-border)] text-xs">
                 {card.stats.map((s) => (
                   <div key={s.label} className="min-w-0">
-                    <p className="text-[10px] uppercase font-bold text-slate-400 truncate">
+                    <p className="text-[10px] uppercase font-semibold tracking-wider text-[var(--color-text-tertiary)] truncate">
                       {s.label}
                     </p>
                     <p
-                      className={`font-fustat font-bold truncate text-sm mt-0.5 ${s.isArrears ? 'text-red-600' : 'text-slate-900'}`}
+                      className={`font-semibold tabular-nums truncate text-sm mt-0.5 ${s.isArrears ? 'text-[var(--color-brand)]' : 'text-[var(--color-text-primary)]'}`}
                       title={s.value}
                     >
                       {s.value}
@@ -192,13 +192,13 @@ export default async function SummaryIndexPage() {
         </div>
 
         {/* Aggregate Strip */}
-        <div className="bg-[var(--color-surface)] rounded-xl border border-[var(--color-border)] p-5 shadow-xs">
-          <p className="text-xs font-bold uppercase tracking-wider text-[var(--color-text-tertiary)] mb-3">
-            System-Wide Aggregate
+        <div className="bg-[var(--color-surface)] rounded-[2px] border border-[var(--color-border)] p-5 shadow-xs">
+          <p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--color-text-tertiary)] mb-3">
+            System-Wide Aggregate Record
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
             <div className="min-w-0">
-              <p className="text-[10px] uppercase text-[var(--color-text-tertiary)] truncate">
+              <p className="text-[10px] uppercase tracking-wider text-[var(--color-text-tertiary)] truncate">
                 Total Facilities
               </p>
               <p className="font-mono font-bold text-[var(--color-text-primary)] truncate">
@@ -206,11 +206,11 @@ export default async function SummaryIndexPage() {
               </p>
             </div>
             <div className="min-w-0">
-              <p className="text-[10px] uppercase text-[var(--color-text-tertiary)] truncate">
+              <p className="text-[10px] uppercase tracking-wider text-[var(--color-text-tertiary)] truncate">
                 Total Financing
               </p>
               <p
-                className="font-mono font-bold text-[var(--color-text-primary)] truncate"
+                className="font-mono font-bold tabular-nums text-[var(--color-text-primary)] truncate"
                 title={formatCurrency(
                   sum(jv1, 'jumlah_pembiayaan') +
                     sum(jv2, 'jumlah_pembiayaan') +
@@ -225,22 +225,22 @@ export default async function SummaryIndexPage() {
               </p>
             </div>
             <div className="min-w-0">
-              <p className="text-[10px] uppercase text-[var(--color-text-tertiary)] truncate">
+              <p className="text-[10px] uppercase tracking-wider text-[var(--color-text-tertiary)] truncate">
                 Total Arrears
               </p>
               <p
-                className={`font-mono font-bold truncate ${totalTunggakanKeseluruhan > 0 ? 'text-[var(--color-danger)]' : 'text-[var(--color-text-primary)]'}`}
+                className={`font-mono font-bold tabular-nums truncate ${totalTunggakanKeseluruhan > 0 ? 'text-[var(--color-brand)]' : 'text-[var(--color-text-primary)]'}`}
                 title={formatCurrency(totalTunggakanKeseluruhan)}
               >
                 {formatCurrency(totalTunggakanKeseluruhan)}
               </p>
             </div>
             <div className="min-w-0">
-              <p className="text-[10px] uppercase text-[var(--color-text-tertiary)] truncate">
+              <p className="text-[10px] uppercase tracking-wider text-[var(--color-text-tertiary)] truncate">
                 Collateral Value (Land)
               </p>
               <p
-                className="font-mono font-bold text-[var(--color-text-primary)] truncate"
+                className="font-mono font-bold tabular-nums text-[var(--color-text-primary)] truncate"
                 title={formatCurrency(sum(tanah, 'anggaran_nilaian'))}
               >
                 {formatCurrency(sum(tanah, 'anggaran_nilaian'))}

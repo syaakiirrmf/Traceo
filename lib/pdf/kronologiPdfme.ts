@@ -1,5 +1,3 @@
-import { generate } from '@pdfme/generator'
-import { text, table } from '@pdfme/schemas'
 import { format, parseISO } from 'date-fns'
 
 function fmtDate(d: string, fmt = 'dd MMMM yyyy') {
@@ -140,6 +138,11 @@ const BASE_STYLES = {
 } as const
 
 export async function generateKronologiPdf(fasiliti: FasilitiData, susulan: SusulanItem[]) {
+  // Lazy: pdfme (~1MB + fontkit/pdf-lib) hanya dimuat bila PDF dijana.
+  const [{ generate }, { text, table }] = await Promise.all([
+    import('@pdfme/generator'),
+    import('@pdfme/schemas'),
+  ])
   const infoRows = buildInfoRows(fasiliti)
   const today = format(new Date(), 'dd/MM/yyyy')
 
