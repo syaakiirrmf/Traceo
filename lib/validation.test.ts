@@ -6,6 +6,7 @@ import {
   ciptaPenggunaSchema,
   waiveMdSchema,
   perbelanjaanSchema,
+  bayaranSchema,
 } from '@/lib/validation'
 
 const fasilitiValid = {
@@ -25,6 +26,9 @@ const fasilitiValid = {
   tunggakan_dividen: '0',
   caj_lewat: '0',
   bayaran_tambahan: '0',
+  dividen_bulanan: '0',
+  tempoh_dividen_bulan: '',
+  jumlah_dividen_tempoh: '0',
   penama_aset: null,
   status_pindahmilik: null,
   nama_kontraktor: null,
@@ -76,6 +80,33 @@ describe('fasilitiSchema', () => {
   it('rejects kadar_dividen over 2000 chars', () => {
     const r = fasilitiSchema.safeParse({ ...fasilitiValid, kadar_dividen: 'x'.repeat(2001) })
     expect(r.success).toBe(false)
+  })
+  it('accepts structured dividend with 6 or 12 month period', () => {
+    for (const tempoh of ['6', '12']) {
+      const r = fasilitiSchema.safeParse({
+        ...fasilitiValid,
+        dividen_bulanan: '10000',
+        tempoh_dividen_bulan: tempoh,
+        jumlah_dividen_tempoh: '120000',
+      })
+      expect(r.success).toBe(true)
+      if (r.success) {
+        expect(r.data.dividen_bulanan).toBe(10000)
+        expect(r.data.tempoh_dividen_bulan).toBe(Number(tempoh))
+        expect(r.data.jumlah_dividen_tempoh).toBe(120000)
+      }
+    }
+  })
+  it('normalises blank dividend period to null', () => {
+    const r = fasilitiSchema.safeParse({ ...fasilitiValid, tempoh_dividen_bulan: '' })
+    expect(r.success).toBe(true)
+    if (r.success) expect(r.data.tempoh_dividen_bulan).toBeNull()
+  })
+  it('rejects dividend period outside 1..120 months', () => {
+    for (const tempoh of ['0', '-3', '121']) {
+      const r = fasilitiSchema.safeParse({ ...fasilitiValid, tempoh_dividen_bulan: tempoh })
+      expect(r.success).toBe(false)
+    }
   })
 })
 
@@ -185,6 +216,47 @@ describe('perbelanjaanSchema', () => {
   })
   it('rejects empty perkara', () => {
     const r = perbelanjaanSchema.safeParse({ ...valid, perkara: '  ' })
+    expect(r.success).toBe(false)
+  })
+})
+
+describe('bayaranSchema', () => {
+  const valid = {
+    tarikh_bayar: '2024-05-01',
+    jumlah: '5000',
+    jenis: 'dividen',
+    kaedah_bayaran: 'internet_banking',
+    kaedah_bayaran_lain: null,
+    catatan: null,
+  }
+  it('accepts valid input', () => {
+    expect(bayaranSchema.safeParse(valid).success).toBe(true)
+  })
+  it('accepts empty method', () => {
+    expect(bayaranSchema.safeParse({ ...valid, kaedah_bayaran: '' }).success).toBe(true)
+  })
+  it('rejects Others without details', () => {
+    const r = bayaranSchema.safeParse({
+      ...valid,
+      kaedah_bayaran: 'lain',
+      kaedah_bayaran_lain: '',
+    })
+    expect(r.success).toBe(false)
+  })
+  it('accepts Others with details', () => {
+    const r = bayaranSchema.safeParse({
+      ...valid,
+      kaedah_bayaran: 'lain',
+      kaedah_bayaran_lain: 'E-wallet',
+    })
+    expect(r.success).toBe(true)
+  })
+  it('rejects details longer than 200 characters', () => {
+    const r = bayaranSchema.safeParse({
+      ...valid,
+      kaedah_bayaran: 'lain',
+      kaedah_bayaran_lain: 'x'.repeat(201),
+    })
     expect(r.success).toBe(false)
   })
 })

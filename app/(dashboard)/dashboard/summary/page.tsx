@@ -44,7 +44,7 @@ export default async function SummaryIndexPage() {
 
   const sum = (arr: Array<Record<string, unknown>>, key: string) =>
     arr.reduce((s, r) => s + (Number(r[key]) || 0), 0)
-  // Jumlah tunggakan auto-tolak kes selesai dan potongan waiver MD.
+  // Balances already include payments; completed facilities contribute zero.
   const sumArrears = (
     arr: Array<{ status_fasiliti?: string | null; jumlah_tunggakan_semasa?: number | null; jumlah_waive_md?: number | null }>
   ) => arr.reduce((s, r) => s + effectiveArrears(r), 0)
@@ -98,7 +98,7 @@ export default async function SummaryIndexPage() {
       href: '/dashboard/summary/jv3',
       title: 'Personal Loan',
       category: 'Individual Loan',
-      description: 'Individual financing, profit sharing & collateral (A + B = C)',
+      description: 'Individual financing, profit sharing & collateral (A + B - Paid Payment)',
       count: jv3.length,
       hasArrears: sumArrears(jv3) > 0,
       stats: [

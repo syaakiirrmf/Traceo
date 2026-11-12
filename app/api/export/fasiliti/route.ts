@@ -1,3 +1,6 @@
+import { facilityProfit } from '@/lib/arrears'
+import { penerimaText } from '@/lib/dividen'
+import type { DividenPenerima } from '@/types'
 import { NextResponse } from 'next/server'
 import * as Sentry from '@sentry/nextjs'
 import { requireApiUser } from '@/lib/auth/api'
@@ -52,7 +55,7 @@ export async function GET(request?: NextRequest) {
     let query = supabase
       .from('fasiliti')
       .select(
-        'kod_rujukan, kategori, nama_peminjam, pembiaya_modal, jumlah_pembiayaan, jumlah_tunggakan_semasa, status_fasiliti, tarikh_mula, tarikh_tamat, ringkasan_cagaran, catatan_am, cara_selesai, jumlah_waive_md, sebab_waive_md'
+        'kod_rujukan, kategori, nama_peminjam, pembiaya_modal, jumlah_pembiayaan, jumlah_bayaran, perkongsian_keuntungan, jumlah_tunggakan_semasa, status_fasiliti, tarikh_mula, tarikh_tamat, ringkasan_cagaran, catatan_am, cara_selesai, kadar_dividen, penerima_dividen, dividen_bulanan, tempoh_dividen_bulan, jumlah_dividen_tempoh, jumlah_waive_md, sebab_waive_md'
       )
       .order('dicipta_pada', { ascending: false })
       .limit(EXPORT_LIMIT)
@@ -158,6 +161,13 @@ export async function GET(request?: NextRequest) {
         'End Date': f.tarikh_tamat,
         'Collateral Summary': f.ringkasan_cagaran,
         Notes: f.catatan_am,
+        'Dividend / Profit Sharing Recipients': (f.penerima_dividen ?? []).map((p: DividenPenerima) => penerimaText(p)).join('\n'),
+        'Dividend / Profit Sharing Total (B)': facilityProfit(f),
+        'Paid Payment (RM)': f.jumlah_bayaran ?? 0,
+        'Dividend / Profit Sharing per Month (RM)': f.dividen_bulanan ?? 0,
+        'Dividend Period (months)': f.tempoh_dividen_bulan ?? '',
+        'Dividend Total for Period (RM)': f.jumlah_dividen_tempoh ?? 0,
+        'Dividend Notes': f.kadar_dividen ?? '',
         'Waived by MD (RM)': (f as Record<string, unknown>).jumlah_waive_md ?? 0,
         'Waiver Reason': (f as Record<string, unknown>).sebab_waive_md ?? '',
       }))
@@ -175,6 +185,10 @@ export async function GET(request?: NextRequest) {
         { wch: 12 },
         { wch: 12 },
         { wch: 40 },
+        { wch: 40 },
+        { wch: 22 },
+        { wch: 14 },
+        { wch: 22 },
         { wch: 40 },
         { wch: 18 },
         { wch: 40 },

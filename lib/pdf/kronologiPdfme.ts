@@ -1,3 +1,5 @@
+import { penerimaText } from '@/lib/dividen'
+import type { DividenPenerima } from '@/types'
 import { format, parseISO } from 'date-fns'
 
 function fmtDate(d: string, fmt = 'dd MMMM yyyy') {
@@ -38,12 +40,17 @@ interface FasilitiData {
   kategori: string
   status_fasiliti: string
   jumlah_pembiayaan: number
+  jumlah_bayaran?: number
   jumlah_tunggakan_semasa: number
   tarikh_mula: string
   tarikh_tamat?: string | null
   ringkasan_cagaran?: string
   nilai_cagaran?: number | null
   kadar_dividen?: string | null
+  penerima_dividen?: DividenPenerima[]
+  dividen_bulanan?: number | null
+  tempoh_dividen_bulan?: number | null
+  jumlah_dividen_tempoh?: number | null
   perkongsian_keuntungan?: number
   tunggakan_dividen?: number
   caj_lewat?: number
@@ -75,14 +82,29 @@ function buildInfoRows(f: FasilitiData): Array<[string, string]> {
   ]
   if (f.tarikh_tamat) rows.push(['End Date', fmtDate(f.tarikh_tamat)])
   rows.push(['Total Capital Financing (RM) — A', fmtCurrency(f.jumlah_pembiayaan)])
+  if ((isJV1 || isJV3) && (f.dividen_bulanan ?? 0) > 0)
+    rows.push([
+      isJV1 ? 'Dividend per Month (RM)' : 'Profit Sharing per Month (RM)',
+      fmtCurrency(f.dividen_bulanan!),
+    ])
+  if ((isJV1 || isJV3) && (f.tempoh_dividen_bulan ?? 0) > 0)
+    rows.push(['Period', `${f.tempoh_dividen_bulan} months`])
+  if ((isJV1 || isJV3) && (f.jumlah_dividen_tempoh ?? 0) > 0)
+    rows.push([
+      f.tempoh_dividen_bulan
+        ? `Total for ${f.tempoh_dividen_bulan} Months (RM)`
+        : 'Total for Period (RM)',
+      fmtCurrency(f.jumlah_dividen_tempoh!),
+    ])
+  if (isJV1 || isJV3) for (const [index, p] of (f.penerima_dividen ?? []).entries()) rows.push([`Recipient ${index + 1}`, penerimaText(p)])
   if ((isJV1 || isJV3) && f.kadar_dividen)
-    rows.push([isJV1 ? 'Profit Share Dividends' : 'Profit Sharing', f.kadar_dividen])
+    rows.push([isJV1 ? 'Dividend Notes' : 'Profit Sharing Notes', f.kadar_dividen])
   if (isJV2 && (f.perkongsian_keuntungan ?? 0) > 0)
     rows.push(['Profit Sharing (RM) — B', fmtCurrency(f.perkongsian_keuntungan!)])
   if (isJV3 && (f.bayaran_tambahan ?? 0) > 0)
-    rows.push(['Additional Payment (RM) — B', fmtCurrency(f.bayaran_tambahan!)])
+    rows.push(['Additional Payment (RM) - record only', fmtCurrency(f.bayaran_tambahan!)])
   if (isJV1 && (f.tunggakan_dividen ?? 0) > 0)
-    rows.push(['Dividend Arrears (RM) — B', fmtCurrency(f.tunggakan_dividen!)])
+    rows.push(['Recorded Dividend Arrears (RM)', fmtCurrency(f.tunggakan_dividen!)])
   if (isJV1 && (f.caj_lewat ?? 0) > 0)
     rows.push(['Late Charge (RM) — C', fmtCurrency(f.caj_lewat!)])
   if (isJV1 && (f.bayaran_tambahan ?? 0) > 0)
@@ -92,8 +114,9 @@ function buildInfoRows(f: FasilitiData): Array<[string, string]> {
   if (isJV2 && (f.bayaran_tambahan ?? 0) > 0)
     rows.push(['Additional Payment (RM) — D', fmtCurrency(f.bayaran_tambahan!)])
   if (isJV2 && f.tahun_projek) rows.push(['Project Year', String(f.tahun_projek)])
+  rows.push(['Paid Payment (RM)', fmtCurrency(f.jumlah_bayaran ?? 0)])
   rows.push([
-    isJV3 ? 'Total Arrears (RM) — C (A + B)' : 'Total Arrears (RM) — E',
+    'Outstanding Balance (RM) — A + B - Paid Payment',
     fmtCurrency(f.jumlah_tunggakan_semasa),
   ])
   if ((f.jumlah_waive_md ?? 0) > 0) {

@@ -2,6 +2,8 @@
 
 import 'server-only'
 
+import { penerimaText } from '@/lib/dividen'
+import type { DividenPenerima } from '@/types'
 import { createClient } from '@/lib/supabase/server'
 import { hasPermission } from '@/lib/auth/permissions'
 import { mapLimit } from '@/lib/storage/cloudinary'
@@ -196,12 +198,35 @@ export async function generateKronologiDocx(fasilitiId: string): Promise<Buffer>
       ...(fasiliti.tarikh_tamat ? [makeInfoRow('End Date', fmtDate(fasiliti.tarikh_tamat))] : []),
       // ─── Capital Financing Info ────────────────────────────────────────────────
       makeInfoRow('Total Capital Financing (RM) — A', fmtCurrency(fasiliti.jumlah_pembiayaan)),
-      // JV1/JV3: text description
+      // JV1/JV3: structured monthly + period total
+      ...((isJV1 || isJV3) && (fasiliti.dividen_bulanan ?? 0) > 0
+        ? [
+            makeInfoRow(
+              isJV1 ? 'Dividend per Month (RM)' : 'Profit Sharing per Month (RM)',
+              fmtCurrency(fasiliti.dividen_bulanan)
+            ),
+          ]
+        : []),
+      ...((isJV1 || isJV3) && (fasiliti.tempoh_dividen_bulan ?? 0) > 0
+        ? [makeInfoRow('Period', `${fasiliti.tempoh_dividen_bulan} months`)]
+        : []),
+      ...((isJV1 || isJV3) && (fasiliti.jumlah_dividen_tempoh ?? 0) > 0
+        ? [
+            makeInfoRow(
+              fasiliti.tempoh_dividen_bulan
+                ? `Total for ${fasiliti.tempoh_dividen_bulan} Months (RM)`
+                : 'Total for Period (RM)',
+              fmtCurrency(fasiliti.jumlah_dividen_tempoh)
+            ),
+          ]
+        : []),
+      ...((isJV1 || isJV3) ? (fasiliti.penerima_dividen ?? []).map((p: DividenPenerima, index: number) => makeInfoRow(`Recipient ${index + 1}`, penerimaText(p))) : []),
+      // JV1/JV3: legacy free-text notes
       ...(isJV1 && fasiliti.kadar_dividen
-        ? [makeInfoRow('Profit Share Dividends', fasiliti.kadar_dividen)]
+        ? [makeInfoRow('Dividend Notes', fasiliti.kadar_dividen)]
         : []),
       ...(isJV3 && fasiliti.kadar_dividen
-        ? [makeInfoRow('Profit Sharing', fasiliti.kadar_dividen)]
+        ? [makeInfoRow('Profit Sharing Notes', fasiliti.kadar_dividen)]
         : []),
       // JV2: numeric B
       ...(isJV2 && fasiliti.perkongsian_keuntungan > 0
@@ -209,11 +234,11 @@ export async function generateKronologiDocx(fasilitiId: string): Promise<Buffer>
         : []),
       // JV3: Bayaran Tambahan as B
       ...(isJV3 && fasiliti.bayaran_tambahan > 0
-        ? [makeInfoRow('Additional Payment (RM) — B', fmtCurrency(fasiliti.bayaran_tambahan))]
+        ? [makeInfoRow('Additional Payment (RM) - record only', fmtCurrency(fasiliti.bayaran_tambahan))]
         : []),
       // ─── Arrears & Payment Info ───────────────────────────────────────────────
       ...(isJV1 && fasiliti.tunggakan_dividen > 0
-        ? [makeInfoRow('Dividend Arrears (RM) — B', fmtCurrency(fasiliti.tunggakan_dividen))]
+        ? [makeInfoRow('Recorded Dividend Arrears (RM)', fmtCurrency(fasiliti.tunggakan_dividen))]
         : []),
       ...(isJV1 && fasiliti.caj_lewat > 0
         ? [makeInfoRow('Late Charge (RM) — C', fmtCurrency(fasiliti.caj_lewat))]
@@ -230,8 +255,9 @@ export async function generateKronologiDocx(fasilitiId: string): Promise<Buffer>
       ...(isJV2 && fasiliti.tahun_projek
         ? [makeInfoRow('Project Year', String(fasiliti.tahun_projek))]
         : []),
+      makeInfoRow('Paid Payment (RM)', fmtCurrency(Number(fasiliti.jumlah_bayaran) || 0)),
       makeInfoRow(
-        isJV3 ? 'Total Arrears (RM) — C (A + B)' : 'Total Arrears (RM) — E',
+        'Outstanding Balance (RM) — A + B - Paid Payment',
         fmtCurrency(fasiliti.jumlah_tunggakan_semasa)
       ),
       // ─── Perbelanjaan projek (ringkasan untuk rekod rasmi) ────────────

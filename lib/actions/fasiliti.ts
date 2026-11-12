@@ -1,5 +1,7 @@
 'use server'
 
+import { facilityBalance } from '@/lib/arrears'
+import { jumlahDividen } from '@/lib/dividen'
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
@@ -47,7 +49,7 @@ function buildFasilitiPayload(formData: FormData) {
     tarikh_tamat: fd(formData, 'tarikh_tamat'),
     ringkasan_cagaran: fd(formData, 'ringkasan_cagaran') ?? '',
     nilai_cagaran: fd(formData, 'nilai_cagaran'),
-    jumlah_tunggakan_semasa: fd(formData, 'jumlah_tunggakan_semasa') ?? '',
+    jumlah_tunggakan_semasa: '',
     status_fasiliti: fd(formData, 'status_fasiliti'),
     cara_selesai: fd(formData, 'cara_selesai'),
     catatan_am: fd(formData, 'catatan_am'),
@@ -56,6 +58,10 @@ function buildFasilitiPayload(formData: FormData) {
     tunggakan_dividen: fd(formData, 'tunggakan_dividen'),
     caj_lewat: fd(formData, 'caj_lewat'),
     bayaran_tambahan: fd(formData, 'bayaran_tambahan'),
+    penerima_dividen: fd(formData, 'penerima_dividen'),
+    dividen_bulanan: fd(formData, 'dividen_bulanan'),
+    tempoh_dividen_bulan: fd(formData, 'tempoh_dividen_bulan'),
+    jumlah_dividen_tempoh: fd(formData, 'jumlah_dividen_tempoh'),
     penama_aset: fd(formData, 'penama_aset'),
     status_pindahmilik: fd(formData, 'status_pindahmilik'),
     nama_kontraktor: fd(formData, 'nama_kontraktor'),
@@ -65,31 +71,40 @@ function buildFasilitiPayload(formData: FormData) {
   }
   const v: FasilitiInput = parseOrThrow(fasilitiSchema, raw)
 
-  // ─── Category-aware arrears computation (manual override wins) ─────────────
-  // JV3: C = A + B | JV Tanah: E = A+B+C+D | JV1: E = A+B+C+D
-  // Selesai = cleared: fasiliti yang ditanda selesai tidak boleh ada tunggakan
-  // (selaras settleViaAsset yang zero-kan tunggakan; komponen A/B/C/D dikekal
-  // untuk audit). Tanpa ini, kes selesai kekal menyumbang kepada jumlah
-  // tunggakan dashboard walaupun statusnya bukan tertunggak lagi.
-  const jumlah_tunggakan_semasa =
-    v.status_fasiliti === 'selesai'
-      ? 0
-      : (v.jumlah_tunggakan_semasa ??
-        (v.kategori === 'pinjaman_individu'
-          ? v.jumlah_pembiayaan + v.bayaran_tambahan
-          : v.kategori === 'jv_tanah'
-            ? v.jumlah_pembiayaan +
-              v.perkongsian_keuntungan +
-              v.tunggakan_dividen +
-              v.bayaran_tambahan
-            : v.jumlah_pembiayaan + v.tunggakan_dividen + v.caj_lewat + v.bayaran_tambahan))
+  // ─── Structured dividend period (JV1 / JV3 only) ───────────────────────────
+  // Total boleh di-override oleh user. Hanya auto-kira bila medan total
+  // dihantar kosong (client yang edit manual sentiasa hantar nilai).
+  const rawJumlahDividenTempoh = fd(formData, 'jumlah_dividen_tempoh')
+  const isJV2 = v.kategori === 'jv_tanah'
+  const dividen_bulanan = isJV2 ? 0 : v.dividen_bulanan
+  const tempoh_dividen_bulan = isJV2 ? null : v.tempoh_dividen_bulan
+  const autoJumlahDividenTempoh =
+    Math.round(dividen_bulanan * (tempoh_dividen_bulan ?? 0) * 100) / 100
+  const jumlah_dividen_tempoh = isJV2
+    ? 0
+    : rawJumlahDividenTempoh === null || rawJumlahDividenTempoh.trim() === ''
+      ? autoJumlahDividenTempoh
+      : v.jumlah_dividen_tempoh
 
   const { pegawai_ids, ...rest } = v
   void pegawai_ids
   // Peraturan cara selesai (server-side, bukan bergantung pada form):
   // status selesai mesti ada cara (default bayaran_penuh); status lain mesti null.
   const cara_selesai = v.status_fasiliti === 'selesai' ? (v.cara_selesai ?? 'bayaran_penuh') : null
-  return { payload: { ...rest, jumlah_tunggakan_semasa, cara_selesai }, pegawaiIds: v.pegawai_ids }
+  return {
+    payload: {
+      ...rest,
+      // The database subtracts recorded payments atomically on save.
+      jumlah_tunggakan_semasa: facilityBalance({ ...v, jumlah_dividen_tempoh }, 0),
+      cara_selesai,
+      dividen_bulanan,
+      tempoh_dividen_bulan,
+      jumlah_dividen_tempoh,
+      penerima_dividen: isJV2 ? [] : v.penerima_dividen,
+      ...(!isJV2 && v.penerima_dividen.length ? jumlahDividen(v.penerima_dividen) : {}),
+    },
+    pegawaiIds: v.pegawai_ids,
+  }
 }
 
 async function notifyOverdue(
@@ -205,7 +220,7 @@ export async function editFasiliti(fasilitiId: string, formData: FormData) {
     const { data: semasa } = await supabase
       .from('fasiliti')
       .select(
-        'kod_rujukan, nama_peminjam, kategori, pembiaya_modal, jumlah_pembiayaan, tarikh_mula, tarikh_tamat, ringkasan_cagaran, nilai_cagaran, jumlah_tunggakan_semasa, status_fasiliti, cara_selesai, catatan_am, kadar_dividen, perkongsian_keuntungan, tunggakan_dividen, caj_lewat, bayaran_tambahan, penama_aset, status_pindahmilik, nama_kontraktor, harga_jualan, tahun_projek, jumlah_waive_md, sebab_waive_md'
+        'kod_rujukan, nama_peminjam, kategori, pembiaya_modal, jumlah_pembiayaan, tarikh_mula, tarikh_tamat, ringkasan_cagaran, nilai_cagaran, jumlah_tunggakan_semasa, status_fasiliti, cara_selesai, catatan_am, kadar_dividen, perkongsian_keuntungan, tunggakan_dividen, caj_lewat, bayaran_tambahan, penerima_dividen, dividen_bulanan, tempoh_dividen_bulan, jumlah_dividen_tempoh, penama_aset, status_pindahmilik, nama_kontraktor, harga_jualan, tahun_projek, jumlah_waive_md, sebab_waive_md'
       )
       .eq('id', fasilitiId)
       .single()
@@ -316,7 +331,7 @@ export async function settleViaAsset(fasilitiId: string, formData: FormData) {
   const { data: current, error: fetchError } = await supabase
     .from('fasiliti')
     .select(
-      'kod_rujukan, kategori, pembiaya_modal, nama_peminjam, jumlah_pembiayaan, tarikh_mula, tarikh_tamat, ringkasan_cagaran, nilai_cagaran, status_fasiliti, status_pindahmilik, catatan_am, kadar_dividen, perkongsian_keuntungan, tunggakan_dividen, caj_lewat, bayaran_tambahan, nama_kontraktor, harga_jualan, tahun_projek'
+      'kod_rujukan, kategori, pembiaya_modal, nama_peminjam, jumlah_pembiayaan, tarikh_mula, tarikh_tamat, ringkasan_cagaran, nilai_cagaran, status_fasiliti, status_pindahmilik, catatan_am, kadar_dividen, perkongsian_keuntungan, tunggakan_dividen, caj_lewat, bayaran_tambahan, penerima_dividen, dividen_bulanan, tempoh_dividen_bulan, jumlah_dividen_tempoh, nama_kontraktor, harga_jualan, tahun_projek'
     )
     .eq('id', fasilitiId)
     .single()

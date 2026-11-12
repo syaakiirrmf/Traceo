@@ -446,20 +446,15 @@ export default async function FasilitiPage({
   const canAddTanah = canAdd && canSeeTanah
   const canExport = hasPermission(userProfile.peranan, 'eksport_excel')
 
-  // Baki = E − jumlah bayaran (satu query agregat untuk row fasiliti dalam halaman ini)
   const ids = rows.flatMap((r) => (r.kind === 'fasiliti' ? [r.fasiliti.id] : []))
-  const { data: bakiRows } = ids.length
-    ? await supabase
-        .from('fasiliti_baki')
-        .select('fasiliti_id, total_bayar, baki')
-        .in('fasiliti_id', ids)
-    : { data: [] as { fasiliti_id: string; total_bayar: number; baki: number }[] | null }
-  const bakiMap = new Map(
-    (bakiRows ?? []).map((r) => [
-      r.fasiliti_id as string,
-      { totalBayar: Number(r.total_bayar) || 0, baki: Number(r.baki) || 0 },
-    ])
-  )
+  const { data: paidRows, error: paidError } = ids.length
+    ? await supabase.from('fasiliti').select('id, jumlah_bayaran').in('id', ids)
+    : { data: [], error: null }
+  if (paidError) throw new Error(paidError.message)
+  const paidMap = new Map<string, number>()
+  for (const payment of paidRows ?? []) {
+    paidMap.set(payment.id, Number(payment.jumlah_bayaran) || 0)
+  }
 
   const exportParams = new URLSearchParams()
   if (params.q) exportParams.set('q', params.q)
@@ -559,7 +554,7 @@ export default async function FasilitiPage({
           )}
           {showFasiliti && (
             <span>
-              Arrears (E){' '}
+              Balance (E){' '}
               <span className="font-mono font-bold text-[var(--color-danger)] tabular-nums">
                 {formatCurrency(sumTunggakan)}
               </span>
@@ -749,9 +744,8 @@ export default async function FasilitiPage({
                         )
                       }
                       const f = r.fasiliti
-                      const paid = bakiMap.get(f.id)
-                      const totalBayar = paid?.totalBayar ?? 0
-                      const rawBaki = paid ? paid.baki : (f.jumlah_tunggakan_semasa ?? 0)
+                      const totalBayar = paidMap.get(f.id) ?? 0
+                      const rawBaki = effectiveArrears(f)
                       // Row selesai (cth. settle via asset kosongkan tunggakan): baki
                       // tidak boleh negatif walaupun rekod bayaran lama masih ada.
                       const baki = f.status_fasiliti === 'selesai' ? Math.max(0, rawBaki) : rawBaki
@@ -861,9 +855,8 @@ export default async function FasilitiPage({
                     )
                   }
                   const f = r.fasiliti
-                  const paid = bakiMap.get(f.id)
-                  const totalBayar = paid?.totalBayar ?? 0
-                  const rawBaki = paid ? paid.baki : (f.jumlah_tunggakan_semasa ?? 0)
+                  const totalBayar = paidMap.get(f.id) ?? 0
+                  const rawBaki = effectiveArrears(f)
                   const baki = f.status_fasiliti === 'selesai' ? Math.max(0, rawBaki) : rawBaki
                   const hasArrears = baki > 0
                   return (

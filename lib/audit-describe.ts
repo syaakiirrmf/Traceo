@@ -41,6 +41,10 @@ const FIELD_LABELS: Record<string, string> = {
   tunggakan_dividen: 'Dividend arrears',
   caj_lewat: 'Late charge',
   bayaran_tambahan: 'Additional payment',
+  penerima_dividen: 'Dividend / profit sharing recipients',
+  dividen_bulanan: 'Dividend / profit sharing per month',
+  tempoh_dividen_bulan: 'Dividend period (months)',
+  jumlah_dividen_tempoh: 'Dividend total for period',
   penama_aset: 'Asset nominee',
   status_pindahmilik: 'Transfer status',
   nama_kontraktor: 'Contractor name',
@@ -67,6 +71,8 @@ const FIELD_LABELS: Record<string, string> = {
   jumlah_keluar: 'Outgoing amount',
   jumlah_bayar: 'Paid amount',
   jenis: 'Type',
+  kaedah_bayaran: 'Payment method',
+  kaedah_bayaran_lain: 'Payment method details',
   perkara: 'Item',
   kod_rujukan: 'Reference code',
   nama_peminjam_label: 'Name',
@@ -107,6 +113,9 @@ const VALUE_LABELS: Record<string, string> = {
   caj_lewat: 'Late charge',
   lain: 'Other',
   na: 'N/A',
+  internet_banking: 'Internet Banking',
+  tunai: 'Cash',
+  cek: 'Cheque',
 }
 
 const MONEY_KEYS = new Set([
@@ -117,6 +126,8 @@ const MONEY_KEYS = new Set([
   'tunggakan_dividen',
   'caj_lewat',
   'bayaran_tambahan',
+  'dividen_bulanan',
+  'jumlah_dividen_tempoh',
   'jumlah_waive_md',
   'anggaran_nilaian',
   'jumlah',
@@ -156,6 +167,7 @@ function isEmpty(v: unknown): boolean {
 /** Samakan sebelum banding: angka ("1000.00" vs 1000) dan kosong (null/'') dikira sama. */
 function sama(a: unknown, b: unknown): boolean {
   if (isEmpty(a) && isEmpty(b)) return true
+  if (Array.isArray(a) || Array.isArray(b)) return JSON.stringify(a ?? []) === JSON.stringify(b ?? [])
   const na = typeof a === 'number' ? a : typeof a === 'string' && a.trim() !== '' && Number.isFinite(Number(a)) ? Number(a) : NaN
   const nb = typeof b === 'number' ? b : typeof b === 'string' && b.trim() !== '' && Number.isFinite(Number(b)) ? Number(b) : NaN
   if (Number.isFinite(na) && Number.isFinite(nb)) return na === nb
@@ -163,6 +175,7 @@ function sama(a: unknown, b: unknown): boolean {
 }
 
 export const FASILITI_DIFF_FIELDS = [
+  'penerima_dividen',
   'kategori',
   'pembiaya_modal',
   'nama_peminjam',
@@ -171,7 +184,6 @@ export const FASILITI_DIFF_FIELDS = [
   'tarikh_tamat',
   'ringkasan_cagaran',
   'nilai_cagaran',
-  'jumlah_tunggakan_semasa',
   'status_fasiliti',
   'cara_selesai',
   'catatan_am',
@@ -180,6 +192,9 @@ export const FASILITI_DIFF_FIELDS = [
   'tunggakan_dividen',
   'caj_lewat',
   'bayaran_tambahan',
+  'dividen_bulanan',
+  'tempoh_dividen_bulan',
+  'jumlah_dividen_tempoh',
   'penama_aset',
   'status_pindahmilik',
   'nama_kontraktor',
@@ -253,8 +268,10 @@ const TINDAKAN_AYAT: Record<string, string> = {
   kemaskini_profil: 'updated own profile',
   tukar_kata_laluan: 'changed password',
   tambah_bayaran: 'recorded a payment',
+  kemaskini_bayaran: 'corrected the payment record',
   padam_bayaran: 'deleted the payment record',
   tambah_perbelanjaan: 'recorded a project expense',
+  kemaskini_perbelanjaan: 'corrected the expense record',
   padam_perbelanjaan: 'deleted the expense record',
   tambah_lampiran: 'uploaded an attachment',
   padam_lampiran: 'deleted the attachment',

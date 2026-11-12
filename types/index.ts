@@ -20,6 +20,13 @@ export interface User {
   auth_id?: string | null
 }
 
+export interface DividenPenerima {
+  nama: string
+  bulanan: number
+  bulan: number
+  jumlah_override: number | null
+}
+
 export interface Fasiliti {
   id: string
   kod_rujukan: string
@@ -31,7 +38,8 @@ export interface Fasiliti {
   tarikh_tamat: string | null
   ringkasan_cagaran: string // Jenis/Lokasi/Nilaian Aset / Hartanah
   nilai_cagaran: number | null
-  jumlah_tunggakan_semasa: number // E for JV1/JV2, C for JV3 (computed/editable)
+  jumlah_bayaran?: number // Maintained by the database from payment records.
+  jumlah_tunggakan_semasa: number // Net balance: capital + profit sharing - paid payment.
   status_fasiliti: FasilitiStatus
   cara_selesai: CaraSelesai | null
   catatan_am: string | null
@@ -50,6 +58,12 @@ export interface Fasiliti {
   caj_lewat: number
   // JV1: D | JV2: D | JV3: B
   bayaran_tambahan: number
+  // ─── Structured dividend / profit-sharing period (JV1 & JV3) ─────────────────
+  // monthly amount × selected period; total is auto-computed but editable.
+  penerima_dividen?: DividenPenerima[]
+  dividen_bulanan: number
+  tempoh_dividen_bulan: number | null
+  jumlah_dividen_tempoh: number
   // ─── Waived by MD (pengecualian MD — rekod sahaja, tidak auto-tolak tunggakan)
   jumlah_waive_md: number
   sebab_waive_md: string | null
@@ -112,6 +126,7 @@ export interface Perbelanjaan {
 }
 
 export type BayaranJenis = 'modal' | 'dividen' | 'caj_lewat' | 'lain' | 'na'
+export type BayaranKaedah = 'internet_banking' | 'tunai' | 'cek' | 'lain'
 
 export interface Bayaran {
   id: string
@@ -119,6 +134,8 @@ export interface Bayaran {
   tarikh_bayar: string
   jumlah: number
   jenis: BayaranJenis
+  kaedah_bayaran: BayaranKaedah | null
+  kaedah_bayaran_lain: string | null
   catatan: string | null
   dicatat_oleh: string
   dicipta_pada: string
@@ -207,6 +224,11 @@ export interface FasilitiFormData {
   tunggakan_dividen?: number
   caj_lewat?: number
   bayaran_tambahan?: number
+  // Structured dividend / profit-sharing period (JV1 & JV3)
+  penerima_dividen?: DividenPenerima[]
+  dividen_bulanan?: number
+  tempoh_dividen_bulan?: number | null
+  jumlah_dividen_tempoh?: number
   // Waived by MD (edit form — admin/pengurus sahaja)
   jumlah_waive_md?: number
   sebab_waive_md?: string | null

@@ -6,7 +6,7 @@ import { ArrowUpRight } from 'lucide-react'
 import { dash, formatRM, STATUS_CONFIG } from '../_helpers'
 import { FormulaTooltip, ToggleColumnsButton, StatusBadge } from '../_components'
 import { TableSearch, TableSelect, matchesQuery } from '@/components/table/TableSearch'
-import { KadarDividen } from '@/components/table/KadarDividen'
+import { DividenInfo } from '@/components/table/DividenInfo'
 import { effectiveArrears } from '@/lib/arrears'
 import type { Fasiliti } from '@/types'
 
@@ -118,18 +118,18 @@ export function JV3Table({ rows }: { rows: Partial<Fasiliti>[] }) {
                   <span className="font-semibold text-[var(--color-text-primary)]">(A)</span>
                 </th>
                 <th className="px-3.5 py-2 font-medium border-r border-[var(--color-border)]">
-                  Profit Sharing
+                  Profit Sharing (B)
                 </th>
                 <th className="px-3.5 py-2 font-medium text-right border-r border-[var(--color-border)]">
-                  Additional Payments (RM) <span>(B)</span>
+                  Additional Payments (record only)
                 </th>
                 <th className="px-3.5 py-2 font-medium text-right border-r border-[var(--color-border)] bg-[var(--color-surface-raised)]">
                   <div className="flex items-center justify-end">
-                    <span>Total Arrears (RM)</span>
+                    <span>Outstanding Balance (RM)</span>
                     <span className="font-semibold text-[var(--color-text-primary)] ml-1">
-                      (C = A+B)
+                      (A + B - Paid Payment)
                     </span>
-                    <FormulaTooltip content="Total arrears (C) is calculated directly: A (Financing) + B (Additional Payments)." />
+                    <FormulaTooltip content="Outstanding balance = Capital (A) + total Profit Sharing (B) - Paid Payment. Completed facilities are cleared." />
                   </div>
                 </th>
 
@@ -196,7 +196,13 @@ export function JV3Table({ rows }: { rows: Partial<Fasiliti>[] }) {
                         {formatRM(f.jumlah_pembiayaan)}
                       </td>
                       <td className="px-3.5 py-3 text-[var(--color-text-secondary)] border-r border-[var(--color-border)] leading-relaxed min-w-[200px]">
-                        <KadarDividen value={f.kadar_dividen} />
+                        <DividenInfo
+                          penerima={f.penerima_dividen}
+                          bulanan={f.dividen_bulanan}
+                          tempoh={f.tempoh_dividen_bulan}
+                          jumlah={f.jumlah_dividen_tempoh}
+                          kadarDividen={f.kadar_dividen}
+                        />
                       </td>
                       <td className="px-3.5 py-3 text-right font-mono text-[var(--color-text-tertiary)] border-r border-[var(--color-border)] tabular-nums">
                         {formatRM(f.bayaran_tambahan)}

@@ -107,6 +107,16 @@ const PUBLIC_ROUTES = ['/', '/login', '/api/auth/login']
 export async function proxy(request: NextRequest) {
   let supabaseResponse = applySecurityHeaders(NextResponse.next({ request }))
 
+  function withSession(response: NextResponse): NextResponse {
+    // Redirects and errors must deliver the same cookie updates as a normal response.
+    for (const cookie of supabaseResponse.cookies.getAll()) response.cookies.set(cookie)
+    for (const name of ['cache-control', 'expires', 'pragma']) {
+      const value = supabaseResponse.headers.get(name)
+      if (value !== null) response.headers.set(name, value)
+    }
+    return applySecurityHeaders(response)
+  }
+
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
@@ -115,11 +125,13 @@ export async function proxy(request: NextRequest) {
         getAll() {
           return request.cookies.getAll()
         },
-        setAll(cookiesToSet) {
+        setAll(cookiesToSet, headers) {
           cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value))
           // Bina response BARU tetapi kekalkan security headers (bug lama: hilang).
-          supabaseResponse = NextResponse.next({ request })
-          applySecurityHeaders(supabaseResponse)
+          supabaseResponse = withSession(NextResponse.next({ request }))
+          for (const [name, value] of Object.entries(headers)) {
+            supabaseResponse.headers.set(name, value)
+          }
           cookiesToSet.forEach(({ name, value, options }) =>
             // Tutup-browser = logout: buang maxAge/expires → session cookie.
             supabaseResponse.cookies.set(
@@ -145,7 +157,7 @@ export async function proxy(request: NextRequest) {
 
   if (PUBLIC_ROUTES.includes(pathname)) {
     if (authUserId && !pathname.startsWith('/api/')) {
-      return applySecurityHeaders(NextResponse.redirect(new URL('/dashboard', request.url)))
+      return withSession(NextResponse.redirect(new URL('/dashboard', request.url)))
     }
     return supabaseResponse
   }
@@ -153,9 +165,9 @@ export async function proxy(request: NextRequest) {
   if (!authUserId) {
     // API: 401 JSON (bukan redirect HTML). Halaman: redirect login.
     if (pathname.startsWith('/api/')) {
-      return applySecurityHeaders(NextResponse.json({ error: 'Unauthorized' }, { status: 401 }))
+      return withSession(NextResponse.json({ error: 'Unauthorized' }, { status: 401 }))
     }
-    return applySecurityHeaders(NextResponse.redirect(new URL('/login', request.url)))
+    return withSession(NextResponse.redirect(new URL('/login', request.url)))
   }
 
   // ─── Idle timeout 2 jam (sliding window) ──────────────────────────────────
@@ -170,7 +182,7 @@ export async function proxy(request: NextRequest) {
   if (isIdleExpired(lastActive)) {
     await supabase.auth.signOut({ scope: 'local' })
     if (pathname.startsWith('/api/')) {
-      return applySecurityHeaders(
+      return withSession(
         NextResponse.json(
           { error: 'Session expired due to inactivity. Please log in again.' },
           { status: 401 }
@@ -179,7 +191,7 @@ export async function proxy(request: NextRequest) {
     }
     const loginUrl = new URL('/login', request.url)
     loginUrl.searchParams.set('reason', 'idle')
-    return applySecurityHeaders(NextResponse.redirect(loginUrl))
+    return withSession(NextResponse.redirect(loginUrl))
   }
 
   // ─── Tutup-tab = logout (throttled) ─────────────────────────────────────
@@ -203,7 +215,7 @@ export async function proxy(request: NextRequest) {
   if (tabStatus === 2) {
     await supabase.auth.signOut({ scope: 'local' })
     if (pathname.startsWith('/api/')) {
-      return applySecurityHeaders(
+      return withSession(
         NextResponse.json(
           { error: 'Session ended because the tab was closed. Please log in again.' },
           { status: 401 }
@@ -212,7 +224,7 @@ export async function proxy(request: NextRequest) {
     }
     const loginUrl = new URL('/login', request.url)
     loginUrl.searchParams.set('reason', 'tab')
-    return applySecurityHeaders(NextResponse.redirect(loginUrl))
+    return withSession(NextResponse.redirect(loginUrl))
   }
 
   // Masih aktif — tolak timer 2 jam ke hadapan (bukan untuk heartbeat).
@@ -223,7 +235,7 @@ export async function proxy(request: NextRequest) {
   // deploy ini) ditukar kepada session cookie serta-merta, supaya
   // tutup-browser-logout berkuat kuasa tanpa tunggu token refresh.
   for (const c of request.cookies.getAll()) {
-    if (c.name.startsWith('sb-')) {
+    if (c.name.startsWith('sb-') && !supabaseResponse.cookies.has(c.name)) {
       supabaseResponse.cookies.set(c.name, c.value, { path: '/', sameSite: 'lax' })
     }
   }
@@ -242,7 +254,7 @@ export async function proxy(request: NextRequest) {
       .eq('auth_id', authUserId)
       .maybeSingle()
     if (!profile || (profile.peranan as string) !== 'superadmin') {
-      return applySecurityHeaders(NextResponse.json({ error: 'Forbidden' }, { status: 403 }))
+      return withSession(NextResponse.json({ error: 'Forbidden' }, { status: 403 }))
     }
     return supabaseResponse
   }

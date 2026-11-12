@@ -7,6 +7,7 @@ import { rateLimitAction } from '@/lib/ratelimit'
 import { bayaranSchema, fd, parseOrThrow } from '@/lib/validation'
 import { invalidateDashboardMetricsCache } from '@/lib/dashboard/metrics'
 import { tulisAudit } from '@/lib/audit'
+import { buildPerubahan } from '@/lib/audit-describe'
 
 async function getCurrentUser() {
   const supabase = await createClient()
@@ -46,6 +47,8 @@ export async function tambahBayaran(fasilitiId: string, formData: FormData) {
     tarikh_bayar: fd(formData, 'tarikh_bayar'),
     jumlah: fd(formData, 'jumlah'),
     jenis: fd(formData, 'jenis'),
+    kaedah_bayaran: fd(formData, 'kaedah_bayaran'),
+    kaedah_bayaran_lain: fd(formData, 'kaedah_bayaran_lain') || null,
     catatan: fd(formData, 'catatan') || null,
   })
 
@@ -55,39 +58,13 @@ export async function tambahBayaran(fasilitiId: string, formData: FormData) {
     tarikh_bayar: bayaran.tarikh_bayar,
     jumlah: bayaran.jumlah,
     jenis: bayaran.jenis,
+    kaedah_bayaran: bayaran.kaedah_bayaran,
+    kaedah_bayaran_lain:
+      bayaran.kaedah_bayaran === 'lain' ? bayaran.kaedah_bayaran_lain : null,
     catatan: bayaran.catatan,
     dicatat_oleh: userProfile.id,
   })
   if (error) throw new Error(error.message)
-
-  // Kira semula baki tunggakan: ambil jumlah_tunggakan asal + semua bayaran,
-  // kemudian update fasiliti supaya dashboard KPI sentiasa cermin nilai terkini.
-  try {
-    const [{ data: fasilitiData }, { data: semuaBayaran }] = await Promise.all([
-      supabase
-        .from('fasiliti')
-        .select('jumlah_tunggakan_semasa, jumlah_waive_md, status_fasiliti')
-        .eq('id', fasilitiId)
-        .single(),
-      supabase.from('bayaran').select('jumlah').eq('fasiliti_id', fasilitiId),
-    ])
-    if (fasilitiData && fasilitiData.status_fasiliti !== 'selesai') {
-      const totalBayarDibuat = (semuaBayaran ?? []).reduce(
-        (s, b) => s + (Number(b.jumlah) || 0),
-        0
-      )
-      const gross =
-        Number(fasilitiData.jumlah_tunggakan_semasa) || 0
-      const waived = Number(fasilitiData.jumlah_waive_md) || 0
-      const bakiBaru = Math.max(0, gross - waived - totalBayarDibuat)
-      await supabase
-        .from('fasiliti')
-        .update({ jumlah_tunggakan_semasa: bakiBaru })
-        .eq('id', fasilitiId)
-    }
-  } catch {
-    /* best-effort — jangan gagalkan operasi utama */
-  }
 
   // Audit peringkat-app (bayaran ditulis terus — tiada RPC audit).
   try {
@@ -101,7 +78,90 @@ export async function tambahBayaran(fasilitiId: string, formData: FormData) {
       nama_peminjam: f?.nama_peminjam ?? null,
       jumlah: bayaran.jumlah,
       jenis: bayaran.jenis,
+      kaedah_bayaran: bayaran.kaedah_bayaran,
+      kaedah_bayaran_lain:
+        bayaran.kaedah_bayaran === 'lain' ? bayaran.kaedah_bayaran_lain : null,
       tarikh_bayar: bayaran.tarikh_bayar,
+    })
+  } catch {
+    /* best-effort */
+  }
+
+  await invalidateDashboardMetricsCache()
+  revalidatePath('/dashboard', 'layout')
+}
+
+// ─── Kemaskini Bayaran ───────────────────────────────────────────────────────
+
+export async function kemaskiniBayaran(bayaranId: string, fasilitiId: string, formData: FormData) {
+  const { supabase, userProfile } = await getCurrentUser()
+
+  if (!hasPermission(userProfile.peranan, 'edit_bayaran')) {
+    throw new Error('Access denied')
+  }
+
+  const rl = await rateLimitAction('bayaran_edit', 20, 60, userProfile.id)
+  if (!rl.ok) {
+    throw new Error(`Too many requests. Please wait ${rl.retryAfterSeconds}s before trying again.`)
+  }
+
+  const bayaran = parseOrThrow(bayaranSchema, {
+    tarikh_bayar: fd(formData, 'tarikh_bayar'),
+    jumlah: fd(formData, 'jumlah'),
+    jenis: fd(formData, 'jenis'),
+    kaedah_bayaran: fd(formData, 'kaedah_bayaran'),
+    kaedah_bayaran_lain: fd(formData, 'kaedah_bayaran_lain') || null,
+    catatan: fd(formData, 'catatan') || null,
+  })
+
+  const { data: lama, error: ralatLama } = await supabase
+    .from('bayaran')
+    .select(
+      'tarikh_bayar, jumlah, jenis, kaedah_bayaran, kaedah_bayaran_lain, catatan, dicatat_oleh'
+    )
+    .eq('id', bayaranId)
+    .eq('fasiliti_id', fasilitiId)
+    .single()
+  if (ralatLama || !lama) throw new Error('Payment record not found')
+
+  // Pegawai hanya boleh betulkan rekod yang dia sendiri key in.
+  if (userProfile.peranan === 'pegawai_susulan' && lama.dicatat_oleh !== userProfile.id) {
+    throw new Error('You can only edit payments you recorded.')
+  }
+
+  const { error } = await supabase
+    .from('bayaran')
+    .update({
+      tarikh_bayar: bayaran.tarikh_bayar,
+      jumlah: bayaran.jumlah,
+      jenis: bayaran.jenis,
+      kaedah_bayaran: bayaran.kaedah_bayaran,
+      kaedah_bayaran_lain:
+        bayaran.kaedah_bayaran === 'lain' ? bayaran.kaedah_bayaran_lain : null,
+      catatan: bayaran.catatan,
+      dikemaskini_pada: new Date().toISOString(),
+    })
+    .eq('id', bayaranId)
+    .eq('fasiliti_id', fasilitiId)
+  if (error) throw new Error(error.message)
+
+  try {
+    const { data: f } = await supabase
+      .from('fasiliti')
+      .select('kod_rujukan, nama_peminjam')
+      .eq('id', fasilitiId)
+      .single()
+    await tulisAudit(supabase, 'kemaskini_bayaran', 'fasiliti', fasilitiId, {
+      kod_rujukan: f?.kod_rujukan ?? null,
+      nama_peminjam: f?.nama_peminjam ?? null,
+      perubahan: buildPerubahan(lama, bayaran, [
+        'tarikh_bayar',
+        'jumlah',
+        'jenis',
+        'kaedah_bayaran',
+        'kaedah_bayaran_lain',
+        'catatan',
+      ]),
     })
   } catch {
     /* best-effort */
@@ -122,12 +182,11 @@ export async function padamBayaran(bayaranId: string, fasilitiId: string) {
 
   // Snapshot sebelum padam — ambil jumlah bayaran yang akan dipadam juga.
   let padamButiran: Record<string, unknown> = {}
-  let jumlahDipadam = 0
   try {
     const [{ data: lama }, { data: f }] = await Promise.all([
       supabase
         .from('bayaran')
-        .select('tarikh_bayar, jumlah, jenis')
+        .select('tarikh_bayar, jumlah, jenis, kaedah_bayaran, kaedah_bayaran_lain')
         .eq('id', bayaranId)
         .eq('fasiliti_id', fasilitiId)
         .single(),
@@ -142,9 +201,10 @@ export async function padamBayaran(bayaranId: string, fasilitiId: string) {
       nama_peminjam: f?.nama_peminjam ?? null,
       jumlah: lama?.jumlah ?? null,
       jenis: lama?.jenis ?? null,
+      kaedah_bayaran: lama?.kaedah_bayaran ?? null,
+      kaedah_bayaran_lain: lama?.kaedah_bayaran_lain ?? null,
       tarikh_bayar: lama?.tarikh_bayar ?? null,
     }
-    jumlahDipadam = Number(lama?.jumlah) || 0
   } catch {
     /* abaikan */
   }
@@ -155,34 +215,6 @@ export async function padamBayaran(bayaranId: string, fasilitiId: string) {
     .eq('id', bayaranId)
     .eq('fasiliti_id', fasilitiId)
   if (error) throw new Error(error.message)
-
-  // Kira semula baki selepas padam — semua bayaran yang tinggal.
-  try {
-    const [{ data: fasilitiData }, { data: semuaBayaran }] = await Promise.all([
-      supabase
-        .from('fasiliti')
-        .select('jumlah_tunggakan_semasa, jumlah_waive_md, status_fasiliti')
-        .eq('id', fasilitiId)
-        .single(),
-      supabase.from('bayaran').select('jumlah').eq('fasiliti_id', fasilitiId),
-    ])
-    if (fasilitiData && fasilitiData.status_fasiliti !== 'selesai') {
-      const totalBayarTinggal = (semuaBayaran ?? []).reduce(
-        (s, b) => s + (Number(b.jumlah) || 0),
-        0
-      )
-      const gross = Number(fasilitiData.jumlah_tunggakan_semasa) || 0
-      const waived = Number(fasilitiData.jumlah_waive_md) || 0
-      // Baki = gross - waived - bayaran yang masih ada (yang dipadam dah tiada)
-      const bakiBaru = Math.max(0, gross - waived - totalBayarTinggal + jumlahDipadam)
-      await supabase
-        .from('fasiliti')
-        .update({ jumlah_tunggakan_semasa: bakiBaru })
-        .eq('id', fasilitiId)
-    }
-  } catch {
-    /* best-effort */
-  }
 
   try {
     await tulisAudit(supabase, 'padam_bayaran', 'fasiliti', fasilitiId, padamButiran)

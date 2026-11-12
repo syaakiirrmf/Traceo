@@ -6,7 +6,7 @@ import { ArrowUpRight } from 'lucide-react'
 import { dash, formatRM, calculateLTV, STATUS_CONFIG } from '../_helpers'
 import { FormulaTooltip, ToggleColumnsButton, StatusBadge } from '../_components'
 import { TableSearch, TableSelect, matchesQuery } from '@/components/table/TableSearch'
-import { KadarDividen } from '@/components/table/KadarDividen'
+import { DividenInfo } from '@/components/table/DividenInfo'
 import { effectiveArrears } from '@/lib/arrears'
 import type { Fasiliti } from '@/types'
 
@@ -182,7 +182,7 @@ export function JV1Table({ rows }: { rows: Partial<Fasiliti>[] }) {
                   </span>
                 </th>
                 <th className="px-3.5 py-2 font-medium border-r border-[var(--color-border)]">
-                  Dividend Sharing
+                  Dividend Sharing (B)
                 </th>
 
                 {/* Tunggakan Sub-fields */}
@@ -191,7 +191,7 @@ export function JV1Table({ rows }: { rows: Partial<Fasiliti>[] }) {
                   onClick={() => handleSort('tunggakan_dividen')}
                 >
                   <span className="flex items-center justify-end">
-                    Dividend Arrears (RM) <span>(B)</span>
+                    Recorded Dividend Arrears (RM)
                     <SortIcon colKey="tunggakan_dividen" sortKey={sortKey} sortDir={sortDir} />
                   </span>
                 </th>
@@ -200,7 +200,7 @@ export function JV1Table({ rows }: { rows: Partial<Fasiliti>[] }) {
                   onClick={() => handleSort('caj_lewat')}
                 >
                   <span className="flex items-center justify-end">
-                    Late Charges (RM) <span>(C)</span>
+                    Late Charges (record only)
                     <SortIcon colKey="caj_lewat" sortKey={sortKey} sortDir={sortDir} />
                   </span>
                 </th>
@@ -209,7 +209,7 @@ export function JV1Table({ rows }: { rows: Partial<Fasiliti>[] }) {
                   onClick={() => handleSort('bayaran_tambahan')}
                 >
                   <span className="flex items-center justify-end">
-                    Additional Payments (RM) <span>(D)</span>
+                    Additional Payments (record only)
                     <SortIcon colKey="bayaran_tambahan" sortKey={sortKey} sortDir={sortDir} />
                   </span>
                 </th>
@@ -218,9 +218,9 @@ export function JV1Table({ rows }: { rows: Partial<Fasiliti>[] }) {
                   onClick={() => handleSort('jumlah_tunggakan_semasa')}
                 >
                   <div className="flex items-center justify-end">
-                    <span>Total Arrears (RM)</span>
+                    <span>Outstanding Balance (RM)</span>
                     <span className="font-semibold text-[var(--color-text-primary)] ml-1">(E)</span>
-                    <FormulaTooltip content="Total Arrears (E) includes the outstanding capital balance & approved current claims." />
+                    <FormulaTooltip content="Outstanding balance = Capital (A) + total Profit Sharing (B) - Paid Payment. Completed facilities are cleared." />
                     <SortIcon
                       colKey="jumlah_tunggakan_semasa"
                       sortKey={sortKey}
@@ -300,7 +300,13 @@ export function JV1Table({ rows }: { rows: Partial<Fasiliti>[] }) {
                         {formatRM(f.jumlah_pembiayaan)}
                       </td>
                       <td className="px-3.5 py-3 text-[var(--color-text-secondary)] border-r border-[var(--color-border)] leading-relaxed min-w-[200px]">
-                        <KadarDividen value={f.kadar_dividen} />
+                        <DividenInfo
+                          penerima={f.penerima_dividen}
+                          bulanan={f.dividen_bulanan}
+                          tempoh={f.tempoh_dividen_bulan}
+                          jumlah={f.jumlah_dividen_tempoh}
+                          kadarDividen={f.kadar_dividen}
+                        />
                       </td>
 
                       {/* Tunggakan & Bayaran Group (Strict color discipline: Red ONLY if > 0) */}

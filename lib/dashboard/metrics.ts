@@ -304,7 +304,7 @@ function normalizeRpc(raw: unknown): DashboardMetrics {
 const METRICS_TTL_SECONDS = 30
 
 function metricsCacheKey(role: UserRole, kategori: string | null): string {
-  return `dash:metrics:${role}:${kategori ?? 'all'}`
+  return `dash:metrics:v2:${role}:${kategori ?? 'all'}`
 }
 
 /**

@@ -139,6 +139,11 @@ const ACTION_CONFIG: Record<string, ActionMeta> = {
     icon: PlusCircle,
     badgeStyle: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20',
   },
+  kemaskini_bayaran: {
+    label: 'Edit Payment',
+    icon: Pencil,
+    badgeStyle: 'bg-sky-500/10 text-sky-700 dark:text-sky-400 border-sky-500/20',
+  },
   padam_bayaran: {
     label: 'Delete Payment',
     icon: Trash2,
@@ -148,6 +153,11 @@ const ACTION_CONFIG: Record<string, ActionMeta> = {
     label: 'Record Expense',
     icon: PlusCircle,
     badgeStyle: 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20',
+  },
+  kemaskini_perbelanjaan: {
+    label: 'Edit Expense',
+    icon: Pencil,
+    badgeStyle: 'bg-sky-500/10 text-sky-700 dark:text-sky-400 border-sky-500/20',
   },
   padam_perbelanjaan: {
     label: 'Delete Expense',

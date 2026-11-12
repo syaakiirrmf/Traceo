@@ -1,8 +1,10 @@
 'use client'
 
+import type { DividenPenerima } from '@/types'
 import { ActionForm } from '@/components/forms/ActionForm'
 import { SubmitButton } from '@/components/ui/SubmitButton'
 import { BackButton } from '@/components/ui/back-button'
+import { DividenFields } from '@/components/fasiliti/DividenFields'
 import { useState } from 'react'
 import { editFasiliti } from '@/lib/actions/fasiliti'
 import {
@@ -258,22 +260,6 @@ export function EditFasilitiForm({
             min="0"
             mono
           />
-          {(isJV1 || isJV3) && (
-            <div className="space-y-1.5">
-              <label className="block text-[13px] font-semibold text-[var(--color-text-primary)]">
-                {isJV1 ? 'Dividend profit sharing (RM)' : 'Profit sharing (RM)'}
-              </label>
-              <input
-                type="text"
-                name="kadar_dividen"
-                defaultValue={s('kadar_dividen')}
-                placeholder={
-                  isJV1 ? 'e.g. AZRIN - 3,375/month · 81,000/12 months' : 'e.g. 3,000/month'
-                }
-                className={inputCls}
-              />
-            </div>
-          )}
           {isJV2 && (
             <Field
               label="Profit sharing (RM) — B"
@@ -287,9 +273,41 @@ export function EditFasilitiForm({
           )}
         </div>
 
+        {(isJV1 || isJV3) && (
+          <DividenFields
+            isJV1={isJV1}
+            defaultPenerima={fasiliti.penerima_dividen as DividenPenerima[] | undefined}
+            defaultBulanan={Number(fasiliti.dividen_bulanan) || 0}
+            defaultTempoh={
+              fasiliti.tempoh_dividen_bulan != null ? Number(fasiliti.tempoh_dividen_bulan) : null
+            }
+            defaultJumlah={Number(fasiliti.jumlah_dividen_tempoh) || 0}
+            inputCls={`${inputCls} font-mono tabular-nums`}
+            labelCls="block text-[13px] font-semibold text-[var(--color-text-primary)]"
+            hintCls="text-[11px] leading-relaxed text-[var(--color-text-tertiary)]"
+          />
+        )}
+
+        {(isJV1 || isJV3) && (
+          <div className="space-y-1.5">
+            <label className="block text-[13px] font-semibold text-[var(--color-text-primary)]">
+              {isJV1 ? 'Dividend notes (optional)' : 'Profit sharing notes (optional)'}
+            </label>
+            <input
+              type="text"
+              name="kadar_dividen"
+              defaultValue={s('kadar_dividen')}
+              placeholder={
+                isJV1 ? 'e.g. AZRIN - 3,375/month · 81,000/12 months' : 'e.g. 3,000/month'
+              }
+              className={inputCls}
+            />
+          </div>
+        )}
+
         {isJV3 && (
           <Field
-            label="Additional payment (RM) — B"
+            label="Additional payment (RM) — record only"
             name="bayaran_tambahan"
             type="number"
             defaultValue={n('bayaran_tambahan')}
@@ -306,13 +324,13 @@ export function EditFasilitiForm({
           step="3"
           icon={<AlertTriangle size={17} />}
           title="Arrears & payments"
-          subtitle="Leave Total (E) blank to auto-compute"
+          subtitle="Other recorded amounts are separate from the balance"
         >
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5">
             {isJV1 && (
               <>
                 <Field
-                  label="Dividend arrears (RM) — B"
+                  label="Dividend arrears (RM) — record only"
                   name="tunggakan_dividen"
                   type="number"
                   defaultValue={n('tunggakan_dividen')}
@@ -371,10 +389,7 @@ export function EditFasilitiForm({
               </>
             )}
           </div>
-          <TotalArrears
-            label={isJV3 ? 'Total arrears (RM) — C (A + B)' : 'Total arrears (RM) — E (A+B+C+D)'}
-            defaultValue={s('jumlah_tunggakan_semasa')}
-          />
+          <p className="text-sm text-[var(--color-text-secondary)]">Balance is calculated automatically: Capital (A) + Dividend / Profit Sharing (B) - Paid Payment.</p>
         </Section>
       )}
 
@@ -383,12 +398,9 @@ export function EditFasilitiForm({
           step="3"
           icon={<AlertTriangle size={17} />}
           title="Arrears"
-          subtitle="Leave blank to auto-compute from A + B"
+          subtitle="A + B - Paid Payment"
         >
-          <TotalArrears
-            label="Total arrears (RM) — C (A + B)"
-            defaultValue={s('jumlah_tunggakan_semasa')}
-          />
+          <p className="text-sm text-[var(--color-text-secondary)]">Balance is calculated automatically: Capital (A) + Dividend / Profit Sharing (B) - Paid Payment.</p>
         </Section>
       )}
 
@@ -615,31 +627,6 @@ function Field({
       {hint && (
         <p className="text-[11px] leading-relaxed text-[var(--color-text-tertiary)]">{hint}</p>
       )}
-    </div>
-  )
-}
-
-function TotalArrears({ label, defaultValue }: { label: string; defaultValue?: string }) {
-  return (
-    <div className="rounded-xl border border-[var(--color-brand)]/25 bg-[var(--color-brand-subtle)] p-4 sm:p-5">
-      <div className="flex items-center gap-2.5 mb-3">
-        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--color-brand)] text-white shrink-0">
-          <Calculator size={15} />
-        </span>
-        <label className="text-sm font-bold text-[var(--color-text-primary)]">{label}</label>
-      </div>
-      <input
-        type="number"
-        name="jumlah_tunggakan_semasa"
-        defaultValue={defaultValue}
-        placeholder="Leave blank to auto-compute"
-        step="0.01"
-        min="0"
-        className="w-full h-12 px-4 rounded-xl border border-[var(--color-brand)]/30 bg-[var(--color-surface)] text-base font-semibold tabular-nums text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] placeholder:font-normal placeholder:text-sm shadow-xs transition-all duration-200 hover:border-[var(--color-brand)]/50 focus:outline-none focus:border-[var(--color-brand)] focus:ring-4 focus:ring-[var(--color-brand)]/15"
-      />
-      <p className="mt-2 text-[11px] leading-relaxed text-[var(--color-text-secondary)]">
-        Leave empty and the system calculates it from the components above.
-      </p>
     </div>
   )
 }

@@ -137,13 +137,13 @@ export function JV2Table({ rows }: { rows: Partial<Fasiliti>[] }) {
                   Partnership Arrears (RM) <span>(C)</span>
                 </th>
                 <th className="px-3.5 py-2 font-medium text-right border-r border-[var(--color-border)]">
-                  Additional Payments (RM) <span>(D)</span>
+                  Additional Payments (record only)
                 </th>
                 <th className="px-3.5 py-2 font-medium text-right border-r border-[var(--color-border)] bg-[var(--color-surface-raised)]">
                   <div className="flex items-center justify-end">
-                    <span>Total Arrears (RM)</span>
+                    <span>Outstanding Balance (RM)</span>
                     <span className="font-semibold text-[var(--color-text-primary)] ml-1">(E)</span>
-                    <FormulaTooltip content="Total Financing Arrears (E) includes partnership arrears & outstanding financing costs." />
+                    <FormulaTooltip content="Outstanding balance = Capital (A) + Profit Sharing (B) - Paid Payment. Completed facilities are cleared." />
                   </div>
                 </th>
 

@@ -21,7 +21,7 @@ export default async function SummaryJV3Page() {
   const { data: fasiliti } = await supabase
     .from('fasiliti')
     .select(
-      'id, kod_rujukan, pembiaya_modal, nama_peminjam, jumlah_pembiayaan, kadar_dividen, bayaran_tambahan, jumlah_tunggakan_semasa, jumlah_waive_md, ringkasan_cagaran, penama_aset, status_pindahmilik, status_fasiliti, catatan_am, dikemaskini_pada'
+      'id, kod_rujukan, pembiaya_modal, nama_peminjam, jumlah_pembiayaan, kadar_dividen, penerima_dividen, dividen_bulanan, tempoh_dividen_bulan, jumlah_dividen_tempoh, bayaran_tambahan, jumlah_tunggakan_semasa, jumlah_waive_md, ringkasan_cagaran, penama_aset, status_pindahmilik, status_fasiliti, catatan_am, dikemaskini_pada'
     )
     .eq('kategori', 'pinjaman_individu')
     .order('dicipta_pada', { ascending: true })

@@ -323,7 +323,7 @@ export function buildMetricInsight(metricKey: string, ctx: LineageContext): Metr
       title: 'Total Arrears Balance',
       value: formatRM0(totalTunggakan),
       formula:
-        'SUM(effectiveArrears) — jumlah_tunggakan_semasa setiap fasiliti, KECUALI status selesai (= RM0, cleared)' +
+        'SUM(MAX(0, modal + jumlah profit sharing - paid payment)); status selesai = RM0' +
         (excluded > 0 ? ` · ${formatRM0(excluded)} baki selesai dikecualikan` : ''),
       source: 'Table `fasiliti` → `jumlah_tunggakan_semasa` + peraturan `status selesai = cleared` (lib/arrears.ts)',
       recordCount: withArrears.length,

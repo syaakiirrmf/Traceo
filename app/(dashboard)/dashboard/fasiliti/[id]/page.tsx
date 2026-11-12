@@ -1,3 +1,4 @@
+import { DividenBreakdown } from '@/components/fasiliti/DividenBreakdown'
 import { cache } from 'react'
 import { createClient } from '@/lib/supabase/server'
 import { getSessionUser } from '@/lib/auth/get-user'
@@ -5,7 +6,7 @@ import { redirect, notFound } from 'next/navigation'
 import Link from 'next/link'
 import { Plus, Edit, FileText, Pencil } from 'lucide-react'
 import { formatCurrency, formatDate } from '@/lib/utils'
-import { effectiveArrears } from '@/lib/arrears'
+import { facilityBalance, facilityGrossArrears, facilityProfit } from '@/lib/arrears'
 import { hasPermission } from '@/lib/auth/permissions'
 import { DeleteFasilitiButton } from '@/components/fasiliti/DeleteFasilitiButton'
 import { SettleViaAssetButton } from '@/components/fasiliti/SettleViaAssetButton'
@@ -14,8 +15,10 @@ import { DeleteSusulanButton } from '@/components/susulan/DeleteSusulanButton'
 import { SusulanApprovalBadge, SusulanApprovalButtons } from '@/components/susulan/SusulanApproval'
 import { AssignPegawaiModal } from '@/components/fasiliti/AssignPegawaiModal'
 import { BayaranForm } from '@/components/bayaran/BayaranForm'
+import { EditBayaranButton } from '@/components/bayaran/EditBayaranButton'
 import { DeleteBayaranButton } from '@/components/bayaran/DeleteBayaranButton'
 import { PerbelanjaanForm } from '@/components/perbelanjaan/PerbelanjaanForm'
+import { EditPerbelanjaanButton } from '@/components/perbelanjaan/EditPerbelanjaanButton'
 import { DeletePerbelanjaanButton } from '@/components/perbelanjaan/DeletePerbelanjaanButton'
 import { KadarDividen } from '@/components/table/KadarDividen'
 import { BackButton } from '@/components/ui/back-button'
@@ -48,6 +51,13 @@ const BAYARAN_JENIS_LABELS = {
   caj_lewat: 'Late charge',
   lain: 'Others',
   na: 'N/A',
+} as const
+
+const BAYARAN_KAEDAH_LABELS = {
+  internet_banking: 'Internet Banking',
+  tunai: 'Cash',
+  cek: 'Cheque',
+  lain: 'Others',
 } as const
 
 // generateMetadata dan page berjalan dalam request yang sama — React cache
@@ -135,8 +145,10 @@ export default async function FasilitiDetailPage({ params }: { params: Promise<{
   const canDelete = hasPermission(userProfile.peranan, 'padam_fasiliti')
   const canAddSusulan = hasPermission(userProfile.peranan, 'tambah_susulan')
   const canAddBayaran = hasPermission(userProfile.peranan, 'tambah_bayaran')
+  const canEditBayaran = hasPermission(userProfile.peranan, 'edit_bayaran')
   const canPadamBayaran = hasPermission(userProfile.peranan, 'padam_bayaran')
   const canAddBelanja = hasPermission(userProfile.peranan, 'tambah_perbelanjaan')
+  const canEditBelanja = hasPermission(userProfile.peranan, 'edit_perbelanjaan')
   const canPadamBelanja = hasPermission(userProfile.peranan, 'padam_perbelanjaan')
   const canExport = hasPermission(userProfile.peranan, 'jana_kronologi')
 
@@ -144,10 +156,9 @@ export default async function FasilitiDetailPage({ params }: { params: Promise<{
     dicatat_oleh_user?: { nama: string } | null
   })[]
   const totalBayar = bayaranList.reduce((s, b) => s + (Number(b.jumlah) || 0), 0)
-  const rawBaki = effectiveArrears(fasiliti) - totalBayar
-  // Kes selesai (cth. settle via asset): baki tidak boleh negatif walaupun
-  // rekod bayaran lama masih ada.
-  const bakiSemasa = fasiliti.status_fasiliti === 'selesai' ? Math.max(0, rawBaki) : rawBaki
+  const grossArrears = facilityGrossArrears(fasiliti)
+  const bakiSemasa = facilityBalance(fasiliti, totalBayar)
+
 
   const belanjaList = (belanjaRows ?? []) as (Perbelanjaan & {
     dicatat_oleh_user?: { nama: string } | null
@@ -289,7 +300,9 @@ export default async function FasilitiDetailPage({ params }: { params: Promise<{
           },
           {
             label:
-              fasiliti.kategori === 'pinjaman_individu' ? 'Net Arrears (C)' : 'Net Arrears (E)',
+              fasiliti.kategori === 'pinjaman_individu'
+                ? 'Outstanding Balance (C)'
+                : 'Outstanding Balance (E)',
             value: formatCurrency(Math.max(0, bakiSemasa)),
             highlight: bakiSemasa > 0,
           },
@@ -336,11 +349,50 @@ export default async function FasilitiDetailPage({ params }: { params: Promise<{
           highlight
         />
 
-        {/* JV1 / JV3: text description of profit sharing */}
+        {/* JV1 / JV3: structured dividend / profit-sharing period */}
+        {fasiliti.kategori !== 'jv_tanah' &&
+          !fasiliti.penerima_dividen?.length &&
+          (Number(fasiliti.dividen_bulanan) > 0 ||
+            Number(fasiliti.jumlah_dividen_tempoh) > 0) && (
+            <>
+              {Number(fasiliti.dividen_bulanan) > 0 && (
+                <InfoRow
+                  label={
+                    fasiliti.kategori === 'jv_syarikat'
+                      ? 'Dividend per Month'
+                      : 'Profit Sharing per Month'
+                  }
+                  value={formatCurrency(Number(fasiliti.dividen_bulanan))}
+                />
+              )}
+              {fasiliti.tempoh_dividen_bulan && (
+                <InfoRow
+                  label="Period"
+                  value={`${fasiliti.tempoh_dividen_bulan} months`}
+                />
+              )}
+              {Number(fasiliti.jumlah_dividen_tempoh) > 0 && (
+                <InfoRow
+                  label={`Total for Period${
+                    fasiliti.tempoh_dividen_bulan
+                      ? ` (${fasiliti.tempoh_dividen_bulan} months)`
+                      : ''
+                  }`}
+                  value={formatCurrency(Number(fasiliti.jumlah_dividen_tempoh))}
+                  highlight
+                />
+              )}
+            </>
+          )}
+
+        {fasiliti.kategori !== 'jv_tanah' && !!fasiliti.penerima_dividen?.length && (
+          <DividenBreakdown recipients={fasiliti.penerima_dividen} />
+        )}
+        {/* JV1 / JV3: legacy free-text notes */}
         {fasiliti.kategori !== 'jv_tanah' && fasiliti.kadar_dividen && (
           <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-1 sm:gap-4 py-1.5 border-b border-slate-100/80 last:border-0">
             <span className="text-xs font-medium text-[var(--color-text-tertiary)] uppercase tracking-wide min-w-0 shrink-0 sm:w-52">
-              {fasiliti.kategori === 'jv_syarikat' ? 'Dividend Profit Sharing' : 'Profit Sharing'}
+              {fasiliti.kategori === 'jv_syarikat' ? 'Dividend Notes' : 'Profit Sharing Notes'}
             </span>
             <span className="text-sm sm:text-right min-w-0 flex-1 sm:max-w-[60%]">
               <KadarDividen value={fasiliti.kadar_dividen} compact />
@@ -357,138 +409,26 @@ export default async function FasilitiDetailPage({ params }: { params: Promise<{
         {/* JV3: Bayaran Tambahan as B */}
         {fasiliti.kategori === 'pinjaman_individu' && fasiliti.bayaran_tambahan > 0 && (
           <InfoRow
-            label="Additional Payment (RM) — B"
+            label="Additional Payment (RM) - record only"
             value={formatCurrency(fasiliti.bayaran_tambahan)}
           />
         )}
       </div>
 
-      {/* ── Maklumat Tunggakan & Bayaran (JV1 / JV2 only) ── */}
-      {fasiliti.kategori !== 'pinjaman_individu' && (
-        <div className="bg-[var(--color-surface)] rounded-[var(--radius-lg)] border border-[var(--color-border)] p-5">
-          <p className="text-xs font-semibold uppercase tracking-wider text-[var(--color-text-tertiary)] border-b border-[var(--color-border)] pb-2 mb-4">
-            Arrears &amp; Payments Information
-          </p>
-          <div className="space-y-2">
-            <BreakdownRow
-              label="Total Capital Financing (A)"
-              value={formatCurrency(fasiliti.jumlah_pembiayaan)}
-            />
-            {fasiliti.kategori === 'jv_syarikat' && (
-              <>
-                <BreakdownRow
-                  label="Dividend Arrears (B)"
-                  value={formatCurrency(fasiliti.tunggakan_dividen)}
-                  warn={fasiliti.tunggakan_dividen > 0}
-                />
-                <BreakdownRow
-                  label="Late Charges (C)"
-                  value={formatCurrency(fasiliti.caj_lewat)}
-                  warn={fasiliti.caj_lewat > 0}
-                />
-                <BreakdownRow
-                  label="Additional Payment (D)"
-                  value={formatCurrency(fasiliti.bayaran_tambahan)}
-                />
-              </>
-            )}
-            {fasiliti.kategori === 'jv_tanah' && (
-              <>
-                <BreakdownRow
-                  label="Profit Sharing (B)"
-                  value={formatCurrency(fasiliti.perkongsian_keuntungan)}
-                  warn={fasiliti.perkongsian_keuntungan > 0}
-                />
-                <BreakdownRow
-                  label="Profit Sharing Arrears (C)"
-                  value={formatCurrency(fasiliti.tunggakan_dividen)}
-                  warn={fasiliti.tunggakan_dividen > 0}
-                />
-                <BreakdownRow
-                  label="Additional Payment (D)"
-                  value={formatCurrency(fasiliti.bayaran_tambahan)}
-                />
-              </>
-            )}
-            <div className="flex items-center justify-between text-sm pt-2 border-t border-[var(--color-border)] mt-1">
-              <span className="font-medium text-[var(--color-text-secondary)]">
-                Gross Arrears (E)
-              </span>
-              <span className="tabular-nums text-base text-[var(--color-text-primary)]">
-                {formatCurrency(fasiliti.jumlah_tunggakan_semasa)}
-              </span>
-            </div>
-            {Number(fasiliti.jumlah_waive_md) > 0 && (
-              <div className="flex items-center justify-between text-sm">
-                <span className="font-medium text-amber-600">MD Waiver</span>
-                <span className="tabular-nums text-base text-amber-600">− {formatCurrency(Number(fasiliti.jumlah_waive_md))}</span>
-              </div>
-            )}
-            {totalBayar > 0 && (
-              <div className="flex items-center justify-between text-sm">
-                <span className="font-medium text-emerald-600">Payments Received</span>
-                <span className="tabular-nums text-base text-emerald-600">− {formatCurrency(totalBayar)}</span>
-              </div>
-            )}
-            <div className="flex items-center justify-between text-sm pt-2 border-t border-[var(--color-border)] mt-1">
-              <span className="font-semibold text-[var(--color-text-primary)]">
-                Net Arrears (E)
-              </span>
-              <span className={`font-bold tabular-nums text-lg ${bakiSemasa > 0 ? 'text-[var(--color-danger)]' : 'text-[var(--color-success)]'}`}>
-                {formatCurrency(Math.max(0, bakiSemasa))}
-              </span>
-            </div>
+      <div className="bg-[var(--color-surface)] rounded-[var(--radius-lg)] border border-[var(--color-border)] p-5">
+        <p className="text-xs font-semibold uppercase tracking-wider text-[var(--color-text-tertiary)] border-b border-[var(--color-border)] pb-2 mb-4">Balance Calculation</p>
+        <div className="space-y-2">
+          <BreakdownRow label="Capital Financing (A)" value={formatCurrency(fasiliti.jumlah_pembiayaan)} />
+          <BreakdownRow label="Dividend / Profit Sharing (B)" value={formatCurrency(facilityProfit(fasiliti))} />
+          <BreakdownRow label="Total (A + B)" value={formatCurrency(Number(fasiliti.jumlah_pembiayaan) + facilityProfit(fasiliti))} />
+          <BreakdownRow label="Paid Payment" value={`- ${formatCurrency(totalBayar)}`} />
+          <div className="flex items-center justify-between text-sm pt-2 border-t border-[var(--color-border)] gap-4">
+            <span className="font-semibold">Outstanding Balance (A + B - Paid Payment)</span>
+            <span className="font-semibold tabular-nums">{formatCurrency(bakiSemasa)}</span>
           </div>
+          {fasiliti.status_fasiliti === 'selesai' && <p className="text-xs text-[var(--color-text-secondary)]">Completed facility: outstanding balance is cleared.</p>}
         </div>
-      )}
-
-      {/* ── JV3: Show total breakdown ── */}
-      {fasiliti.kategori === 'pinjaman_individu' && fasiliti.bayaran_tambahan > 0 && (
-        <div className="bg-[var(--color-surface)] rounded-[var(--radius-lg)] border border-[var(--color-border)] p-5">
-          <p className="text-xs font-semibold uppercase tracking-wider text-[var(--color-text-tertiary)] border-b border-[var(--color-border)] pb-2 mb-4">
-            Arrears Information
-          </p>
-          <div className="space-y-2">
-            <BreakdownRow
-              label="Total Capital Financing (A)"
-              value={formatCurrency(fasiliti.jumlah_pembiayaan)}
-            />
-            <BreakdownRow
-              label="Additional Payment (B)"
-              value={formatCurrency(fasiliti.bayaran_tambahan)}
-              warn={fasiliti.bayaran_tambahan > 0}
-            />
-            <div className="flex items-center justify-between text-sm pt-2 border-t border-[var(--color-border)] mt-1">
-              <span className="font-medium text-[var(--color-text-secondary)]">
-                Gross Arrears (C)
-              </span>
-              <span className="tabular-nums text-base text-[var(--color-text-primary)]">
-                {formatCurrency(fasiliti.jumlah_tunggakan_semasa)}
-              </span>
-            </div>
-            {Number(fasiliti.jumlah_waive_md) > 0 && (
-              <div className="flex items-center justify-between text-sm">
-                <span className="font-medium text-amber-600">MD Waiver</span>
-                <span className="tabular-nums text-base text-amber-600">− {formatCurrency(Number(fasiliti.jumlah_waive_md))}</span>
-              </div>
-            )}
-            {totalBayar > 0 && (
-              <div className="flex items-center justify-between text-sm">
-                <span className="font-medium text-emerald-600">Payments Received</span>
-                <span className="tabular-nums text-base text-emerald-600">− {formatCurrency(totalBayar)}</span>
-              </div>
-            )}
-            <div className="flex items-center justify-between text-sm pt-2 border-t border-[var(--color-border)] mt-1">
-              <span className="font-semibold text-[var(--color-text-primary)]">
-                Net Arrears (C)
-              </span>
-              <span className={`font-bold tabular-nums text-lg ${bakiSemasa > 0 ? 'text-[var(--color-danger)]' : 'text-[var(--color-success)]'}`}>
-                {formatCurrency(Math.max(0, bakiSemasa))}
-              </span>
-            </div>
-          </div>
-        </div>
-      )}
+      </div>
 
       {/* ── Waived by MD ── */}
       {Number(fasiliti.jumlah_waive_md) > 0 && (
@@ -502,8 +442,8 @@ export default async function FasilitiDetailPage({ params }: { params: Promise<{
             highlight
           />
           <InfoRow
-            label="Net Arrears After Waiver"
-            value={formatCurrency(effectiveArrears(fasiliti))}
+            label="Outstanding Balance (waiver recorded separately)"
+            value={formatCurrency(bakiSemasa)}
           />
           {fasiliti.sebab_waive_md && (
             <InfoRow label="Reason" value={fasiliti.sebab_waive_md} />
@@ -616,10 +556,10 @@ export default async function FasilitiDetailPage({ params }: { params: Promise<{
         <div className="grid grid-cols-1 min-[420px]:grid-cols-3 gap-3 mb-4">
           <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] p-3">
             <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--color-text-tertiary)]">
-              Gross Arrears (E)
+              Arrears (E) = A + B
             </p>
             <p className="mt-1 text-xl font-bold tabular-nums leading-none break-words text-[var(--color-text-primary)]">
-              {formatCurrency(fasiliti.jumlah_tunggakan_semasa)}
+              {formatCurrency(grossArrears)}
             </p>
           </div>
           <div className="rounded-[var(--radius-md)] border border-emerald-500/20 bg-emerald-50/50 p-3">
@@ -656,6 +596,13 @@ export default async function FasilitiDetailPage({ params }: { params: Promise<{
                     <span className="text-[11px] font-medium px-2 py-0.5 rounded-full border border-[var(--color-border)] text-[var(--color-text-secondary)]">
                       {BAYARAN_JENIS_LABELS[b.jenis] ?? b.jenis}
                     </span>
+                    {b.kaedah_bayaran && (
+                      <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-[var(--color-brand-subtle)] text-[var(--color-brand)]">
+                        {b.kaedah_bayaran === 'lain' && b.kaedah_bayaran_lain
+                          ? `Others: ${b.kaedah_bayaran_lain}`
+                          : (BAYARAN_KAEDAH_LABELS[b.kaedah_bayaran] ?? b.kaedah_bayaran)}
+                      </span>
+                    )}
                     <span className="text-xs text-[var(--color-text-tertiary)]">
                       {formatDate(b.tarikh_bayar, 'dd/MM/yyyy')}
                     </span>
@@ -669,13 +616,18 @@ export default async function FasilitiDetailPage({ params }: { params: Promise<{
                       Recorded by {b.dicatat_oleh_user?.nama ?? '—'}
                   </p>
                 </div>
-                {canPadamBayaran && (
-                  <DeleteBayaranButton
-                    bayaranId={b.id}
-                    fasilitiId={id}
-                    label={`${formatCurrency(b.jumlah)} (${formatDate(b.tarikh_bayar, 'dd/MM/yyyy')})`}
-                  />
-                )}
+                <div className="flex items-center gap-1 flex-shrink-0">
+                  {canEditBayaran &&
+                    (userProfile.peranan !== 'pegawai_susulan' ||
+                      b.dicatat_oleh === userProfile.id) && <EditBayaranButton bayaran={b} />}
+                  {canPadamBayaran && (
+                    <DeleteBayaranButton
+                      bayaranId={b.id}
+                      fasilitiId={id}
+                      label={`${formatCurrency(b.jumlah)} (${formatDate(b.tarikh_bayar, 'dd/MM/yyyy')})`}
+                    />
+                  )}
+                </div>
               </li>
             ))}
           </ul>
@@ -766,13 +718,20 @@ export default async function FasilitiDetailPage({ params }: { params: Promise<{
                       Recorded by {b.dicatat_oleh_user?.nama ?? '—'}
                     </p>
                   </div>
-                  {canPadamBelanja && (
-                    <DeletePerbelanjaanButton
-                      perbelanjaanId={b.id}
-                      fasilitiId={id}
-                      label={`${b.perkara} (${formatCurrency(Number(b.jumlah_keluar) || 0)})`}
-                    />
-                  )}
+                  <div className="flex items-center gap-1 flex-shrink-0">
+                    {canEditBelanja &&
+                      (userProfile.peranan !== 'pegawai_susulan' ||
+                        b.dicatat_oleh === userProfile.id) && (
+                        <EditPerbelanjaanButton perbelanjaan={b} />
+                      )}
+                    {canPadamBelanja && (
+                      <DeletePerbelanjaanButton
+                        perbelanjaanId={b.id}
+                        fasilitiId={id}
+                        label={`${b.perkara} (${formatCurrency(Number(b.jumlah_keluar) || 0)})`}
+                      />
+                    )}
+                  </div>
                 </li>
               )
             })}

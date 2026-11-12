@@ -1,6 +1,7 @@
 import 'server-only'
 
 import { z } from 'zod'
+import { jumlahDividen } from '@/lib/dividen'
 
 // ─── Kongsi ──────────────────────────────────────────────────────────────────
 
@@ -21,6 +22,44 @@ export const PERANAN = ['admin', 'pengurus', 'pegawai_susulan', 'viewer'] as con
 
 // ─── Fasiliti ────────────────────────────────────────────────────────────────
 
+export const penerimaDividenSchema = z.preprocess(
+  (value) => {
+    if (typeof value !== 'string') return value ?? []
+    try {
+      return JSON.parse(value)
+    } catch {
+      return value
+    }
+  },
+  z
+    .array(
+      z.object({
+        nama: z.string().trim().min(1, 'Recipient name is required').max(200),
+        bulanan: z
+          .number()
+          .min(0)
+          .max(999_999_999_999)
+          .refine((n) => Math.round(n * 100) / 100 === n, 'Use at most 2 decimal places'),
+        bulan: z.number().int().min(1).max(120),
+        jumlah_override: z
+          .number()
+          .min(0)
+          .max(999_999_999_999)
+          .refine((n) => Math.round(n * 100) / 100 === n, 'Use at most 2 decimal places')
+          .nullable()
+          .default(null),
+      })
+    )
+    .max(100, 'Maximum 100 recipients')
+    .refine((rows) => {
+      const total = jumlahDividen(rows)
+      return (
+        total.dividen_bulanan < 10_000_000_000_000 &&
+        total.jumlah_dividen_tempoh < 10_000_000_000_000
+      )
+    }, 'Combined recipient amount is too large')
+)
+
 const fasilitiBase = z.object({
   kategori: z.enum(KATEGORI, 'Invalid category'),
   pembiaya_modal: z.string().trim().min(1, 'Capital funder is required').max(200),
@@ -32,9 +71,7 @@ const fasilitiBase = z.object({
   nilai_cagaran: z
     .union([z.coerce.number().min(0), z.literal(''), z.nan(), z.null()])
     .transform((v) => (typeof v === 'number' && Number.isFinite(v) ? v : null)),
-  // Kosong (''/null/undefined) → undefined supaya auto-compute dalam
-  // buildFasilitiPayload jalan ("Leave blank to auto-compute"). Tanpa preprocess,
-  // z.coerce.number() tukar '' → 0 dan auto-compute tidak pernah trigger.
+  // Legacy input compatibility; save actions ignore manual balance values.
   jumlah_tunggakan_semasa: z
     .preprocess(
       (v) => (v === '' || v === null || v === undefined ? undefined : v),
@@ -56,6 +93,22 @@ const fasilitiBase = z.object({
   tunggakan_dividen: wang.default(0),
   caj_lewat: wang.default(0),
   bayaran_tambahan: wang.default(0),
+  // JV1/JV3: structured dividend period. Total is auto-computed from
+  // monthly × months on the client, but still stored as an editable value.
+  penerima_dividen: penerimaDividenSchema,
+  dividen_bulanan: wang.default(0),
+  tempoh_dividen_bulan: z
+    .preprocess(
+      (v) => (v === '' || v === null || v === undefined ? undefined : v),
+      z.coerce
+        .number()
+        .int('Period must be a whole number of months')
+        .min(1, 'Period must be at least 1 month')
+        .max(120, 'Period must be at most 120 months')
+        .optional()
+    )
+    .transform((v) => (typeof v === 'number' && Number.isInteger(v) ? v : null)),
+  jumlah_dividen_tempoh: wang.default(0),
   penama_aset: z.string().trim().max(200).nullable().default(null),
   status_pindahmilik: z.string().trim().max(200).nullable().default(null),
   nama_kontraktor: z.string().trim().max(200).nullable().default(null),
@@ -86,7 +139,12 @@ export type FasilitiInput = z.infer<typeof fasilitiSchema>
 export const waiveMdSchema = z
   .object({
     jumlah_waive_md: wang.default(0),
-    sebab_waive_md: z.string().trim().max(500, 'Reason must be at most 500 characters').nullable().default(null),
+    sebab_waive_md: z
+      .string()
+      .trim()
+      .max(500, 'Reason must be at most 500 characters')
+      .nullable()
+      .default(null),
   })
   .superRefine((v, ctx) => {
     if (v.jumlah_waive_md > 0 && !v.sebab_waive_md) {
@@ -105,14 +163,16 @@ export type WaiveMdInput = z.infer<typeof waiveMdSchema>
 const todayStr = () => new Date().toISOString().slice(0, 10)
 
 export const susulanSchema = z.object({
-  tarikh_susulan: tarikh.refine(
-    (v) => v <= todayStr(),
-    'Follow-up date cannot be in the future'
-  ),
-  catatan: z.string().trim().min(1, 'Note is required').max(5000, 'Note must be at most 5000 characters'),
+  tarikh_susulan: tarikh.refine((v) => v <= todayStr(), 'Follow-up date cannot be in the future'),
+  catatan: z
+    .string()
+    .trim()
+    .min(1, 'Note is required')
+    .max(5000, 'Note must be at most 5000 characters'),
 })
 
 export const BAYARAN_JENIS = ['modal', 'dividen', 'caj_lewat', 'lain', 'na'] as const
+export const BAYARAN_KAEDAH = ['internet_banking', 'tunai', 'cek', 'lain'] as const
 
 export const bayaranSchema = z.object({
   tarikh_bayar: tarikh.refine((v) => v <= todayStr(), 'Payment date cannot be in the future'),
@@ -121,7 +181,30 @@ export const bayaranSchema = z.object({
     .min(0.01, 'Amount must be greater than 0')
     .max(999_999_999_999, 'Value is too large'),
   jenis: z.enum(BAYARAN_JENIS),
-  catatan: z.string().trim().max(1000, 'Remark must be at most 1000 characters').nullable().default(null),
+  kaedah_bayaran: z
+    .union([z.enum(BAYARAN_KAEDAH), z.literal(''), z.null()])
+    .transform((v) => (v ? v : null))
+    .default(null),
+  kaedah_bayaran_lain: z
+    .string()
+    .trim()
+    .max(200, 'Method details must be at most 200 characters')
+    .nullable()
+    .default(null),
+  catatan: z
+    .string()
+    .trim()
+    .max(1000, 'Remark must be at most 1000 characters')
+    .nullable()
+    .default(null),
+}).superRefine((v, ctx) => {
+  if (v.kaedah_bayaran === 'lain' && !v.kaedah_bayaran_lain) {
+    ctx.addIssue({
+      code: 'custom',
+      message: 'Please specify the payment method',
+      path: ['kaedah_bayaran_lain'],
+    })
+  }
 })
 
 export type BayaranInput = z.infer<typeof bayaranSchema>
@@ -133,7 +216,11 @@ export type BayaranInput = z.infer<typeof bayaranSchema>
 export const perbelanjaanSchema = z
   .object({
     tarikh: tarikh.refine((v) => v <= todayStr(), 'Date cannot be in the future'),
-    perkara: z.string().trim().min(1, 'Item is required').max(500, 'Item must be at most 500 characters'),
+    perkara: z
+      .string()
+      .trim()
+      .min(1, 'Item is required')
+      .max(500, 'Item must be at most 500 characters'),
     jumlah_keluar: z.coerce
       .number()
       .min(0.01, 'Outgoing amount must be greater than 0')
@@ -143,7 +230,12 @@ export const perbelanjaanSchema = z
       .min(0, 'Paid amount cannot be negative')
       .max(999_999_999_999, 'Value is too large')
       .default(0),
-    catatan: z.string().trim().max(1000, 'Remark must be at most 1000 characters').nullable().default(null),
+    catatan: z
+      .string()
+      .trim()
+      .max(1000, 'Remark must be at most 1000 characters')
+      .nullable()
+      .default(null),
   })
   .superRefine((v, ctx) => {
     if (v.jumlah_bayar > v.jumlah_keluar) {

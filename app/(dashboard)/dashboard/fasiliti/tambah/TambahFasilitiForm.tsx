@@ -3,6 +3,7 @@
 import { ActionForm } from '@/components/forms/ActionForm'
 import { SubmitButton } from '@/components/ui/SubmitButton'
 import { BackButton } from '@/components/ui/back-button'
+import { DividenFields } from '@/components/fasiliti/DividenFields'
 import { useState } from 'react'
 import { tambahFasiliti } from '@/lib/actions/fasiliti'
 
@@ -148,22 +149,6 @@ export function TambahFasilitiForm({
             step="0.01"
             min="0"
           />
-          {/* JV1 / JV3: text description of profit sharing */}
-          {(isJV1 || isJV3) && (
-            <div className="space-y-1.5">
-              <label className="block text-xs font-semibold uppercase tracking-wider text-[var(--color-text-tertiary)]">
-                {isJV1 ? 'Dividend Profit Sharing (RM)' : 'Profit Sharing (RM)'}
-              </label>
-              <input
-                type="text"
-                name="kadar_dividen"
-                placeholder={
-                  isJV1 ? 'e.g. AZRIN - 3,375/month · HAFIZ - 500/month' : 'e.g. 3,000/month'
-                }
-                className="w-full h-10 px-3.5 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] focus:outline-none focus:border-[var(--color-brand)] focus:ring-2 focus:ring-[var(--color-brand)]/15 transition-colors"
-              />
-            </div>
-          )}
           {/* JV2: Perkongsian Keuntungan is a numeric amount (B component) */}
           {isJV2 && (
             <Field
@@ -177,10 +162,30 @@ export function TambahFasilitiForm({
           )}
         </div>
 
+        {/* JV1 / JV3: structured monthly + 6/12/other months */}
+        {(isJV1 || isJV3) && <DividenFields isJV1={isJV1} />}
+
+        {/* Legacy free-text notes (still kept for imported records) */}
+        {(isJV1 || isJV3) && (
+          <div className="space-y-1.5">
+            <label className="block text-xs font-semibold uppercase tracking-wider text-[var(--color-text-tertiary)]">
+              {isJV1 ? 'Dividend notes (optional)' : 'Profit sharing notes (optional)'}
+            </label>
+            <input
+              type="text"
+              name="kadar_dividen"
+              placeholder={
+                isJV1 ? 'e.g. AZRIN - 3,375/month · HAFIZ - 500/month' : 'e.g. 3,000/month'
+              }
+              className="w-full h-10 px-3.5 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] focus:outline-none focus:border-[var(--color-brand)] focus:ring-2 focus:ring-[var(--color-brand)]/15 transition-colors"
+            />
+          </div>
+        )}
+
         {/* JV3: also has Bayaran Tambahan as B */}
         {isJV3 && (
           <Field
-            label="Additional Payment (RM) — B"
+            label="Additional Payment (RM) — record only"
             name="bayaran_tambahan"
             type="number"
             placeholder="0.00"
@@ -194,13 +199,13 @@ export function TambahFasilitiForm({
       {(isJV1 || isJV2) && (
         <Section
           title="Arrears & Payments Information"
-          subtitle="Leave Total (E) blank to auto-compute"
+          subtitle="Other recorded amounts are separate from the balance"
         >
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             {isJV1 && (
               <>
                 <Field
-                  label="Dividend Arrears (RM) — B"
+                  label="Dividend Arrears (RM) — record only"
                   name="tunggakan_dividen"
                   type="number"
                   placeholder="0.00"
@@ -253,18 +258,14 @@ export function TambahFasilitiForm({
               </>
             )}
           </div>
-          <TotalArrears
-            label={
-              isJV3 ? 'Total Arrears (RM) — C (A + B)' : 'Total Arrears (RM) — E (A + B + C + D)'
-            }
-          />
+          <p className="text-sm text-[var(--color-text-secondary)]">Balance is calculated automatically: Capital (A) + Dividend / Profit Sharing (B) - Paid Payment.</p>
         </Section>
       )}
 
       {/* JV3 total */}
       {isJV3 && (
-        <Section title="Arrears Information" subtitle="Leave blank to auto-compute from A + B">
-          <TotalArrears label="Total Arrears (RM) — C (A + B)" />
+        <Section title="Arrears Information" subtitle="A + B - Paid Payment">
+          <p className="text-sm text-[var(--color-text-secondary)]">Balance is calculated automatically: Capital (A) + Dividend / Profit Sharing (B) - Paid Payment.</p>
         </Section>
       )}
 
@@ -417,24 +418,6 @@ function Field({
         step={step}
         min={min}
         className="w-full h-10 px-3.5 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] focus:outline-none focus:border-[var(--color-brand)] focus:ring-2 focus:ring-[var(--color-brand)]/15 transition-colors"
-      />
-    </div>
-  )
-}
-
-function TotalArrears({ label }: { label: string }) {
-  return (
-    <div className="p-3 bg-[var(--color-brand-subtle)] rounded-[var(--radius-md)] border border-[var(--color-brand)]/20">
-      <label className="block text-xs font-semibold uppercase tracking-wider text-[var(--color-brand)] mb-2">
-        {label}
-      </label>
-      <input
-        type="number"
-        name="jumlah_tunggakan_semasa"
-        placeholder="Leave blank to auto-compute"
-        step="0.01"
-        min="0"
-        className="w-full h-10 px-3.5 rounded-[var(--radius-md)] border border-[var(--color-brand)]/30 bg-[var(--color-surface)] text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] focus:outline-none focus:border-[var(--color-brand)] focus:ring-2 focus:ring-[var(--color-brand)]/15 transition-colors font-medium"
       />
     </div>
   )
