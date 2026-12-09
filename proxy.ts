@@ -97,7 +97,9 @@ const TAB_CHECK_COOKIE = 'tab-check'
 const TAB_CHECK_THROTTLE_MS = 30_000
 
 // Laluan yang tidak perlu auth langsung.
-const PUBLIC_ROUTES = ['/', '/login', '/api/auth/login']
+// /api/cron/* dilindungi CRON_SECRET dalam route itu sendiri (Vercel Cron
+// tiada sesi login).
+const PUBLIC_ROUTES = ['/', '/login', '/api/auth/login', '/api/cron/keep-alive']
 
 // NOTA prestasi (Q1): middleware hanya semak sesi (auth.getUser untuk refresh
 // cookie). Tiada select users / semak peranan di sini — RBAC penuh dibuat di
