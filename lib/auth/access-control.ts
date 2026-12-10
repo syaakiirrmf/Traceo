@@ -1,11 +1,14 @@
 import { cache } from 'react'
 import { createClient } from '@/lib/supabase/server'
-import { cacheGet, cacheSet, cacheDelByPrefix } from '@/lib/cache'
+import { cacheGet, cacheSetInBackground, cacheDelByPrefix } from '@/lib/cache'
 import { hasPermission, PAGE_PERMISSIONS } from './permissions'
 import { redirect } from 'next/navigation'
 import type { UserRole, FeatureKey, PageKey } from '@/types'
 
-const ACCESS_TTL_SECONDS = 60
+// 10 minit: override akses jarang berubah, dan setiap perubahan oleh
+// superadmin sudah membuang cache melalui invalidateUserAccessCache().
+// Peranan termasuk dalam key, jadi tukar peranan = key baharu.
+const ACCESS_TTL_SECONDS = 600
 
 /**
  * Check if a user (by their users.id) has access to a feature.
@@ -38,7 +41,7 @@ export const checkFeatureAccess = cache(
         ? override.is_allowed
         : hasPermission(role, feature)
 
-    await cacheSet(cacheKey, allowed, ACCESS_TTL_SECONDS)
+    cacheSetInBackground(cacheKey, allowed, ACCESS_TTL_SECONDS)
     return allowed
   }
 )
@@ -75,14 +78,14 @@ export const checkPageAccess = cache(
       allowed = permission ? hasPermission(role, permission) : false
     }
 
-    await cacheSet(cacheKey, allowed, ACCESS_TTL_SECONDS)
+    cacheSetInBackground(cacheKey, allowed, ACCESS_TTL_SECONDS)
     return allowed
   }
 )
 
 /**
  * Buang cache akses pengguna selepas superadmin menukar override page/feature.
- * Tanpa ini, perubahan akses hanya berkuat kuasa selepas TTL 60s.
+ * Tanpa ini, perubahan akses hanya berkuat kuasa selepas TTL (10 minit).
  */
 export async function invalidateUserAccessCache(userId: string): Promise<void> {
   await cacheDelByPrefix(`access:${userId}:`)

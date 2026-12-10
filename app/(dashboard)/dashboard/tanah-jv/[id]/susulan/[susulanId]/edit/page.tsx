@@ -1,3 +1,4 @@
+import { safeLampiranHref } from '@/lib/storage/limits'
 import { createClient } from '@/lib/supabase/server'
 import { redirect, notFound } from 'next/navigation'
 import { assertPageAccess } from '@/lib/auth/access-control'
@@ -133,7 +134,7 @@ export default async function EditSusulanTanahPage({
                 className="flex items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] px-3 py-2"
               >
                 <a
-                  href={l.url_fail}
+                  href={safeLampiranHref(l.url_fail)}
                   target="_blank"
                   rel="noreferrer"
                   className="text-xs text-[var(--color-brand)] hover:underline truncate flex items-center gap-1.5 min-w-0"

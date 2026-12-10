@@ -1,3 +1,4 @@
+import { safeLampiranHref } from '@/lib/storage/limits'
 import { createClient } from '@/lib/supabase/server'
 import { redirect, notFound } from 'next/navigation'
 import { hasPermission } from '@/lib/auth/permissions'
@@ -255,7 +256,7 @@ export default async function TanahJVDetailPage({ params }: { params: Promise<{ 
                       {s.lampiran.map((l: Lampiran) => (
                         <a
                           key={l.id}
-                          href={l.url_fail}
+                          href={safeLampiranHref(l.url_fail)}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="text-xs text-[var(--color-brand)] hover:underline bg-[var(--color-brand-subtle)] px-2 py-1 rounded-full"

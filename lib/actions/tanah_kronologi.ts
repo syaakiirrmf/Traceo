@@ -3,8 +3,9 @@
 import 'server-only'
 
 import { createClient } from '@/lib/supabase/server'
-import { hasPermission } from '@/lib/auth/permissions'
+import { isAllowed } from '@/lib/auth/authorize'
 import { mapLimit } from '@/lib/storage/cloudinary'
+import { isTrustedLampiranUrl } from '@/lib/storage/limits'
 import { format, parseISO } from 'date-fns'
 import { enGB } from 'date-fns/locale'
 
@@ -37,6 +38,8 @@ function fmtArea(n: number | null | undefined) {
 }
 
 async function imageParagraph(docx: Docx, url: string): Promise<import('docx').Paragraph | null> {
+  // Hanya fetch dari Cloudinary — elak SSRF melalui url_fail yang dimasukkan terus.
+  if (!isTrustedLampiranUrl(url)) return null
   const { Paragraph, ImageRun, AlignmentType } = docx
   const { default: sharp } = await import('sharp')
   try {
@@ -99,7 +102,7 @@ export async function generateTanahKronologiDocx(tanahId: string): Promise<Buffe
     .eq('auth_id', authUserId)
     .single()
   if (!peminta || peminta.status === 'tidak_aktif') throw new Error('Access denied')
-  if (!hasPermission(peminta.peranan, 'jana_kronologi')) throw new Error('Access denied')
+  if (!(await isAllowed(peminta, 'jana_kronologi'))) throw new Error('Access denied')
   if (peminta.peranan === 'pegawai_susulan') throw new Error('Access denied')
 
   const [{ data: tanah }, { data: susulan }] = await Promise.all([

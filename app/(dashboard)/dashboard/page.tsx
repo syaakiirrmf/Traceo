@@ -12,10 +12,8 @@ import { ManagerDashboardView } from '@/components/dashboard/views/ManagerDashbo
 import { OfficerDashboardView } from '@/components/dashboard/views/OfficerDashboardView'
 import { ViewerDashboardView } from '@/components/dashboard/views/ViewerDashboardView'
 
-// Revalidate setiap 30s — cukup fresh untuk KPI dashboard tanpa blocking
-// setiap navigasi. Mutasi (edit fasiliti dll.) memanggil revalidatePath
-// supaya cache dibatal serta-merta bila data berubah.
-export const revalidate = 30
+// Tiada `revalidate`: halaman ini membaca cookies (sesi Supabase), jadi ia
+// sentiasa dirender dinamik — `revalidate` tidak memberi kesan.
 
 // Bentuk hasil fetch admin (users/audit) — dikongsi antara nilai kosong
 // segera (bukan-admin) dan hasil sebenar (admin).

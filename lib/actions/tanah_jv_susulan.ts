@@ -3,7 +3,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
-import { hasPermission } from '@/lib/auth/permissions'
+import { isAllowed } from '@/lib/auth/authorize'
 import { uploadFile, deleteFile, getFileType, validateFileBatch, verifyFileSignature, sanitizeFileName, mapLimit } from '@/lib/storage/cloudinary'
 import { rateLimitAction } from '@/lib/ratelimit'
 import { susulanSchema, fd, parseOrThrow } from '@/lib/validation'
@@ -35,7 +35,7 @@ async function getCurrentUser() {
 export async function tambahSusulanTanah(tanahId: string, formData: FormData) {
   const { supabase, userProfile } = await getCurrentUser()
 
-  if (!hasPermission(userProfile.peranan, 'tambah_susulan')) {
+  if (!(await isAllowed(userProfile, 'tambah_susulan'))) {
     throw new Error('Access denied')
   }
 
@@ -156,7 +156,7 @@ export async function tambahSusulanTanah(tanahId: string, formData: FormData) {
 export async function editSusulanTanah(susulanId: string, tanahId: string, formData: FormData) {
   const { supabase, userProfile } = await getCurrentUser()
 
-  if (!hasPermission(userProfile.peranan, 'edit_susulan_sendiri')) {
+  if (!(await isAllowed(userProfile, 'edit_susulan_sendiri'))) {
     throw new Error('Access denied')
   }
 
@@ -218,7 +218,7 @@ export async function lulusSusulanTanah(
 ) {
   const { supabase, userProfile } = await getCurrentUser()
 
-  if (!hasPermission(userProfile.peranan, 'edit_susulan_orang_lain')) {
+  if (!(await isAllowed(userProfile, 'edit_susulan_orang_lain'))) {
     throw new Error('Access denied')
   }
 
@@ -289,7 +289,7 @@ export async function lulusSusulanTanah(
 export async function padamSusulanTanah(susulanId: string, tanahId: string) {
   const { supabase, userProfile } = await getCurrentUser()
 
-  if (!hasPermission(userProfile.peranan, 'padam_susulan')) {
+  if (!(await isAllowed(userProfile, 'padam_susulan'))) {
     throw new Error('Access denied')
   }
 

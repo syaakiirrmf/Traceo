@@ -2,6 +2,15 @@ import { describe, expect, it, vi, beforeEach } from 'vitest'
 import type { Mock } from 'vitest'
 import * as XLSX from 'xlsx'
 
+// Tiada override superadmin dalam ujian — guna matriks peranan statik.
+vi.mock('@/lib/auth/access-control', async () => {
+  const { hasPermission } = await import('@/lib/auth/permissions')
+  return {
+    checkFeatureAccess: async (_id: string, role: string, key: string) =>
+      hasPermission(role as never, key as never),
+  }
+})
+
 vi.mock('@/lib/supabase/server', () => ({
   createClient: vi.fn(),
 }))

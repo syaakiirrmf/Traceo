@@ -19,8 +19,13 @@ Required env (see `.env.example`): `NEXT_PUBLIC_SUPABASE_URL`,
 `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `UPSTASH_*`, `RESEND_API_KEY`,
 `CLOUDINARY_*`, `GEMINI_API_KEY`, `SENTRY_DSN` (+ `NEXT_PUBLIC_SENTRY_DSN`, same value).
 
-Database: apply migrations in order from `supabase/migrations/` (currently `001–021`)
-via Supabase Dashboard → SQL Editor.
+Database: apply migrations in filename order from `supabase/migrations/` (currently `001–039`;
+`026b_bayaran.sql` sits between `026` and `027`; numbers `008` and `017` do not exist)
+via Supabase Dashboard → SQL Editor. For an existing database, apply `038` to pick up the
+`harga_jualan`, `bayaran` RLS and payment-method fixes.
+
+How the system fits together (auth layers, balance formula, follow-up flow, AI, cron):
+`docs/kefahaman-sistem.md`.
 
 ## Scripts
 

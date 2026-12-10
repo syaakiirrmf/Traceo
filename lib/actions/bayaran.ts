@@ -2,7 +2,7 @@
 
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
-import { hasPermission } from '@/lib/auth/permissions'
+import { isAllowed } from '@/lib/auth/authorize'
 import { rateLimitAction } from '@/lib/ratelimit'
 import { bayaranSchema, fd, parseOrThrow } from '@/lib/validation'
 import { invalidateDashboardMetricsCache } from '@/lib/dashboard/metrics'
@@ -29,12 +29,29 @@ async function getCurrentUser() {
   return { supabase, userProfile }
 }
 
+// Pegawai hanya boleh rekod/betulkan bayaran bagi fasiliti yang ditugaskan
+// kepadanya. RLS (migration 038) turut menguatkuasakan ini di DB.
+async function assertPegawaiAssigned(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  userProfile: { id: string; peranan: string },
+  fasilitiId: string
+) {
+  if (userProfile.peranan !== 'pegawai_susulan') return
+  const { data } = await supabase
+    .from('fasiliti_pegawai')
+    .select('fasiliti_id')
+    .eq('fasiliti_id', fasilitiId)
+    .eq('user_id', userProfile.id)
+    .maybeSingle()
+  if (!data) throw new Error('You are not assigned to this facility.')
+}
+
 // ─── Tambah Bayaran ──────────────────────────────────────────────────────────
 
 export async function tambahBayaran(fasilitiId: string, formData: FormData) {
   const { supabase, userProfile } = await getCurrentUser()
 
-  if (!hasPermission(userProfile.peranan, 'tambah_bayaran')) {
+  if (!(await isAllowed(userProfile, 'tambah_bayaran'))) {
     throw new Error('Access denied')
   }
 
@@ -42,6 +59,8 @@ export async function tambahBayaran(fasilitiId: string, formData: FormData) {
   if (!rl.ok) {
     throw new Error(`Too many requests. Please wait ${rl.retryAfterSeconds}s before trying again.`)
   }
+
+  await assertPegawaiAssigned(supabase, userProfile, fasilitiId)
 
   const bayaran = parseOrThrow(bayaranSchema, {
     tarikh_bayar: fd(formData, 'tarikh_bayar'),
@@ -96,7 +115,7 @@ export async function tambahBayaran(fasilitiId: string, formData: FormData) {
 export async function kemaskiniBayaran(bayaranId: string, fasilitiId: string, formData: FormData) {
   const { supabase, userProfile } = await getCurrentUser()
 
-  if (!hasPermission(userProfile.peranan, 'edit_bayaran')) {
+  if (!(await isAllowed(userProfile, 'edit_bayaran'))) {
     throw new Error('Access denied')
   }
 
@@ -128,6 +147,7 @@ export async function kemaskiniBayaran(bayaranId: string, fasilitiId: string, fo
   if (userProfile.peranan === 'pegawai_susulan' && lama.dicatat_oleh !== userProfile.id) {
     throw new Error('You can only edit payments you recorded.')
   }
+  await assertPegawaiAssigned(supabase, userProfile, fasilitiId)
 
   const { error } = await supabase
     .from('bayaran')
@@ -176,7 +196,7 @@ export async function kemaskiniBayaran(bayaranId: string, fasilitiId: string, fo
 export async function padamBayaran(bayaranId: string, fasilitiId: string) {
   const { supabase, userProfile } = await getCurrentUser()
 
-  if (!hasPermission(userProfile.peranan, 'padam_bayaran')) {
+  if (!(await isAllowed(userProfile, 'padam_bayaran'))) {
     throw new Error('Access denied')
   }
 

@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { UserRole } from '@/types'
+import { ilikeOrFilter } from '@/lib/search'
 
 export interface AiUserContext {
   userId: string
@@ -101,11 +102,11 @@ export async function getFasilitiSummary(
 
   if (args.kategori) query = query.eq('kategori', args.kategori)
   if (args.status) query = query.eq('status_fasiliti', args.status)
-  if (args.search) {
-    query = query.or(
-      `nama_peminjam.ilike.%${args.search}%,pembiaya_modal.ilike.%${args.search}%,kod_rujukan.ilike.%${args.search}%`
-    )
-  }
+  const searchFilter = ilikeOrFilter(
+    ['nama_peminjam', 'pembiaya_modal', 'kod_rujukan'],
+    typeof args.search === 'string' ? args.search : null
+  )
+  if (searchFilter) query = query.or(searchFilter)
 
   const { data, error } = await query.order('dicipta_pada', { ascending: false }).limit(limit)
 

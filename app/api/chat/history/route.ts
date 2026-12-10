@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import * as Sentry from '@sentry/nextjs'
 import { createClient } from '@/lib/supabase/server'
-import { hasPermission } from '@/lib/auth/permissions'
+import { isAllowed } from '@/lib/auth/authorize'
 import { rateLimitFailOpen } from '@/lib/ratelimit'
 
 export const runtime = 'nodejs'
@@ -18,7 +18,7 @@ async function getAuthedProfile(supabase: Awaited<ReturnType<typeof createClient
     .single()
   if (!profile) return null
   if (profile.status === 'tidak_aktif') return null
-  if (!hasPermission(profile.peranan, 'lihat_assistant')) return null
+  if (!(await isAllowed(profile, 'lihat_assistant'))) return null
   return profile
 }
 

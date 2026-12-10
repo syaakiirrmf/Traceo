@@ -9,6 +9,7 @@ import { tulisAudit } from '@/lib/audit'
 import * as XLSX from 'xlsx'
 import { effectiveArrears } from '@/lib/arrears'
 import { format } from 'date-fns'
+import { ilikeOrFilter } from '@/lib/search'
 import type { NextRequest } from 'next/server'
 
 const STATUS_LABELS: Record<string, string> = {
@@ -69,12 +70,8 @@ export async function GET(request?: NextRequest) {
     if (kategori && ['jv_syarikat', 'jv_tanah', 'pinjaman_individu'].includes(kategori)) {
       query = query.eq('kategori', kategori)
     }
-    if (q) {
-      const like = `%${q.replace(/[%_,]/g, '')}%`
-      query = query.or(
-        `nama_peminjam.ilike.${like},pembiaya_modal.ilike.${like},kod_rujukan.ilike.${like}`
-      )
-    }
+    const fasilitiOr = ilikeOrFilter(['nama_peminjam', 'pembiaya_modal', 'kod_rujukan'], q)
+    if (fasilitiOr) query = query.or(fasilitiOr)
 
     if (userProfile.peranan === 'pegawai_susulan') {
       const { data: assigned } = await supabase
@@ -111,12 +108,11 @@ export async function GET(request?: NextRequest) {
           )
           .order('dicipta_pada', { ascending: false })
           .limit(EXPORT_LIMIT)
-        if (q) {
-          const like = `%${q.replace(/[%_,]/g, '')}%`
-          tanahQuery = tanahQuery.or(
-            `no_lot.ilike.${like},tempat.ilike.${like},bandar_mukim.ilike.${like},daerah.ilike.${like},negeri.ilike.${like},no_hak_milik.ilike.${like}`
-          )
-        }
+        const tanahOr = ilikeOrFilter(
+          ['no_lot', 'tempat', 'bandar_mukim', 'daerah', 'negeri', 'no_hak_milik'],
+          q
+        )
+        if (tanahOr) tanahQuery = tanahQuery.or(tanahOr)
         const { data: tanah } = await tanahQuery
         tanahRows = (tanah ?? []).map((t) => ({
           'No. Lot': t.no_lot,

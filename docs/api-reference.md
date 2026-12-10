@@ -73,6 +73,12 @@ Constraint (`007`): exactly one of `fasiliti_id` / `tanah_id` must be set.
 
 **log_audit** (`001`, `021`) — `user_id`, `tindakan` (whitelist), `entiti_jenis` (whitelist), `entiti_id` (nullable sejak `021` — eksport agregat tiada satu entiti), `butiran` (JSONB), `tarikh`. Tulis melalui RPC `traceo_audit()` (SECURITY DEFINER).
 
+**bayaran** (`026b`, `036`, `037`, RLS `038`) — payments per facility: `fasiliti_id`, `tarikh_bayar`, `jumlah` (> 0), `jenis` (`modal`/`dividen`/`caj_lewat`/`lain`/`na`), `kaedah_bayaran` (`internet_banking`/`tunai`/`cek`/`lain`), `kaedah_bayaran_lain`, `catatan`, `dicatat_oleh`. Triggers (`034`) recompute the facility balance on every insert/update/delete. RLS: read = admin/pengurus/viewer + assigned officer; insert = admin/pengurus + assigned officer (own `dicatat_oleh`); update = admin/pengurus + officer on own record in an assigned facility; delete = admin/pengurus.
+
+**perbelanjaan** (`026`) — project expenses: `tarikh`, `perkara`, `jumlah_keluar`, `jumlah_bayar`. Does not affect the facility balance.
+
+**fasiliti — financial columns added later:** `cara_selesai` (`022`), waive MD fields (`025`, record only), `dividen_bulanan` / `tempoh_dividen_bulan` / `jumlah_dividen_tempoh` (`032`), `penerima_dividen` JSONB (`033`), `jumlah_bayaran` (`034`). `harga_jualan` is TEXT (`003`, enforced again in `038`). `jumlah_tunggakan_semasa` is maintained by trigger `zz_calculate_facility_balance` (`034`): `max(0, jumlah_pembiayaan + profit − sum(bayaran))`, 0 when `selesai`; profit = `perkongsian_keuntungan` for `jv_tanah`, else `jumlah_dividen_tempoh`.
+
 **tanah_jv** (`004`) — land registry: `negeri`, `daerah`, `bandar_mukim`, `tempat`, `no_lot`, `tarikh_daftar`, `no_hak_milik`, `luas_meter_persegi`, `anggaran_nilaian`, `catatan`, `dicipta_oleh`.
 
 **chat_sesi / chat_mesej** (`013`) — AI assistant conversations, owner-only RLS.
@@ -189,7 +195,8 @@ Server Actions are invoked directly (not HTTP) and also subject to `rateLimitAct
 | Notifications (overdue) | `lib/notifications.ts` |
 | PDF generation | `lib/pdf/kronologiPdfme.ts`, `lib/pdf/tanahKronologiPdfme.ts` |
 | AI functions | `lib/ai/functions.ts` |
-| Migrations | `supabase/migrations/001–021` |
+| Migrations | `supabase/migrations/001–039` (incl. `026b`) |
+| Search filters | `lib/search.ts` → `ilikeOrFilter()` (all `.or()` text search) |
 | Validation (Zod) | `lib/validation.ts` |
 | Audit RPC | `lib/audit.ts` → `traceo_audit()` |
 | API auth helper | `lib/auth/api.ts` → `requireApiUser()` |

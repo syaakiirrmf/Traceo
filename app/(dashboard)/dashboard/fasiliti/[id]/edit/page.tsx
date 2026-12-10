@@ -1,4 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
+import { assertPageAccess } from '@/lib/auth/access-control'
+import type { UserRole } from '@/types'
 import { redirect, notFound } from 'next/navigation'
 import { hasPermission } from '@/lib/auth/permissions'
 import { getSessionUser } from '@/lib/auth/get-user'
@@ -14,6 +16,7 @@ export default async function EditFasilitiPage({ params }: { params: Promise<{ i
   const session = await getSessionUser()
   if (!session) redirect('/login')
   const userProfile = session.userProfile
+  await assertPageAccess(userProfile.id, userProfile.peranan as UserRole, '/dashboard/fasiliti')
 
   if (!hasPermission(userProfile.peranan, 'edit_fasiliti')) {
     redirect('/dashboard/fasiliti')

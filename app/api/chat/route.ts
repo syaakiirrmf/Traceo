@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import * as Sentry from '@sentry/nextjs'
 import { GoogleGenerativeAI, type Content } from '@google/generative-ai'
 import { createClient } from '@/lib/supabase/server'
-import { hasPermission } from '@/lib/auth/permissions'
+import { isAllowed } from '@/lib/auth/authorize'
 import { rateLimitFailOpen, parseClientIp } from '@/lib/ratelimit'
 import { toolDeclarations, SYSTEM_PROMPT, AI_ROLE_SCOPE } from '@/lib/ai/tools'
 import { dispatchAiTool, type AiUserContext } from '@/lib/ai/functions'
@@ -70,7 +70,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Account is disabled.' }, { status: 403 })
   }
 
-  if (!hasPermission(profile.peranan, 'lihat_assistant')) {
+  if (!(await isAllowed(profile, 'lihat_assistant'))) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
   }
 

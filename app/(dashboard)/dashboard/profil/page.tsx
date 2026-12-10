@@ -117,7 +117,8 @@ export default async function ProfilPage({
               name="kata_laluan"
               required
               minLength={8}
-              placeholder="Minimum 8 characters"
+              placeholder="Min. 8 characters, upper & lower case, number"
+              autoComplete="new-password"
               className="w-full h-10 px-3.5 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] text-sm focus:outline-none focus:border-[var(--color-brand)] focus:ring-2 focus:ring-[var(--color-brand)]/15 transition-colors"
             />
           </div>

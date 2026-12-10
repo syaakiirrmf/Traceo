@@ -3,7 +3,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
-import { hasPermission } from '@/lib/auth/permissions'
+import { isAllowed } from '@/lib/auth/authorize'
 import { uploadFile, deleteFile, getFileType, validateFileBatch, verifyFileSignature, sanitizeFileName, mapLimit } from '@/lib/storage/cloudinary'
 import { rateLimitAction } from '@/lib/ratelimit'
 import { susulanSchema, fd, parseOrThrow } from '@/lib/validation'
@@ -64,7 +64,7 @@ async function notifyNewSusulan(
 export async function tambahSusulan(fasilitiId: string, formData: FormData) {
   const { supabase, userProfile } = await getCurrentUser()
 
-  if (!hasPermission(userProfile.peranan, 'tambah_susulan')) {
+  if (!(await isAllowed(userProfile, 'tambah_susulan'))) {
     throw new Error('Access denied')
   }
 
@@ -196,7 +196,7 @@ export async function tambahSusulan(fasilitiId: string, formData: FormData) {
 export async function editSusulan(susulanId: string, fasilitiId: string, formData: FormData) {
   const { supabase, userProfile } = await getCurrentUser()
 
-  if (!hasPermission(userProfile.peranan, 'edit_susulan_sendiri')) {
+  if (!(await isAllowed(userProfile, 'edit_susulan_sendiri'))) {
     throw new Error('Access denied')
   }
 
@@ -270,7 +270,7 @@ export async function lulusSusulan(
 ) {
   const { supabase, userProfile } = await getCurrentUser()
 
-  if (!hasPermission(userProfile.peranan, 'edit_susulan_orang_lain')) {
+  if (!(await isAllowed(userProfile, 'edit_susulan_orang_lain'))) {
     throw new Error('Access denied')
   }
 
@@ -381,7 +381,7 @@ async function notifyApproval(
 export async function padamSusulan(susulanId: string, fasilitiId: string) {
   const { supabase, userProfile } = await getCurrentUser()
 
-  if (!hasPermission(userProfile.peranan, 'padam_susulan')) {
+  if (!(await isAllowed(userProfile, 'padam_susulan'))) {
     throw new Error('Access denied')
   }
 
@@ -442,7 +442,7 @@ export async function padamSusulan(susulanId: string, fasilitiId: string) {
 export async function tambahLampiranSusulan(susulanId: string, returnPath: string, formData: FormData) {
   const { supabase, userProfile } = await getCurrentUser()
 
-  if (!hasPermission(userProfile.peranan, 'tambah_susulan')) {
+  if (!(await isAllowed(userProfile, 'tambah_susulan'))) {
     throw new Error('Access denied')
   }
 
@@ -545,7 +545,7 @@ export async function tambahLampiranSusulan(susulanId: string, returnPath: strin
 export async function padamLampiran(lampiranId: string, returnPath: string) {
   const { supabase, userProfile } = await getCurrentUser()
 
-  if (!hasPermission(userProfile.peranan, 'edit_susulan_orang_lain')) {
+  if (!(await isAllowed(userProfile, 'edit_susulan_orang_lain'))) {
     throw new Error('Access denied')
   }
 

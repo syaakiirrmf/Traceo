@@ -25,13 +25,13 @@ const nextConfig: NextConfig = {
   experimental: {
     // staleTimes: cache router payload di client side.
     //
-    // dynamic: 120s — pages yang guna force-dynamic (auth API etc.) disimpan
-    //          120s dalam client router cache. Navigate balik = instant.
+    // dynamic: 120s — semua page dashboard dirender dinamik (baca cookies
+    //          sesi), jadi nilai inilah yang terpakai: page yang sudah
+    //          dilawati disimpan 120s dalam client router cache. Navigate
+    //          balik = instant. Lawatan pertama tetap ke server.
     //
-    // static:  180s — pages dengan revalidate=30 (dashboard, fasiliti, summary
-    //          dll.) disimpan 3 minit dalam client router. Navigate balik ke
-    //          mana-mana page ini = served terus dari cache, tiada roundtrip ke
-    //          server langsung. Cache bust serta-merta bila revalidatePath dipanggil.
+    // static:  180s — hanya untuk page prerender (/, /login) atau Link
+    //          dengan prefetch={true}.
     staleTimes: {
       dynamic: 120,
       static: 180,

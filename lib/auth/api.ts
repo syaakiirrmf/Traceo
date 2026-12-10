@@ -2,7 +2,8 @@ import 'server-only'
 
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
-import { hasPermission, type Permission } from '@/lib/auth/permissions'
+import { type Permission } from '@/lib/auth/permissions'
+import { isAllowed } from '@/lib/auth/authorize'
 
 export interface ApiProfile {
   id: string
@@ -45,7 +46,7 @@ export async function requireApiUser(
     await supabase.auth.signOut()
     return { error: NextResponse.json({ error: 'Account is disabled.' }, { status: 403 }) }
   }
-  if (permission && !hasPermission(profile.peranan, permission)) {
+  if (permission && !(await isAllowed(profile, permission))) {
     return { error: NextResponse.json({ error: 'Forbidden' }, { status: 403 }) }
   }
   return { supabase, profile: profile as ApiProfile, authId: authUserId }

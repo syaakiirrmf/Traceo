@@ -5,7 +5,7 @@ import { jumlahDividen } from '@/lib/dividen'
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
-import { hasPermission } from '@/lib/auth/permissions'
+import { isAllowed } from '@/lib/auth/authorize'
 import { rateLimitAction } from '@/lib/ratelimit'
 import {
   fasilitiSchema,
@@ -138,7 +138,7 @@ async function notifyOverdue(
 export async function tambahFasiliti(formData: FormData) {
   const { supabase, userProfile } = await getCurrentUser()
 
-  if (!hasPermission(userProfile.peranan, 'tambah_fasiliti')) {
+  if (!(await isAllowed(userProfile, 'tambah_fasiliti'))) {
     throw new Error('Access denied')
   }
 
@@ -175,7 +175,7 @@ export async function tambahFasiliti(formData: FormData) {
 export async function editFasiliti(fasilitiId: string, formData: FormData) {
   const { supabase, userProfile } = await getCurrentUser()
 
-  if (!hasPermission(userProfile.peranan, 'edit_fasiliti')) {
+  if (!(await isAllowed(userProfile, 'edit_fasiliti'))) {
     throw new Error('Access denied')
   }
 
@@ -246,8 +246,9 @@ export async function editFasiliti(fasilitiId: string, formData: FormData) {
 
   if (error) throw new Error(`Failed to update: ${error.message}`)
 
-  // Notify the admin/manager team when a facility becomes overdue
-  if (payload.status_fasiliti === 'tertunggak') {
+  // Notify the admin/manager team only when a facility BECOMES overdue —
+  // editing a facility that is already tertunggak must not re-send the email.
+  if (payload.status_fasiliti === 'tertunggak' && sebelum.status_fasiliti !== 'tertunggak') {
     notifyOverdue(supabase, fasilitiId)
   }
 
@@ -262,7 +263,7 @@ export async function editFasiliti(fasilitiId: string, formData: FormData) {
 export async function padamFasiliti(fasilitiId: string) {
   const { supabase, userProfile } = await getCurrentUser()
 
-  if (!hasPermission(userProfile.peranan, 'padam_fasiliti')) {
+  if (!(await isAllowed(userProfile, 'padam_fasiliti'))) {
     throw new Error('Access denied')
   }
 
@@ -314,7 +315,7 @@ export async function padamFasiliti(fasilitiId: string) {
 export async function settleViaAsset(fasilitiId: string, formData: FormData) {
   const { supabase, userProfile } = await getCurrentUser()
 
-  if (!hasPermission(userProfile.peranan, 'edit_fasiliti')) {
+  if (!(await isAllowed(userProfile, 'edit_fasiliti'))) {
     throw new Error('Access denied')
   }
 
@@ -370,7 +371,7 @@ export async function settleViaAsset(fasilitiId: string, formData: FormData) {
 export async function kemaskiniPegawaiFasiliti(fasilitiId: string, pegawaiIds: string[]) {
   const { supabase, userProfile } = await getCurrentUser()
 
-  if (!hasPermission(userProfile.peranan, 'edit_fasiliti')) {
+  if (!(await isAllowed(userProfile, 'edit_fasiliti'))) {
     throw new Error('Access denied')
   }
 
@@ -417,7 +418,7 @@ export async function senaraiPegawai(): Promise<
 > {
   const { supabase, userProfile } = await getCurrentUser()
 
-  if (!hasPermission(userProfile.peranan, 'edit_fasiliti')) {
+  if (!(await isAllowed(userProfile, 'edit_fasiliti'))) {
     throw new Error('Access denied')
   }
 

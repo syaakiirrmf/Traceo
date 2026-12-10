@@ -18,7 +18,6 @@ import {
   Check,
   Landmark,
   Banknote,
-  Calculator,
 } from 'lucide-react'
 
 const KATEGORI_OPTIONS = [

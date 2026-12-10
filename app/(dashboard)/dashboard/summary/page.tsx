@@ -10,7 +10,6 @@ import type { Metadata } from 'next'
 import type { UserRole } from '@/types'
 
 export const metadata: Metadata = { title: 'Summary — JV' }
-export const revalidate = 30
 
 export default async function SummaryIndexPage() {
   const supabase = await createClient()

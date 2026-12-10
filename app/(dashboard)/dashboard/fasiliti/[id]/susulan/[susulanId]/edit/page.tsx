@@ -1,3 +1,6 @@
+import { safeLampiranHref } from '@/lib/storage/limits'
+import { assertPageAccess } from '@/lib/auth/access-control'
+import type { UserRole } from '@/types'
 import { createClient } from '@/lib/supabase/server'
 import { redirect, notFound } from 'next/navigation'
 import { editSusulan, tambahLampiranSusulan, padamLampiran } from '@/lib/actions/susulan'
@@ -23,6 +26,7 @@ export default async function EditSusulanPage({
   const session = await getSessionUser()
   if (!session) redirect('/login')
   const userProfile = session.userProfile
+  await assertPageAccess(userProfile.id, userProfile.peranan as UserRole, '/dashboard/fasiliti')
 
   const { data: susulan } = await supabase
     .from('susulan')
@@ -128,7 +132,7 @@ export default async function EditSusulanPage({
                 className="flex items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] px-3 py-2"
               >
                 <a
-                  href={l.url_fail}
+                  href={safeLampiranHref(l.url_fail)}
                   target="_blank"
                   rel="noreferrer"
                   className="text-xs text-[var(--color-brand)] hover:underline truncate flex items-center gap-1.5 min-w-0"

@@ -3,7 +3,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
-import { hasPermission } from '@/lib/auth/permissions'
+import { isAllowed } from '@/lib/auth/authorize'
 import { rateLimitAction } from '@/lib/ratelimit'
 import { tanahSchema, fd, parseOrThrow } from '@/lib/validation'
 import { buildPerubahan, TANAH_DIFF_FIELDS } from '@/lib/audit-describe'
@@ -34,7 +34,7 @@ async function getCurrentUser() {
 export async function tambahTanahJV(formData: FormData) {
   const { supabase, userProfile } = await getCurrentUser()
 
-  if (!hasPermission(userProfile.peranan, 'tambah_fasiliti')) {
+  if (!(await isAllowed(userProfile, 'tambah_fasiliti'))) {
     throw new Error('Access denied')
   }
 
@@ -82,7 +82,7 @@ export async function tambahTanahJV(formData: FormData) {
 export async function editTanahJV(tanahId: string, formData: FormData) {
   const { supabase, userProfile } = await getCurrentUser()
 
-  if (!hasPermission(userProfile.peranan, 'edit_fasiliti')) {
+  if (!(await isAllowed(userProfile, 'edit_fasiliti'))) {
     throw new Error('Access denied')
   }
 
@@ -148,7 +148,7 @@ export async function editTanahJV(tanahId: string, formData: FormData) {
 export async function padamTanahJV(tanahId: string) {
   const { supabase, userProfile } = await getCurrentUser()
 
-  if (!hasPermission(userProfile.peranan, 'padam_fasiliti')) {
+  if (!(await isAllowed(userProfile, 'padam_fasiliti'))) {
     throw new Error('Access denied')
   }
 

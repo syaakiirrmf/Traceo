@@ -1,4 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
+import { assertPageAccess } from '@/lib/auth/access-control'
+import type { UserRole } from '@/types'
 import { redirect } from 'next/navigation'
 import { tambahSusulan } from '@/lib/actions/susulan'
 import { getSessionUser } from '@/lib/auth/get-user'
@@ -17,6 +19,7 @@ export default async function TambahSusulanPage({ params }: { params: Promise<{ 
   const session = await getSessionUser()
   if (!session) redirect('/login')
   const userProfile = session.userProfile
+  await assertPageAccess(userProfile.id, userProfile.peranan as UserRole, '/dashboard/fasiliti')
 
   const { data: fasiliti } = await supabase
     .from('fasiliti')

@@ -2,7 +2,7 @@
 
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
-import { hasPermission } from '@/lib/auth/permissions'
+import { isAllowed } from '@/lib/auth/authorize'
 import { rateLimitAction } from '@/lib/ratelimit'
 import { perbelanjaanSchema, fd, parseOrThrow } from '@/lib/validation'
 import { tulisAudit } from '@/lib/audit'
@@ -33,7 +33,7 @@ async function getCurrentUser() {
 export async function tambahPerbelanjaan(fasilitiId: string, formData: FormData) {
   const { supabase, userProfile } = await getCurrentUser()
 
-  if (!hasPermission(userProfile.peranan, 'tambah_perbelanjaan')) {
+  if (!(await isAllowed(userProfile, 'tambah_perbelanjaan'))) {
     throw new Error('Access denied')
   }
 
@@ -93,7 +93,7 @@ export async function kemaskiniPerbelanjaan(
 ) {
   const { supabase, userProfile } = await getCurrentUser()
 
-  if (!hasPermission(userProfile.peranan, 'edit_perbelanjaan')) {
+  if (!(await isAllowed(userProfile, 'edit_perbelanjaan'))) {
     throw new Error('Access denied')
   }
 
@@ -166,7 +166,7 @@ export async function kemaskiniPerbelanjaan(
 export async function padamPerbelanjaan(perbelanjaanId: string, fasilitiId: string) {
   const { supabase, userProfile } = await getCurrentUser()
 
-  if (!hasPermission(userProfile.peranan, 'padam_perbelanjaan')) {
+  if (!(await isAllowed(userProfile, 'padam_perbelanjaan'))) {
     throw new Error('Access denied')
   }
 

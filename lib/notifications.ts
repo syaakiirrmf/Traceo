@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { UserRole } from '@/types'
 import { differenceInCalendarDays } from 'date-fns'
-import { cacheGet, cacheSet } from '@/lib/cache'
+import { cacheGet, cacheSetInBackground } from '@/lib/cache'
 
 export interface SusulanNotification {
   id: string
@@ -75,6 +75,6 @@ export async function getSusulanNotifications(
     }
   })
 
-  await cacheSet(cacheKey, notifications, NOTIFICATIONS_TTL_SECONDS)
+  cacheSetInBackground(cacheKey, notifications, NOTIFICATIONS_TTL_SECONDS)
   return notifications
 }

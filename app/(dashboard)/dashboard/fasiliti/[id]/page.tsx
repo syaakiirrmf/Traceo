@@ -1,3 +1,6 @@
+import { safeLampiranHref } from '@/lib/storage/limits'
+import { assertPageAccess } from '@/lib/auth/access-control'
+import type { UserRole } from '@/types'
 import { DividenBreakdown } from '@/components/fasiliti/DividenBreakdown'
 import { cache } from 'react'
 import { createClient } from '@/lib/supabase/server'
@@ -64,7 +67,13 @@ const BAYARAN_KAEDAH_LABELS = {
 // memastikan baris fasiliti hanya difetch sekali (bukan dua roundtrip DB).
 const getFasilitiForPage = cache(async (id: string) => {
   const supabase = await createClient()
-  const { data } = await supabase.from('fasiliti').select('*').eq('id', id).single()
+  // Nama perekod waiver MD di-embed (hint ikut kolum waive_md_oleh) — sebelum
+  // ini satu query users berasingan SELEPAS semua data siap.
+  const { data } = await supabase
+    .from('fasiliti')
+    .select('*, waive_md_oleh_user:users!waive_md_oleh(nama)')
+    .eq('id', id)
+    .single()
   return data
 })
 
@@ -88,18 +97,25 @@ export default async function FasilitiDetailPage({ params }: { params: Promise<{
   const session = await getSessionUser()
   if (!session) redirect('/login')
   const userProfile = session.userProfile
+  await assertPageAccess(userProfile.id, userProfile.peranan as UserRole, '/dashboard/fasiliti')
 
   // ─── Role-based facility access guard ────────────────────────────────────────
-  // Pegawai Susulan can ONLY access facilities assigned to them
-  if (userProfile.peranan === 'pegawai_susulan') {
-    const { data: assignment } = await supabase
-      .from('fasiliti_pegawai')
-      .select('fasiliti_id')
-      .eq('fasiliti_id', id)
-      .eq('user_id', userProfile.id)
-      .maybeSingle()
-    if (!assignment) redirect('/dashboard/fasiliti')
-  }
+  // Pegawai Susulan can ONLY access facilities assigned to them.
+  // Semakan dijalankan serentak dengan fetch data di bawah (bukan gelombang
+  // berasingan). Data tetap dibaca di bawah RLS pengguna, dan redirect berlaku
+  // sebelum apa-apa dirender.
+  const assignmentPromise =
+    userProfile.peranan === 'pegawai_susulan'
+      ? (async () => {
+          const { data } = await supabase
+            .from('fasiliti_pegawai')
+            .select('fasiliti_id')
+            .eq('fasiliti_id', id)
+            .eq('user_id', userProfile.id)
+            .maybeSingle()
+          return data !== null
+        })()
+      : Promise.resolve(true)
 
   // Fetch fasiliti + susulan + bayaran + pegawai assigned in parallel.
   // Timeline dihadkan 200 rekod terkini (susulan lama kekal dalam kronologi penuh).
@@ -107,12 +123,14 @@ export default async function FasilitiDetailPage({ params }: { params: Promise<{
   // di-join terus dalam query susulan supaya tiada wave query kedua selepas ini.
   const SUSULAN_LIMIT = 200
   const [
+    isAssigned,
     fasiliti,
     { data: susulanRows },
     { data: assignedPegawaiRows },
     { data: bayaranRows },
     { data: belanjaRows },
   ] = await Promise.all([
+    assignmentPromise,
     getFasilitiForPage(id),
     supabase
       .from('susulan')
@@ -136,6 +154,7 @@ export default async function FasilitiDetailPage({ params }: { params: Promise<{
       .order('tarikh', { ascending: false }),
   ])
 
+  if (!isAssigned) redirect('/dashboard/fasiliti')
   if (!fasiliti) notFound()
 
   const susulan = susulanRows ?? []
@@ -169,17 +188,9 @@ export default async function FasilitiDetailPage({ params }: { params: Promise<{
   const totalBayarBelanja = belanjaList.reduce((s, b) => s + (Number(b.jumlah_bayar) || 0), 0)
   const bakiTuntut = totalKeluar - totalBayarBelanja
 
-  // Nama perekod waiver MD (jika ada) — query ringan single row, hanya bila
-  // rekod ini ada waiver. Tanpa join dalam query utama supaya senarai kekal laju.
-  let waiveOlehNama: string | null = null
-  if (fasiliti.waive_md_oleh) {
-    const { data: waiveUser } = await supabase
-      .from('users')
-      .select('nama')
-      .eq('id', fasiliti.waive_md_oleh)
-      .single()
-    waiveOlehNama = (waiveUser as { nama?: string } | null)?.nama ?? null
-  }
+  // Nama perekod waiver MD (jika ada) — sudah di-embed dalam getFasilitiForPage.
+  const waiveOlehNama =
+    (fasiliti.waive_md_oleh_user as { nama?: string } | null)?.nama ?? null
 
   // NOTA prestasi (No.3c): senarai pegawai TIDAK difetch di sini lagi —
   // AssignPegawaiModal ambil sendiri bila dibuka. Jimat 1 query setiap
@@ -226,7 +237,7 @@ export default async function FasilitiDetailPage({ params }: { params: Promise<{
             {Number(fasiliti.jumlah_waive_md) > 0 && (
               <span
                 className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/30"
-                title={`Waived by MD: ${formatCurrency(Number(fasiliti.jumlah_waive_md))} — deducted from arrears balance`}
+                title={`Waived by MD: ${formatCurrency(Number(fasiliti.jumlah_waive_md))} — recorded only, not deducted from the arrears balance`}
               >
                 Waived by MD · {formatCurrency(Number(fasiliti.jumlah_waive_md))}
               </span>
@@ -843,7 +854,7 @@ export default async function FasilitiDetailPage({ params }: { params: Promise<{
                       {s.lampiran.map((l: Lampiran) => (
                         <a
                           key={l.id}
-                          href={l.url_fail}
+                          href={safeLampiranHref(l.url_fail)}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="text-xs text-[var(--color-brand)] hover:underline bg-[var(--color-brand-subtle)] px-2 py-1 rounded-full"

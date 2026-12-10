@@ -1,4 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
+import { assertPageAccess } from '@/lib/auth/access-control'
+import type { UserRole } from '@/types'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import { ArrowLeft, Plus } from 'lucide-react'
@@ -10,13 +12,13 @@ import { getSessionUser } from '@/lib/auth/get-user'
 import type { Metadata } from 'next'
 
 export const metadata: Metadata = { title: 'Land JV — Land Joint Venture' }
-export const revalidate = 30
 
 export default async function SummaryJV2Page() {
   const supabase = await createClient()
   const session = await getSessionUser()
   if (!session) redirect('/login')
   const userProfile = session.userProfile
+  await assertPageAccess(userProfile.id, userProfile.peranan as UserRole, '/dashboard/summary/jv2')
 
   const { data: fasiliti } = await supabase
     .from('fasiliti')

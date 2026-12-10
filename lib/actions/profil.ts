@@ -6,6 +6,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { rateLimitAction } from '@/lib/ratelimit'
 import { tulisAudit } from '@/lib/audit'
+import { assertPasswordAcceptable } from '@/lib/auth/password'
 
 export async function kemaskiniProfil(formData: FormData) {
   const supabase = await createClient()
@@ -103,12 +104,16 @@ export async function tukarKataLaluan(formData: FormData) {
     throw new Error('Current password is required')
   }
 
-  if (!kataLalauan || kataLalauan.length < 8) {
-    throw new Error('Password must be at least 8 characters')
+  if (!kataLalauan) {
+    throw new Error('Password is required')
   }
   if (kataLalauan !== sahkan) {
     throw new Error('Passwords do not match')
   }
+  if (kataLalauan === kataLaluanSemasa) {
+    throw new Error('New password must be different from the current password')
+  }
+  await assertPasswordAcceptable(kataLalauan)
 
   // Sahkan kata laluan semasa sebelum benarkan tukar (halang takeover sesi).
   if (statusRow?.emel) {

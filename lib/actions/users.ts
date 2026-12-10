@@ -1,41 +1,13 @@
 'use server'
 
-import { createHash } from 'crypto'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { revalidatePath } from 'next/cache'
-import { hasPermission } from '@/lib/auth/permissions'
+import { isAllowed } from '@/lib/auth/authorize'
 import { rateLimitAction } from '@/lib/ratelimit'
-import { ciptaPenggunaSchema, fd, parseOrThrow } from '@/lib/validation'
+import { ciptaPenggunaSchema, fd, parseOrThrow, perananSchema } from '@/lib/validation'
 import { buildPerubahan, USER_DIFF_FIELDS } from '@/lib/audit-describe'
-
-const PASSWORD_MIN_LENGTH = 8
-
-function validatePasswordStrength(password: string) {
-  if (password.length < PASSWORD_MIN_LENGTH) {
-    return `Password must be at least ${PASSWORD_MIN_LENGTH} characters.`
-  }
-  if (!/[a-z]/.test(password) || !/[A-Z]/.test(password) || !/[0-9]/.test(password)) {
-    return 'Password must contain uppercase letters, lowercase letters and numbers.'
-  }
-  return null
-}
-
-async function isPasswordCompromised(password: string): Promise<boolean> {
-  const sha1 = createHash('sha1').update(password).digest('hex').toUpperCase()
-  const prefix = sha1.slice(0, 5)
-  const suffix = sha1.slice(5)
-  try {
-    const res = await fetch(`https://api.pwnedpasswords.com/range/${prefix}`, {
-      signal: AbortSignal.timeout(4000),
-    })
-    if (!res.ok) return false
-    const body = await res.text()
-    return body.split('\n').some((line) => line.trim().startsWith(suffix + ':'))
-  } catch {
-    return false
-  }
-}
+import { assertPasswordAcceptable } from '@/lib/auth/password'
 
 async function getCurrentUser() {
   const supabase = await createClient()
@@ -59,7 +31,7 @@ async function getCurrentUser() {
 
 export async function tambahUser(formData: FormData) {
   const { supabase, userProfile } = await getCurrentUser()
-  if (!hasPermission(userProfile.peranan, 'urus_pengguna')) throw new Error('Access denied')
+  if (!(await isAllowed(userProfile, 'urus_pengguna'))) throw new Error('Access denied')
 
   const rl = await rateLimitAction('users_tambah', 10, 60, userProfile.id)
   if (!rl.ok) {
@@ -77,13 +49,7 @@ export async function tambahUser(formData: FormData) {
   const kataLaluan = fd(formData, 'kata_laluan') ?? ''
   if (!kataLaluan) throw new Error('Password is required')
 
-  const passwordError = validatePasswordStrength(kataLaluan)
-  if (passwordError) throw new Error(passwordError)
-  if (await isPasswordCompromised(kataLaluan)) {
-    throw new Error(
-      'This password has been exposed in a public data breach. Please choose another password.'
-    )
-  }
+  await assertPasswordAcceptable(kataLaluan)
 
   const adminClient = createAdminClient()
 
@@ -121,7 +87,7 @@ export async function tambahUser(formData: FormData) {
 
 export async function kemaskiniUser(userId: string, formData: FormData) {
   const { supabase, userProfile } = await getCurrentUser()
-  if (!hasPermission(userProfile.peranan, 'urus_pengguna')) throw new Error('Access denied')
+  if (!(await isAllowed(userProfile, 'urus_pengguna'))) throw new Error('Access denied')
 
   const rl = await rateLimitAction('users_kemaskini', 20, 60, userProfile.id)
   if (!rl.ok) {
@@ -166,13 +132,7 @@ export async function kemaskiniUser(userId: string, formData: FormData) {
   // Validate password before touching anything (both legacy & existing flows)
   if (kataLaluan) {
     if (kataLaluan !== sahkan) throw new Error('Passwords do not match')
-    const passwordError = validatePasswordStrength(kataLaluan)
-    if (passwordError) throw new Error(passwordError)
-    if (await isPasswordCompromised(kataLaluan)) {
-      throw new Error(
-        'This password has been exposed in a public data breach. Please choose another password.'
-      )
-    }
+    await assertPasswordAcceptable(kataLaluan)
   }
 
   // ── Legacy account: no Supabase Auth identity yet (auth_id is NULL) ──────
@@ -253,7 +213,7 @@ export async function kemaskiniUser(userId: string, formData: FormData) {
 
 export async function toggleUserStatus(userId: string, statusSemasa: string) {
   const { supabase, userProfile } = await getCurrentUser()
-  if (!hasPermission(userProfile.peranan, 'urus_pengguna')) throw new Error('Access denied')
+  if (!(await isAllowed(userProfile, 'urus_pengguna'))) throw new Error('Access denied')
 
   const rl = await rateLimitAction('users_status', 30, 60, userProfile.id)
   if (!rl.ok) {
@@ -280,12 +240,20 @@ export async function toggleUserStatus(userId: string, statusSemasa: string) {
 
   if (error) throw new Error(`Failed to update status: ${error.message}`)
 
-  // Revoke semua sesi bila akaun dinyahaktifkan (jangan biar JWT lama hidup).
-  if (statusBaharu === 'tidak_aktif' && target?.auth_id) {
-    try {
-      await adminClient.auth.admin.signOut(target.auth_id)
-    } catch (err) {
-      console.error('[toggleUserStatus signOut]', err)
+  // Nyahaktif → ban identiti Supabase Auth supaya refresh token & login
+  // ditolak (auth.admin.signOut() menerima JWT, bukan user id, jadi tidak
+  // boleh digunakan di sini). Aktif semula → tarik balik ban.
+  // RLS juga menolak akaun tidak_aktif (migration 039) walaupun token lama
+  // masih sah sehingga tamat tempoh.
+  if (target?.auth_id) {
+    const { error: banError } = await adminClient.auth.admin.updateUserById(target.auth_id, {
+      ban_duration: statusBaharu === 'tidak_aktif' ? '876000h' : 'none',
+    })
+    if (banError) {
+      console.error('[toggleUserStatus ban]', banError)
+      if (statusBaharu === 'aktif') {
+        throw new Error(`Status updated, but the login block could not be lifted: ${banError.message}`)
+      }
     }
   }
 
@@ -296,7 +264,7 @@ export async function toggleUserStatus(userId: string, statusSemasa: string) {
 
 export async function kemaskiniPeranan(userId: string, perananBaharu: string) {
   const { supabase, userProfile } = await getCurrentUser()
-  if (!hasPermission(userProfile.peranan, 'urus_pengguna')) throw new Error('Access denied')
+  if (!(await isAllowed(userProfile, 'urus_pengguna'))) throw new Error('Access denied')
 
   const rl = await rateLimitAction('users_peranan', 30, 60, userProfile.id)
   if (!rl.ok) {
@@ -305,10 +273,14 @@ export async function kemaskiniPeranan(userId: string, perananBaharu: string) {
     )
   }
 
+  // Peranan yang boleh diberi dari app (superadmin TIDAK termasuk — DB juga
+  // menyekat admin daripada memberi/mengubah superadmin, migration 039).
+  const peranan = parseOrThrow(perananSchema, perananBaharu)
+
   // Atomic: update role + audit in a single transaction
   const { error } = await supabase.rpc('traceo_kemaskini_peranan', {
     p_id: userId,
-    p_peranan: perananBaharu,
+    p_peranan: peranan,
   })
 
   if (error) throw new Error(`Failed to update role: ${error.message}`)

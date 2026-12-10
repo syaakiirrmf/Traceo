@@ -3,7 +3,7 @@ import 'server-only'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { MonthlyTrendPoint } from '@/components/dashboard/DashboardCharts'
 import { effectiveArrears } from '@/lib/arrears'
-import { cacheGet, cacheSet, cacheDelByPrefix } from '@/lib/cache'
+import { cacheGet, cacheSetInBackground, cacheDelByPrefix } from '@/lib/cache'
 import type { UserRole } from '@/types'
 import type {
   DashboardMetrics,
@@ -347,6 +347,6 @@ export async function getDashboardMetrics(
     metrics = await computeFromRows(supabase, kategori)
   }
 
-  await cacheSet(key, metrics, METRICS_TTL_SECONDS)
+  cacheSetInBackground(key, metrics, METRICS_TTL_SECONDS)
   return metrics
 }

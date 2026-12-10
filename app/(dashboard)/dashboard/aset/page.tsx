@@ -9,6 +9,7 @@ import { getSessionUser } from '@/lib/auth/get-user'
 import { PageAccessGuard } from '@/components/ui/PageAccessGuard'
 import type { Metadata } from 'next'
 import type { UserRole } from '@/types'
+import { ilikeOrFilter } from '@/lib/search'
 
 export const metadata: Metadata = { title: 'Assets — Settled via Asset' }
 
@@ -64,11 +65,11 @@ export default async function AsetPage({ searchParams }: { searchParams: Promise
     .order('dikemaskini_pada', { ascending: false })
 
   if (assignedIds !== null) query = query.in('id', assignedIds)
-  if (q) {
-    query = query.or(
-      `kod_rujukan.ilike.%${q}%,nama_peminjam.ilike.%${q}%,pembiaya_modal.ilike.%${q}%,penama_aset.ilike.%${q}%`
-    )
-  }
+  const fasilitiOr = ilikeOrFilter(
+    ['kod_rujukan', 'nama_peminjam', 'pembiaya_modal', 'penama_aset'],
+    q
+  )
+  if (fasilitiOr) query = query.or(fasilitiOr)
 
   const { data } = await query
 
@@ -80,12 +81,8 @@ export default async function AsetPage({ searchParams }: { searchParams: Promise
       'id, no_lot, tempat, bandar_mukim, daerah, negeri, luas_meter_persegi, anggaran_nilaian'
     )
     .order('no_lot', { ascending: true })
-  if (q) {
-    const like = `%${q.replace(/[%_,]/g, '')}%`
-    tanahQuery = tanahQuery.or(
-      `no_lot.ilike.${like},tempat.ilike.${like},bandar_mukim.ilike.${like},daerah.ilike.${like},negeri.ilike.${like}`
-    )
-  }
+  const tanahOr = ilikeOrFilter(['no_lot', 'tempat', 'bandar_mukim', 'daerah', 'negeri'], q)
+  if (tanahOr) tanahQuery = tanahQuery.or(tanahOr)
   const { data: tanahData } = await tanahQuery
   const tanahRows = (tanahData ?? []) as Array<{
     id: string

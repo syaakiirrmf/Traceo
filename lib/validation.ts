@@ -274,10 +274,13 @@ export type TanahInput = z.infer<typeof tanahSchema>
 
 // ─── Pengguna ────────────────────────────────────────────────────────────────
 
+/** Peranan yang boleh diberi dari app — superadmin sengaja tidak termasuk. */
+export const perananSchema = z.enum(PERANAN, 'Invalid role')
+
 export const ciptaPenggunaSchema = z.object({
   emel: z.email('Invalid email').max(200),
   nama: z.string().trim().min(3, 'Name must be at least 3 characters').max(200),
-  peranan: z.enum(PERANAN, 'Invalid role'),
+  peranan: perananSchema,
 })
 
 export const kemaskiniPenggunaSchema = ciptaPenggunaSchema.extend({ id: uuid })

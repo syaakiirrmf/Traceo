@@ -91,8 +91,9 @@ export async function sendEmail({ to, subject, html }: SendInput): Promise<void>
       })
       return
     } catch (err) {
+      // Jangan hilangkan emel senyap — cuba Resend jika dikonfigurasi.
       console.error('[email] gmail send threw:', err instanceof Error ? err.message : err)
-      return
+      if (!resend) return
     }
   }
 

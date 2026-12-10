@@ -1,5 +1,6 @@
 import 'server-only'
 
+import { after } from 'next/server'
 import { getRedis } from '@/lib/redis'
 
 // Cache data aplikasi di Upstash (dikongsi merentas instance/serverless).
@@ -29,6 +30,22 @@ export async function cacheSet<T>(key: string, value: T, ttlSeconds: number): Pr
     await client.set(ns(key), value, { ex: ttlSeconds })
   } catch (err) {
     console.warn('[cache] set failed:', key, err instanceof Error ? err.message : err)
+  }
+}
+
+/**
+ * Tulis cache tanpa menahan render/response. Pada cache miss, corak lama
+ * `await cacheGet` -> query -> `await cacheSet` menambah satu round-trip
+ * Upstash pada laluan kritikal; di sini SET dijadualkan selepas response
+ * melalui `after()`. Di luar skop request (cth. ujian), terus jalankan
+ * tanpa await.
+ */
+export function cacheSetInBackground<T>(key: string, value: T, ttlSeconds: number): void {
+  const task = () => cacheSet(key, value, ttlSeconds)
+  try {
+    after(task)
+  } catch {
+    void task()
   }
 }
 

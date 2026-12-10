@@ -507,7 +507,7 @@ GRANT EXECUTE ON FUNCTION public.traceo_audit(text, text, uuid, jsonb) TO authen
 
 -- ─── 6. GRANT semula fungsi yang di-DROP+CREATE (selaras 019/021) ──────────
 -- DROP memadam grant lama; tanpa ini panggilan RPC gagal permission denied.
-GRANT EXECUTE ON FUNCTION traceo_tambah_fasiliti(jsonb, uuid[]) TO authenticated;
+GRANT EXECUTE ON FUNCTION traceo_tambah_fasiliti(jsonb, uuid[], jsonb) TO authenticated;
 GRANT EXECUTE ON FUNCTION traceo_edit_fasiliti(uuid, jsonb, jsonb) TO authenticated;
 GRANT EXECUTE ON FUNCTION traceo_padam_fasiliti(uuid, jsonb) TO authenticated;
 GRANT EXECUTE ON FUNCTION traceo_kemaskini_pegawai(uuid, uuid[], jsonb) TO authenticated;

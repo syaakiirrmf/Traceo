@@ -10,15 +10,15 @@ import { formatCurrency } from '@/lib/utils'
 import { effectiveArrears } from '@/lib/arrears'
 import { getSessionUser } from '@/lib/auth/get-user'
 
-// Revalidate setiap 30s — data senarai cukup fresh tanpa block setiap navigate.
-// Edit/tambah fasiliti memanggil revalidatePath supaya cache bust serta-merta.
-export const revalidate = 30
+// Tiada `revalidate`: halaman ini membaca cookies (sesi Supabase), jadi ia
+// sentiasa dirender dinamik — `revalidate` tidak memberi kesan.
 
 import { hasPermission } from '@/lib/auth/permissions'
 import { assertPageAccess, checkPageAccess } from '@/lib/auth/access-control'
 import { PageAccessGuard } from '@/components/ui/PageAccessGuard'
 import type { Metadata } from 'next'
 import type { UserRole } from '@/types'
+import { ilikeOrFilter } from '@/lib/search'
 
 export const metadata: Metadata = { title: 'Facilities — All Records' }
 
@@ -62,6 +62,8 @@ interface FasilitiRow {
   status_fasiliti: string
   tarikh_mula: string
   jumlah_tunggakan_semasa: number
+  jumlah_waive_md?: number | null
+  jumlah_bayaran?: number | string | null
   dicipta_pada: string
 }
 
@@ -194,21 +196,8 @@ export default async function FasilitiPage({
   if (!session) redirect('/login')
   const userProfile = session.userProfile
 
-  await assertPageAccess(userProfile.id, userProfile.peranan as UserRole, '/dashboard/fasiliti')
-
-  const isPegawai = userProfile.peranan === 'pegawai_susulan'
-
-  // For pegawai_susulan: scope to only assigned facilities
-  let assignedIds: string[] | null = null
-  if (isPegawai) {
-    const { data: assigned } = await supabase
-      .from('fasiliti_pegawai')
-      .select('fasiliti_id')
-      .eq('user_id', userProfile.id)
-    assignedIds = (assigned ?? []).map((r) => r.fasiliti_id as string)
-    // If pegawai has no assigned facilities, return empty
-    if (assignedIds.length === 0) assignedIds = ['00000000-0000-0000-0000-000000000000']
-  }
+  const role = userProfile.peranan as UserRole
+  const isPegawai = role === 'pegawai_susulan'
 
   // ─── Unified Facilities + Tanah Lot ──────────────────────────────────────────
   // Satu senarai untuk semua: 3 kategori fasiliti + lot tanah (table tanah_jv).
@@ -220,58 +209,142 @@ export default async function FasilitiPage({
   const isTanahOnly = kategoriFilter === 'tanah_lot'
   const isSingleFasilitiKategori = (FASILITI_KATEGORI as readonly string[]).includes(kategoriFilter)
   const showFasiliti = !isTanahOnly
-  const fasilitiOr = q
-    ? `nama_peminjam.ilike.%${q}%,pembiaya_modal.ilike.%${q}%,kod_rujukan.ilike.%${q}%`
-    : undefined
-  const tanahOr = q
-    ? `no_lot.ilike.%${q}%,tempat.ilike.%${q}%,bandar_mukim.ilike.%${q}%,daerah.ilike.%${q}%,negeri.ilike.%${q}%,no_hak_milik.ilike.%${q}%`
-    : undefined
+  const fasilitiOr = ilikeOrFilter(['nama_peminjam', 'pembiaya_modal', 'kod_rujukan'], q)
+  const tanahOr = ilikeOrFilter(
+    ['no_lot', 'tempat', 'bandar_mukim', 'daerah', 'negeri', 'no_hak_milik'],
+    q
+  )
 
-  // checkPageAccess + counts semua jalan serentak — dari 5 roundtrip berturutan
-  // kepada 2 parallel waves. Jimat ~1s per navigate.
-  const [canSeeTanah, [countJvSyarikat, countJvTanah, countPinjaman], tanahCount] =
-    await Promise.all([
-      checkPageAccess(
-        userProfile.id,
-        userProfile.peranan as UserRole,
-        '/dashboard/tanah-jv'
-      ),
-      Promise.all(
-        FASILITI_KATEGORI.map(async (kat) => {
-          const qb = supabase.from('fasiliti').select('id', { count: 'exact', head: true })
-          if (assignedIds !== null) qb.in('id', assignedIds)
-          if (statusFilter) qb.eq('status_fasiliti', statusFilter)
-          if (financierFilter) qb.eq('pembiaya_modal', financierFilter)
-          if (fasilitiOr) qb.or(fasilitiOr)
-          qb.eq('kategori', kat)
-          const { count } = await qb
-          return count ?? 0
-        })
-      ),
-      (async () => {
-        // Tanah count — jalankan serentak, bukan selepas counts siap.
-        // Kalau user bukan admin/pengurus, return 0 terus.
-        if (
-          userProfile.peranan === 'pegawai_susulan' ||
-          userProfile.peranan === 'viewer'
-        )
-          return 0
-        const tq = supabase.from('tanah_jv').select('id', { count: 'exact', head: true })
-        if (tanahOr) tq.or(tanahOr)
-        const { count } = await tq
-        return count ?? 0
-      })(),
-    ])
-
+  // ─── Gelombang 1 (serentak): guard page + akses tanah + skop pegawai ────────
+  // Guard masih selesai SEBELUM sebarang data fasiliti difetch; cuma tiga
+  // semakan bebas ini tidak lagi menunggu satu sama lain.
+  const [, canSeeTanah, assignedIds] = await Promise.all([
+    assertPageAccess(userProfile.id, role, '/dashboard/fasiliti'),
+    checkPageAccess(userProfile.id, role, '/dashboard/tanah-jv'),
+    (async (): Promise<string[] | null> => {
+      // For pegawai_susulan: scope to only assigned facilities
+      if (!isPegawai) return null
+      const { data: assigned } = await supabase
+        .from('fasiliti_pegawai')
+        .select('fasiliti_id')
+        .eq('user_id', userProfile.id)
+      const ids = (assigned ?? []).map((r) => r.fasiliti_id as string)
+      // If pegawai has no assigned facilities, return empty
+      return ids.length ? ids : ['00000000-0000-0000-0000-000000000000']
+    })(),
+  ])
 
   const showTanah =
     canSeeTanah && !financierFilter && !statusFilter && (!kategoriFilter || isTanahOnly)
   const isMerged = showFasiliti && showTanah
+  const isTanahMode = !isMerged && isTanahOnly && showTanah
 
   // Server-side sorting (lalai: susunan kategori Facility -> Land -> Personal Loan)
   const requestedSort = SORTABLE_COLUMNS.get(params.sort ?? '')
   const sortCol = requestedSort ?? ''
   const sortDir = params.dir === 'desc' ? 'desc' : 'asc'
+  const requestedPage = Math.max(1, Number(params.page) || 1)
+
+  // jumlah_bayaran disertakan terus (sebelum ini satu query berasingan
+  // selepas senarai siap — satu round-trip tambahan setiap navigasi).
+  const FASILITI_COLS =
+    'id, kod_rujukan, kategori, nama_peminjam, pembiaya_modal, jumlah_pembiayaan, status_fasiliti, tarikh_mula, jumlah_tunggakan_semasa, jumlah_waive_md, jumlah_bayaran, dicipta_pada'
+  const TANAH_COLS =
+    'id, no_lot, tempat, bandar_mukim, daerah, negeri, no_hak_milik, luas_meter_persegi, anggaran_nilaian, dicipta_pada'
+
+  // Builder query mengikut halaman — dipanggil semula hanya jika halaman yang
+  // diminta melebihi jumlah halaman sebenar (jarang).
+  function tanahPageQuery(page: number) {
+    const tq = supabase
+      .from('tanah_jv')
+      .select(TANAH_COLS)
+      .order('dicipta_pada', { ascending: false })
+    if (tanahOr) tq.or(tanahOr)
+    return tq.range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1)
+  }
+
+  function fasilitiPageQuery(page: number) {
+    let dq = supabase.from('fasiliti').select(FASILITI_COLS)
+    if (!requestedSort) {
+      if (!kategoriFilter) {
+        dq = dq.order('kategori', { ascending: true })
+      }
+      dq = dq.order('kod_rujukan', { ascending: true })
+    } else {
+      dq = dq.order(requestedSort, { ascending: sortDir === 'asc' })
+    }
+    // Scope query to assigned facilities for pegawai
+    if (assignedIds !== null) dq.in('id', assignedIds)
+    if (statusFilter) dq.eq('status_fasiliti', statusFilter)
+    if (financierFilter) dq.eq('pembiaya_modal', financierFilter)
+    if (kategoriFilter) dq.eq('kategori', kategoriFilter)
+    if (fasilitiOr) dq.or(fasilitiOr)
+    return dq.range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1)
+  }
+
+  // ─── Gelombang 2 (serentak): counts + data halaman + jumlah ringkasan ──────
+  // Data dimulakan serentak dengan counts menggunakan halaman yang diminta;
+  // sebelum ini data hanya bermula selepas counts siap.
+  const countsPromise = Promise.all([
+    Promise.all(
+      FASILITI_KATEGORI.map(async (kat) => {
+        const qb = supabase.from('fasiliti').select('id', { count: 'exact', head: true })
+        if (assignedIds !== null) qb.in('id', assignedIds)
+        if (statusFilter) qb.eq('status_fasiliti', statusFilter)
+        if (financierFilter) qb.eq('pembiaya_modal', financierFilter)
+        if (fasilitiOr) qb.or(fasilitiOr)
+        qb.eq('kategori', kat)
+        const { count } = await qb
+        return count ?? 0
+      })
+    ),
+    (async () => {
+      // Kalau user bukan admin/pengurus, return 0 terus.
+      if (role === 'pegawai_susulan' || role === 'viewer') return 0
+      const tq = supabase.from('tanah_jv').select('id', { count: 'exact', head: true })
+      if (tanahOr) tq.or(tanahOr)
+      const { count } = await tq
+      return count ?? 0
+    })(),
+  ])
+
+  const mergedPromise = isMerged
+    ? (() => {
+        const fq = supabase.from('fasiliti').select(FASILITI_COLS).limit(UNIFIED_FETCH_LIMIT)
+        if (assignedIds !== null) fq.in('id', assignedIds)
+        if (statusFilter) fq.eq('status_fasiliti', statusFilter)
+        if (fasilitiOr) fq.or(fasilitiOr)
+        const tq = supabase.from('tanah_jv').select(TANAH_COLS).limit(UNIFIED_FETCH_LIMIT)
+        if (tanahOr) tq.or(tanahOr)
+        return Promise.all([fq, tq])
+      })()
+    : null
+
+  const tanahModePromise = isTanahMode
+    ? (() => {
+        const sumQ = supabase.from('tanah_jv').select('anggaran_nilaian').limit(UNIFIED_FETCH_LIMIT)
+        if (tanahOr) sumQ.or(tanahOr)
+        return Promise.all([tanahPageQuery(requestedPage), sumQ])
+      })()
+    : null
+
+  const fasilitiModePromise =
+    !isMerged && !isTanahMode
+      ? (() => {
+          const sumQ = supabase
+            .from('fasiliti')
+            .select('jumlah_pembiayaan, jumlah_tunggakan_semasa, jumlah_waive_md, status_fasiliti')
+            .limit(UNIFIED_FETCH_LIMIT)
+          if (assignedIds !== null) sumQ.in('id', assignedIds)
+          if (statusFilter) sumQ.eq('status_fasiliti', statusFilter)
+          if (financierFilter) sumQ.eq('pembiaya_modal', financierFilter)
+          if (kategoriFilter) sumQ.eq('kategori', kategoriFilter)
+          if (fasilitiOr) sumQ.or(fasilitiOr)
+          return Promise.all([fasilitiPageQuery(requestedPage), sumQ])
+        })()
+      : null
+
+  const [[countJvSyarikat, countJvTanah, countPinjaman], tanahCount] = await countsPromise
 
   const counts = {
     semua: countJvSyarikat + countJvTanah + countPinjaman + tanahCount,
@@ -280,12 +353,6 @@ export default async function FasilitiPage({
     pinjaman_individu: countPinjaman,
     tanah_lot: tanahCount,
   }
-
-
-  const FASILITI_COLS =
-    'id, kod_rujukan, kategori, nama_peminjam, pembiaya_modal, jumlah_pembiayaan, status_fasiliti, tarikh_mula, jumlah_tunggakan_semasa, jumlah_waive_md, dicipta_pada'
-  const TANAH_COLS =
-    'id, no_lot, tempat, bandar_mukim, daerah, negeri, no_hak_milik, luas_meter_persegi, anggaran_nilaian, dicipta_pada'
 
   function toFasilitiRow(f: FasilitiRow): UnifiedRow {
     return {
@@ -320,16 +387,10 @@ export default async function FasilitiPage({
   let sumTunggakan = 0
   let sumNilaiTanah = 0
 
-  if (isMerged) {
+  if (mergedPromise) {
     // ── Mod gabungan: fetch kedua-dua set (cap 2000), gabung + sort dalam memori ──
     totalItems = counts.semua
-    const fq = supabase.from('fasiliti').select(FASILITI_COLS).limit(UNIFIED_FETCH_LIMIT)
-    if (assignedIds !== null) fq.in('id', assignedIds)
-    if (statusFilter) fq.eq('status_fasiliti', statusFilter)
-    if (fasilitiOr) fq.or(fasilitiOr)
-    const tq = supabase.from('tanah_jv').select(TANAH_COLS).limit(UNIFIED_FETCH_LIMIT)
-    if (tanahOr) tq.or(tanahOr)
-    const [{ data: fData }, { data: tData }] = await Promise.all([fq, tq])
+    const [{ data: fData }, { data: tData }] = await mergedPromise
     const fList = (fData ?? []) as FasilitiRow[]
     const tList = (tData ?? []) as TanahRow[]
     sumPembiayaan = fList.reduce((s, f) => s + (Number(f.jumlah_pembiayaan) || 0), 0)
@@ -366,30 +427,22 @@ export default async function FasilitiPage({
       }
     })
     const totalPages = Math.max(1, Math.ceil(totalItems / PAGE_SIZE))
-    const page = Math.min(Math.max(1, Number(params.page) || 1), totalPages)
+    const page = Math.min(requestedPage, totalPages)
     rows = merged.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
-  } else if (isTanahOnly && showTanah) {
+  } else if (tanahModePromise) {
     // ── Mod lot tanah sahaja ──
     totalItems = tanahCount
     const totalPages = Math.max(1, Math.ceil(totalItems / PAGE_SIZE))
-    const page = Math.min(Math.max(1, Number(params.page) || 1), totalPages)
-    const tq = supabase
-      .from('tanah_jv')
-      .select(TANAH_COLS)
-      .order('dicipta_pada', { ascending: false })
-    if (tanahOr) tq.or(tanahOr)
-    const sumQ = supabase.from('tanah_jv').select('anggaran_nilaian').limit(UNIFIED_FETCH_LIMIT)
-    if (tanahOr) sumQ.or(tanahOr)
-    const [{ data }, { data: sumData }] = await Promise.all([
-      tq.range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1),
-      sumQ,
-    ])
+    const page = Math.min(requestedPage, totalPages)
+    const [first, { data: sumData }] = await tanahModePromise
+    // Halaman diminta melebihi had → fetch semula halaman terakhir yang sah.
+    const { data } = page === requestedPage ? first : await tanahPageQuery(page)
     rows = ((data ?? []) as TanahRow[]).map(toTanahRow)
     sumNilaiTanah = ((sumData ?? []) as { anggaran_nilaian: number | null }[]).reduce(
       (s, t) => s + (Number(t.anggaran_nilaian) || 0),
       0
     )
-  } else {
+  } else if (fasilitiModePromise) {
     // ── Mod kategori fasiliti tunggal (input kategori tidak sah → 0 hasil, behaviour lama).
     // Tanpa kategori (cth. drill-down financier sahaja, atau role tanpa akses tanah):
     // jumlahkan ketiga-tiga count fasiliti (chips counts sudah hormati semua tapisan). ──
@@ -399,35 +452,10 @@ export default async function FasilitiPage({
         ? 0
         : countJvSyarikat + countJvTanah + countPinjaman
     const totalPages = Math.max(1, Math.ceil(totalItems / PAGE_SIZE))
-    const page = Math.min(Math.max(1, Number(params.page) || 1), totalPages)
-    let dq = supabase.from('fasiliti').select(FASILITI_COLS)
-    if (!requestedSort) {
-      if (!kategoriFilter) {
-        dq = dq.order('kategori', { ascending: true })
-      }
-      dq = dq.order('kod_rujukan', { ascending: true })
-    } else {
-      dq = dq.order(requestedSort, { ascending: sortDir === 'asc' })
-    }
-    // Scope query to assigned facilities for pegawai
-    if (assignedIds !== null) dq.in('id', assignedIds)
-    if (statusFilter) dq.eq('status_fasiliti', statusFilter)
-    if (financierFilter) dq.eq('pembiaya_modal', financierFilter)
-    if (kategoriFilter) dq.eq('kategori', kategoriFilter)
-    if (fasilitiOr) dq.or(fasilitiOr)
-    const sumQ = supabase
-      .from('fasiliti')
-      .select('jumlah_pembiayaan, jumlah_tunggakan_semasa, jumlah_waive_md, status_fasiliti')
-      .limit(UNIFIED_FETCH_LIMIT)
-    if (assignedIds !== null) sumQ.in('id', assignedIds)
-    if (statusFilter) sumQ.eq('status_fasiliti', statusFilter)
-    if (financierFilter) sumQ.eq('pembiaya_modal', financierFilter)
-    if (kategoriFilter) sumQ.eq('kategori', kategoriFilter)
-    if (fasilitiOr) sumQ.or(fasilitiOr)
-    const [{ data }, { data: sumData }] = await Promise.all([
-      dq.range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1),
-      sumQ,
-    ])
+    const page = Math.min(requestedPage, totalPages)
+    const [first, { data: sumData }] = await fasilitiModePromise
+    // Halaman diminta melebihi had → fetch semula halaman terakhir yang sah.
+    const { data } = page === requestedPage ? first : await fasilitiPageQuery(page)
     rows = ((data ?? []) as FasilitiRow[]).map(toFasilitiRow)
     const sumList = (sumData ?? []) as {
       jumlah_pembiayaan: number
@@ -440,20 +468,15 @@ export default async function FasilitiPage({
   }
 
   const totalPages = Math.max(1, Math.ceil(totalItems / PAGE_SIZE))
-  const page = Math.min(Math.max(1, Number(params.page) || 1), totalPages)
+  const page = Math.min(requestedPage, totalPages)
 
   const canAdd = hasPermission(userProfile.peranan, 'tambah_fasiliti')
   const canAddTanah = canAdd && canSeeTanah
   const canExport = hasPermission(userProfile.peranan, 'eksport_excel')
 
-  const ids = rows.flatMap((r) => (r.kind === 'fasiliti' ? [r.fasiliti.id] : []))
-  const { data: paidRows, error: paidError } = ids.length
-    ? await supabase.from('fasiliti').select('id, jumlah_bayaran').in('id', ids)
-    : { data: [], error: null }
-  if (paidError) throw new Error(paidError.message)
   const paidMap = new Map<string, number>()
-  for (const payment of paidRows ?? []) {
-    paidMap.set(payment.id, Number(payment.jumlah_bayaran) || 0)
+  for (const r of rows) {
+    if (r.kind === 'fasiliti') paidMap.set(r.fasiliti.id, Number(r.fasiliti.jumlah_bayaran) || 0)
   }
 
   const exportParams = new URLSearchParams()

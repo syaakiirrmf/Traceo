@@ -8,7 +8,6 @@ import type { Metadata } from 'next'
 import type { UserRole } from '@/types'
 
 export const metadata: Metadata = { title: 'User Management' }
-export const revalidate = 30
 
 export default async function UsersPage() {
   const supabase = await createClient()
